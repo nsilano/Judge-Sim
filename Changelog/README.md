@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-01 Shorter bond cards and matching records](2026-12-01-bond-cards-and-story-records.md) | Bond hearing cards cut to one line each side, and a defendant's record now matches what the story says (habitual DWI and others) |
 | [2026-11-30 Playtest fixes](2026-11-30-playtest-fixes.md) | The right person testifies as the victim, thirteen stories no longer share testimony, time, season and agency fit the story, about fifty contradictions fixed |
 | [2026-11-26 Story depth, consistency and read-aloud](2026-11-26-story-depth-and-consistency.md) | Full testimony in all 2,371 stories, about 550 new openings and closings, contradictions and scene fixes, and read-aloud |
 | [2026-11-23 Crash fix and developer dashboard](2026-11-23-crash-fix-and-developer-dashboard.md) | Fixes the freeze iOS closed the game for (case building, saving and text search 4-10x faster), plus a developer dashboard with crash reports |

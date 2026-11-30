@@ -722,6 +722,11 @@ func checkText(_ text: String, where place: String) {
         if case .calendar(let call) = entry.matter { cases += call.matters.compactMap(\.pendingCase) }
     }
     cases.forEach { note($0.defendant.name, $0.defendant.personID) }
+    for c in cases {
+        if let t = CaseTemplates.byKey[c.templateKey], t.story != nil, !CaseGenerator.recordNeedsMet(t, priors: c.defendant.priors) {
+            flag("\(c.docket): the story says the defendant has a record but \(c.defendant.name) has \(c.defendant.priors.count) priors (\(c.templateKey))")
+        }
+    }
     for (name, set) in ids where set.count > 1 && !sameNameFlagged.contains(name) {
         sameNameFlagged.insert(name)
         flag("two different defendants are both named \(name)")
@@ -785,6 +790,18 @@ if args.count > 1 && args[1] == "scan" {
             let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: f.incident), to: Calendar.current.startOfDay(for: f.arrest)).day ?? 0
             if days != 0 && (c.charges.first.map({ CaseOrigin.impairedLaws.contains($0.law.id) }) ?? false) { flag("\(t.key): a drunk-driving case arrests \(days) days after the incident") }
             if CaseFacts(c).origin != .stop { flag("\(t.key): a roadside case is not treated as a traffic stop") }
+        }
+        // The record the story gives itself must be the record the defendant has: "six prior DWI convictions" is six on file.
+        for rep in 0..<8 {
+            var rrng = SeededRNG(seed: UInt64(i) &* 104_729 &+ UInt64(rep) &* 7_919 &+ 3)
+            let rctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 5000 + i * 10 + rep + 1,
+                                             recentTemplateKeys: [])
+            let rc = CaseGenerator.build(t, seed: UInt64(i + rep * 1_000) &+ 5, band: .close, context: rctx, rng: &rrng)
+            if !CaseGenerator.recordNeedsMet(t, priors: rc.defendant.priors) {
+                let n = CaseGenerator.recordNeeds(t)
+                flag("\(t.key): the story says the defendant has a record (DWIs \(n.dwi), felony \(n.felony), any \(n.anyPrior)) but the defendant has \(rc.defendant.priors.count) priors")
+                break
+            }
         }
         log("")
         log("=== \(t.key) ===")
@@ -1329,6 +1346,41 @@ if args.count > 1 && args[1] == "roadside" {
             }
         }
         print("roadside cases \(total), off \(bad)")
+    }
+    exit(0)
+}
+if args.count > 1 && args[1] == "records" {
+    // Builds every written story many times and checks the defendant's record against what the story says about it.
+    MainActor.assumeIsolated {
+        let game = GameState()
+        game.resetCareer()
+        game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let reps = Int(args.count > 2 ? args[2] : "") ?? 40
+        var builds = 0, withClaims = 0, bad = 0
+        var habitual: [(String, Int, Int, Int)] = []
+        for (i, t) in (StoryCases.all + StoryVariants.all).enumerated() {
+            let needs = CaseGenerator.recordNeeds(t)
+            if !needs.isNone { withClaims += 1 }
+            var minDWI = 99, minAge = 99, minPriors = 99
+            for rep in 0..<reps {
+                var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 5000 + i * 10 + rep % 7,
+                                                recentTemplateKeys: [])
+                ctx.reservedNames = game.namesInPlay()
+                var trng = SeededRNG(seed: UInt64(i) &* 7919 &+ UInt64(rep) &* 104729 &+ 99)
+                let c = CaseGenerator.build(t, seed: UInt64(i + rep * 1000) &+ 7, band: .close, context: ctx, rng: &trng)
+                builds += 1
+                let dwis = c.defendant.priors.filter { $0.offense == "Driving While Impaired" }.count
+                minDWI = min(minDWI, dwis); minAge = min(minAge, c.defendant.age); minPriors = min(minPriors, c.defendant.priors.count)
+                if !CaseGenerator.recordNeedsMet(t, priors: c.defendant.priors) {
+                    bad += 1
+                    print("MISMATCH \(t.key) build \(rep): needs DWIs \(needs.dwi) felony \(needs.felony) any \(needs.anyPrior); defendant \(c.defendant.age) has \(c.defendant.priors.count) priors, \(dwis) DWIs")
+                }
+            }
+            if needs.dwi > 0 { habitual.append((t.key, needs.dwi, minDWI, minAge)) }
+        }
+        for h in habitual { print("DWI story \(h.0): needs \(h.1), fewest DWIs in any build \(h.2), youngest defendant \(h.3)") }
+        print("RECORDS: \(builds) builds of \(StoryCases.all.count + StoryVariants.all.count) written stories (\(withClaims) state a record); \(bad) contradict the story")
     }
     exit(0)
 }
