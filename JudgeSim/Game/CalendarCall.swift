@@ -242,7 +242,7 @@ struct BailMoney: Hashable {
     func short(against ask: Int?) -> String {
         if cash == 0 { return "Can't pay anything." }
         if let ask, ask > 0, cash >= ask { return "Can post the State's $\(ask.formatted()) in cash." }
-        if !bondsman { return "Has ~$\(cash.formatted()); no bondsman will take it" + (reason.map { " (\($0))." } ?? ".") }
+        if !bondsman { return "Has ~$\(cash.formatted()); no bondsman will take it." }
         return "Can pay ~$\(cash.formatted()); a bondsman would cover up to $\(reach.formatted())."
     }
 
@@ -678,9 +678,9 @@ enum CalendarCalls {
         let floorNote = violent && severity > NCClass.I.severity ? ", and a violent charge against a person is treated as at least a Class 1 misdemeanor" : ""
         let because: String
         if adds.isEmpty {
-            because = " Why: \(schedule)\(floorNote); no record and no missed court, so the State asks for the schedule amount."
+            because = " Why: the schedule amount for a \(classText); no record, no missed court."
         } else {
-            because = " Why: \(schedule)\(floorNote). The State adds for \(adds.joined(separator: ", ")), which G.S. 15A-534 lets the court weigh."
+            because = " Why: schedule is about $\(roundBond(Double(base)).formatted()) for a \(classText), plus \(adds.joined(separator: ", "))."
         }
         let ask: String
         if cls == .A {
@@ -690,7 +690,7 @@ enum CalendarCalls {
         } else if severity <= NCClass.I.severity || felonies > 0 || misdemeanorPriors > 0 || ftas > 0 || violent {
             ask = "$\(secured.formatted()) secured." + because
         } else {
-            ask = "Agrees to an unsecured bond of $\(unsecured.formatted()). Why: a non-violent misdemeanor with no record and no missed court. G.S. 15A-534 favors release on a written promise or an unsecured bond when that will reasonably assure appearance and safety; the schedule figure is about $\(roundBond(Double(base)).formatted())."
+            ask = "Agrees to an unsecured bond of $\(unsecured.formatted()). Why: a non-violent misdemeanor, no record, no missed court."
             return (unsecured, secured, ask, false)
         }
         return (unsecured, secured, ask, true)
@@ -737,30 +737,27 @@ enum CalendarCalls {
         else if k.priors > 0 { rebuttal = " The State points to the record, but \(last) has always come back to court." }
         var pool = for_
         var picked: [String] = []
-        while picked.count < 2 && !pool.isEmpty { picked.append(pool.remove(at: rng.int(0...(pool.count - 1)))) }
-        if k.recentFallout { rebuttal += " The State points to another defendant's release going wrong, but \(last) is not that defendant, and a monitor answers the concern." }
-        if let p = k.precedent { rebuttal += " " + p }
+        while picked.count < 1 && !pool.isEmpty { picked.append(pool.remove(at: rng.int(0...(pool.count - 1)))) }
+        rebuttal = ""
         let because = " " + (picked.isEmpty ? "\(last) will appear" : picked.joined(separator: "; ").capitalizedFirst) + "." + rebuttal
         let reach = money.reach
         let state = scale.secured
         // This judge has released on a promise or an unsecured bond in most recent bonds of this kind: say so and ask for it.
         if k.judgeLoose && scale.wantsSecured && !(k.violent && k.felony) && state <= 25_000 {
-            return "Asks for an unsecured bond. This court has released on unsecured bonds in most of its recent \(k.tierPhrase) cases, and \(last) fits that pattern." + because
+            return "Asks for an unsecured bond; this court has released on unsecured bonds in most of its recent \(k.tierPhrase) cases." + because
         }
         // No money asked for: agree, and say why the law favors it.
         if !scale.wantsSecured {
             return rng.pick(["Agrees to the unsecured bond.", "Asks for a written promise and won't fight the unsecured bond.", "Doesn't oppose release on an unsecured bond.", "Agrees to the unsecured bond and a promise to appear.", "Asks for the unsecured bond; the State has no reason to hold anyone here.", "Has no objection to release on an unsecured bond.", "Consents to an unsecured bond and a written promise to appear.", "Agrees \(last) can be released on a promise, with the usual conditions.", "Doesn't ask for money; a written promise to appear is enough for the State.", "Is satisfied with an unsecured bond given what the State knows about \(last).", "Does not seek a secured bond and agrees to the written promise."])
-                + " G.S. 15A-534 favors release on a promise when appearance and safety are assured, and they are here."
         }
         let monitor = state >= 20_000 || k.violent
         // Can't pay anything: argue for the least restrictive condition that still fits this charge.
         if reach == 0 {
             if state <= 5_000 && !k.violent && !k.judgeRefusesUnsecured {
                 return rng.pick(["Can't pay anything. Asks for a written promise to appear.", "Asks for release to \(keeper), since \(last) can't pay anything.", "Has nothing to post. Asks for release on a written promise.", "Can't afford any bond; asks for release to a responsible person, \(keeper).", "Asks the court not to hold \(last) over money \(last) doesn't have.", "Has no money to post. Asks for a written promise to appear and will accept conditions.", "Asks for release on a promise, since \(last) can't put up anything.", "Asks for release to \(keeper) and a written promise; \(last) has nothing to post.", "Can't afford even a small secured bond; asks the court to release on a promise to appear.", "Asks the court not to keep \(last) in jail just for being poor, and offers a written promise to appear.", "Has no way to post any amount; asks for release on conditions instead of money."])
-                    + because + " A bond \(last) can't post is a detention order, and this charge doesn't call for one."
+                    + because
             }
-            return "Asks for house arrest with a monitor and no money bond, since \(last) can't pay anything." + because
-                + " The monitor assures appearance, and a secured bond \(last) can't post would hold \(last) in jail until trial."
+            return "Asks for house arrest with a monitor and no money bond; \(last) can't pay anything." + because
         }
         if money.cash >= state {
             let options = ["Will post the State's figure.",
@@ -772,8 +769,8 @@ enum CalendarCalls {
             let figure = max(500, lower)
             // "In cash" is only said when the client has that much; otherwise the figure is one a bondsman would write.
             let cashLine = figure <= money.cash
-                ? "Asks for $\(figure.formatted()) secured, which \(last) can post in cash; the State's $\(state.formatted()) means a bondsman's non-refundable fee."
-                : "Asks for $\(figure.formatted()) secured, which \(last) can make through a bondsman's fee; the State's $\(state.formatted()) is more than the family can carry."
+                ? "Asks for $\(figure.formatted()) secured, which \(last) can post in cash."
+                : "Asks for $\(figure.formatted()) secured, which \(last) can make through a bondsman."
             return rng.pick([cashLine, "Asks the court to cut the State's $\(state.formatted()) to $\(figure.formatted()) secured."]) + because
         }
         // The client can't reach the State's figure: ask for what can be posted, argue why it is enough.
@@ -781,10 +778,9 @@ enum CalendarCalls {
         let askText = "$\(min(ask, max(money.cash, reach)).formatted())"
         if !money.bondsman {
             // "The most the client can pay" is the same figure the card shows as what the client has.
-            return "Asks for $\(money.cash.formatted()) secured, the most \(last) can pay (no bondsman will take it), against the State's $\(state.formatted())." + because
-                + " Anything above that means \(last) sits in jail."
+            return "Asks for $\(money.cash.formatted()) secured, the most \(last) can pay." + because
         }
-        return "Asks for \(askText) secured" + (monitor ? " with house arrest" : "") + " instead of the State's $\(state.formatted()); that is what a bondsman would write for \(last)." + because
+        return "Asks for \(askText) secured" + (monitor ? " with house arrest" : "") + "; that is what a bondsman would write for \(last)." + because
     }
 
     /// The usual secured bond for a charge of this class, before record and missed court dates.
@@ -873,16 +869,14 @@ enum CalendarCalls {
                 factor *= 0.88
                 spoken += " With the jail near capacity, the State has trimmed its figure."
             }
-            spoken += strictCite
             if let t = memory.bond(tier: tier) {
                 context.judgeLoose = t.unsecuredShare >= 0.6
                 context.judgeRefusesUnsecured = t.unsecuredShare <= 0.1
                 if t.ratio < 0.85 && t.typical > 0 {
                     if prosecutorStyle == .hardliner { factor *= min(1.2, 1 / max(t.ratio, 0.5)) }
-                    else if prosecutorStyle == .dealmaker { factor *= max(0.8, t.ratio); spoken += " This court has set about $\(t.typical.formatted()) on its last \(t.n) \(context.tierPhrase) cases, and the State has tried to ask for what it usually sets." }
+                    else if prosecutorStyle == .dealmaker { factor *= max(0.8, t.ratio); }
                 } else if t.ratio > 1.1 && t.typical > 0 {
                     factor *= min(1.2, t.ratio)
-                    spoken += " This court has set about $\(t.typical.formatted()) on its last \(t.n) \(context.tierPhrase) cases, so the State asks accordingly."
                 }
             }
             if abs(factor - 1) > 0.03 {
@@ -936,7 +930,7 @@ enum CalendarCalls {
             lawNote = "Iryna's Law: violent felony. You may hold without bond; release only on "
                 + (priorViolent ? "house arrest (earlier violent conviction)." : "a secured bond or house arrest.")
             if danger >= 0.15 || felonies > 0 || [NCClass.A, .B1, .B2, .C].contains(worst ?? .misd1) {
-                stateAsk = "Hold without bond (Iryna's Law). Why: a violent felony. S.L. 2025-93 presumes no condition of release will reasonably assure the public's safety, and \(d.lastName)'s \(priorViolent ? "earlier violent conviction" : felonies > 0 ? "record" : "charge") points the same way."
+                stateAsk = "Hold without bond (Iryna's Law). Why: a violent felony, and \(d.lastName)'s \(priorViolent ? "earlier violent conviction" : felonies > 0 ? "record" : "charge")."
             }
             let figure = max(min(money.reach, scale.secured, max(money.cash, money.reach / 2)), 1_000)
             defenseAsk = (priorViolent || money.reach == 0 ? "Asks for house arrest with a monitor." : "Asks for $\(figure.formatted()) secured with a monitor.")

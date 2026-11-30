@@ -209,6 +209,7 @@ enum CaseGenerator {
             let named = keys.compactMap { key in (FollowUpCases.all + CaseTemplates.all).first { $0.key == key } }.filter { StoryAuditor.passes($0) }.filter { t in
                 sex.map { (t.requiredGenders["D"] ?? $0) == $0 } ?? true
             }.filter { t in age.map { FollowUpCases.fits(t.key, age: $0) } ?? true }
+            .filter { t in context.returning.map { Self.recordNeedsMet(t, priors: $0.priors) } ?? true }
             // Keep the same victim when the case allows that person; otherwise any of the kinds named.
             let keepsVictim = named.filter { t in
                 context.victimOverride.map { _ in t.hasVictim } ?? true
@@ -254,6 +255,7 @@ enum CaseGenerator {
                 let fitting = all.filter { template in
                     template.occupations.isEmpty && (template.requiredGenders["D"] ?? sex) == sex
                         && (!template.requiresFelonyPrior || hasFelony) && template.forcedPriorOffenses.isEmpty
+                        && Self.recordNeedsMet(template, priors: person.priors)
                         && age >= template.ageRange.lowerBound - 3 && age <= template.ageRange.upperBound + 8
                 }
                 if fitting.isEmpty { storyContext.returning = nil } else { all = Self.narrowedForReoffense(fitting, person: person, rng: &rng) }
@@ -335,6 +337,7 @@ enum CaseGenerator {
                     && (template.requiredGenders["D"] ?? sex) == sex
                     && (!template.requiresFelonyPrior || hasFelony)
                     && template.forcedPriorOffenses.isEmpty
+                    && Self.recordNeedsMet(template, priors: person.priors)
                     && age >= template.ageRange.lowerBound - 3 && age <= template.ageRange.upperBound + 8
             }
             if !fitting.isEmpty { pool = Self.narrowedForReoffense(fitting, person: person, rng: &rng) }
@@ -439,7 +442,9 @@ enum CaseGenerator {
             let drawn = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["D"], avoiding: context.reservedNames)
             let name = known ?? drawn
             if known != nil { used.insert(name); used.insert(lastName(name)) }
-            let age = rng.int(t.ageRange)
+            // A defendant the story says has several DWIs has been driving long enough to have them.
+            let storyNeeds = Self.recordNeeds(t)
+            let age = max(rng.int(t.ageRange), storyNeeds.dwi >= 3 ? min(65, 20 + storyNeeds.dwi * 2) : 0)
             var occupation = t.occupations.isEmpty ? rng.pick(NameBank.occupations) : rng.pick(t.occupations)
             // A college student is young; an older defendant works for a living.
             if t.occupations.isEmpty, age > 30, occupation.lowercased().contains("student") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("student") }) }
@@ -468,6 +473,27 @@ enum CaseGenerator {
                                               year: year,
                                               county: rng.chance(0.6) ? county.name : rng.pick(GenericPools.otherCounties),
                                               sentence: rng.pick(seed.sentences)))
+            }
+            // The record the story gives itself: the DWIs it counts, the felony it names, any record it mentions.
+            if !officer && !storyNeeds.isNone {
+                let earliest = currentYear - max(1, min(age - 17, 20))
+                var dwiCount = priors.filter { $0.offense == "Driving While Impaired" }.count
+                var step = 0
+                while dwiCount < storyNeeds.dwi, let seed = GenericPools.priorSeeds.first(where: { $0.offense == "Driving While Impaired" }) {
+                    let span = max(1, (currentYear - 1) - earliest)
+                    priors.append(PriorConviction(offense: seed.offense, ncClass: seed.ncClass, year: earliest + (step * 3) % (span + 1),
+                                                  county: rng.chance(0.6) ? county.name : rng.pick(GenericPools.otherCounties),
+                                                  sentence: rng.pick(seed.sentences)))
+                    dwiCount += 1; step += 1
+                }
+                if storyNeeds.felony && !priors.contains(where: { $0.ncClass.isFelony }), let seed = GenericPools.priorSeeds.first(where: { $0.offense == "Felony Larceny" }) {
+                    priors.append(PriorConviction(offense: seed.offense, ncClass: seed.ncClass, year: rng.int(earliest...(currentYear - 1)),
+                                                  county: rng.pick(GenericPools.otherCounties), sentence: rng.pick(seed.sentences)))
+                }
+                if storyNeeds.anyPrior && priors.isEmpty, let seed = GenericPools.priorSeeds.first(where: { $0.offense == "Misdemeanor Larceny" }) {
+                    priors.append(PriorConviction(offense: seed.offense, ncClass: seed.ncClass, year: rng.int(earliest...(currentYear - 1)),
+                                                  county: rng.pick(GenericPools.otherCounties), sentence: rng.pick(seed.sentences)))
+                }
             }
             priors.sort { $0.year < $1.year }
             if t.requiresFelonyPrior && !officer && !priors.contains(where: { $0.ncClass.isFelony }) {
@@ -1654,6 +1680,71 @@ enum CaseGenerator {
         text += [story.background, story.family].compactMap { $0 }
         let pattern = #"\b(no|clean|spotless) (prior )?(criminal )?(record|history|convictions?|arrests?)\b(?! of)|never been (arrested|in trouble|charged|convicted)|first[- ]offen|first-time offender|first time in (a )?court"#
         return text.contains { $0.regexRange(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+    }
+
+    /// What a written story says about the defendant's record, so the record that is drawn can't contradict it: a habitual
+    /// DWI case needs at least three DWI convictions, "six prior DWI convictions" needs six, "a felony conviction" needs a felony.
+    struct RecordNeeds: Equatable {
+        var dwi = 0
+        var felony = false
+        var anyPrior = false
+        var isNone: Bool { dwi == 0 && !felony && !anyPrior }
+    }
+
+    nonisolated(unsafe) private static var recordNeedsCache: [String: RecordNeeds] = [:]
+
+    static func recordNeeds(_ t: CaseTemplate) -> RecordNeeds {
+        guard t.story != nil else { return RecordNeeds() }
+        if let cached = recordNeedsCache[t.key] { return cached }
+        var needs = RecordNeeds()
+        // A serving officer has no record at all (a conviction bars certification); a record in the text is someone else's.
+        let officerDefendant = !t.occupations.isEmpty && t.occupations.allSatisfy { CaseComplexity.isLawEnforcement($0) }
+        if !officerDefendant && !storyClaimsCleanRecord(t) {
+            var text: [String] = t.summaries + [t.specification] + t.prosecutionTheory
+            text += (t.prosecutionEvidence + t.defenseEvidence).flatMap { [$0.title, $0.detail] }
+            for seed in t.prosecutionWitnesses + t.defenseWitnesses {
+                for line in seed.exam { text += line.questions + line.answers }
+            }
+            if let story = t.story {
+                for line in story.defendantExam { text += line.questions + line.answers }
+                text += [story.prosecutionOpening, story.prosecutionClosing]
+            }
+            // A follow-up's own earlier case is a real one in this court, not a record the story has to invent.
+            let joined = text.joined(separator: " ")
+                .replacingOccurrences(of: "\\\"", with: "")
+                .replacingOccurrences(of: #"After \{DL\}'s case in this court[^.]*\."#, with: "", options: .regularExpression)
+            let words: [String: Int] = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12]
+            let number = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[0-9]+)"
+            if t.primaryLaw == "habitualDWI" { needs.dwi = 3 }
+            let dwiPattern = "\\b" + number + " (?:or more )?(?:prior|previous|earlier) (?:DWI|DUI|impaired[- ]driving)"
+            if let regex = try? NSRegularExpression(pattern: dwiPattern, options: .caseInsensitive) {
+                for match in regex.matches(in: joined, range: NSRange(joined.startIndex..., in: joined)) where match.numberOfRanges > 1 {
+                    if let r = Range(match.range(at: 1), in: joined) {
+                        let word = String(joined[r]).lowercased()
+                        needs.dwi = max(needs.dwi, words[word] ?? Int(word) ?? 0)
+                    }
+                }
+            }
+            let felonyPattern = #"\b(?:prior felony|previous felony|felony conviction|convicted felon|felon in possession|felony record|prior felon)"#
+            if joined.regexRange(of: felonyPattern, options: [.regularExpression, .caseInsensitive]) != nil { needs.felony = true }
+            // A bare "prior convictions" counts only where the story speaks of its defendant, not in a witness's own history.
+            let anyPattern = #"\b(?:prior|previous|earlier) (?:conviction|convictions|record|criminal record)\b"#
+            let ownText = (t.summaries + [t.specification] + t.prosecutionTheory).joined(separator: " ")
+            if ownText.regexRange(of: anyPattern, options: [.regularExpression, .caseInsensitive]) != nil { needs.anyPrior = true }
+        }
+        recordNeedsCache[t.key] = needs
+        return needs
+    }
+
+    /// Whether a record already on file (a returning defendant's) already says what the story says.
+    static func recordNeedsMet(_ t: CaseTemplate, priors: [PriorConviction]) -> Bool {
+        let needs = recordNeeds(t)
+        if needs.isNone { return true }
+        let dwis = priors.filter { $0.offense.lowercased().contains("impaired") || $0.offense.lowercased().contains("dwi") }.count
+        if dwis < needs.dwi { return false }
+        if needs.felony && !priors.contains(where: { $0.ncClass.isFelony }) { return false }
+        if needs.anyPrior && priors.isEmpty { return false }
+        return true
     }
 
     private static func randomPriors(age: Int, year: Int, county: County, rng: inout SeededRNG) -> [PriorConviction] {

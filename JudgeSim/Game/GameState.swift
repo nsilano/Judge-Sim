@@ -1081,18 +1081,20 @@ final class GameState: ObservableObject {
     /// what they ask. Nothing when there is nothing to say.
     func counselLine(for m: CalendarMatter) -> String? {
         guard let c = m.pendingCase else { return nil }
-        var sentences: [String] = []
+        // One short line: how a lawyer has fared with this judge when there is a record of it, else the lawyer's style.
+        var fromRecord: [String] = []
+        var fromStyle: [String] = []
         for (name, prosecutor) in [(c.prosecutor, true), (c.defenseAttorney, false)] where !name.isEmpty {
             let who = prosecutor ? name : "Defense counsel " + (name.components(separatedBy: ",").first ?? name)
-            if let d = LawyerStyle.of(name, prosecutor: prosecutor).descriptor { sentences.append("\(who) \(d)") }
+            if let d = LawyerStyle.of(name, prosecutor: prosecutor).descriptor { fromStyle.append("\(who) \(d)") }
             if let r = lawyerRecords[name], let asks = r.asks, asks >= 4, let granted = r.granted {
                 let rate = Double(granted) / Double(asks)
                 let side = prosecutor ? "the State asks" : "the defense asks"
-                if rate >= 0.7 { sentences.append("\(who) usually gets what \(side) from you.") }
-                else if rate <= 0.3 { sentences.append("\(who) rarely gets what \(side) from you.") }
+                if rate >= 0.7 { fromRecord.append("\(who) usually gets what \(side) from you.") }
+                else if rate <= 0.3 { fromRecord.append("\(who) rarely gets what \(side) from you.") }
             }
         }
-        return sentences.isEmpty ? nil : sentences.joined(separator: " ")
+        return (fromRecord + fromStyle).first
     }
 
     /// Courtroom staff the county didn't have when an older career began.
