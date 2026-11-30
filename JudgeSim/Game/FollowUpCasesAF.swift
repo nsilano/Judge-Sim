@@ -53,9 +53,29 @@ extension FollowUpCases {
             let hers = defendant.flatMap { $0.questions + $0.answers }.joined(separator: " ")
             return !named.contains(where: { theirs.contains($0) }) && named.contains(where: { hers.contains($0) }) ? "{V}" : nil
         }
-        guard victim, victimRoles.contains(role.lowercased()) else { return nil }
         let text = exam.flatMap { $0.questions + $0.answers }.joined(separator: " ")
-        return ["{V}", "{VL}", "{VF}", "{V."].contains(where: { text.contains($0) }) ? nil : "{V}"
+        let naming = ["{V}", "{VL}", "{VF}", "{V."].contains(where: { text.contains($0) })
+        guard victim else { return nil }
+        if !victimRoles.contains(role.lowercased()) {
+            // Any other civilian whose direct is told in the first person about what was done to them ("shoved me", "took my
+            // car") is the person the charge names, unless the role is plainly a third party.
+            let lower = role.lowercased()
+            let never = ["officer", "deputy", "detective", "trooper", "witness", "niece", "relative", "victim's", "examiner", "analyst", "investigator",
+                         "pediatrician", "therapist", "counselor", "juror", "bailiff", "adjuster", "surveyor", "pharmacist", "teacher", "physician",
+                         "agent", "auditor", "accountant", "banker", "lawyer", "attorney", "reporter", "dispatcher", "nurse", "recipient", "driver of"]
+            // Clerks, managers and the like count too when their direct is about what was done to them.
+            let sometimes = ["clerk", "manager", "attendant", "teller", "guard", "inspector", "worker", "hand", "partner", "coworker", "friend",
+                             "supervisor", "dealer", "technician", "mechanic", "bookkeeper", "foreman", "director", "doctor"]
+            guard !never.contains(where: { lower.contains($0) }), !naming else { return nil }
+            let mine = exam.filter { line in
+                line.phase == .direct && line.answers.contains { a in
+                    let w = " " + a.lowercased().replacingOccurrences(of: "\"", with: " ") + " "
+                    return [" me ", " me.", " me,", " my ", " mine "].contains(where: { w.contains($0) })
+                }
+            }.count
+            return mine >= (sometimes.contains(where: { lower.contains($0) }) ? 3 : 2) ? "{V}" : nil
+        }
+        return naming ? nil : "{V}"
     }
 
     /// A short follow-up: one investigating witness, two exhibits for the State, one for the defense.

@@ -441,7 +441,7 @@ var hearingDates: [UUID: Date] = [:]
         // Protect the victim the way a judge often does: no contact as a condition, or a stand-alone stay-away order.
         if s.courtCase.victimName != nil && !Consequences.victimDied(s.courtCase) && !Consequences.victimIsChild(s.courtCase) {
             if rng.chance(0.5) { s.rulings.conditions.noContactVictim = true; log("  Condition: no contact with the victim") }
-            if rng.chance(0.35) { s.rulings.stayAwayYears = rng.int(1...3); log("  Stay-away order: \(s.rulings.stayAwayYears) years") }
+            if rng.chance(0.35) { s.rulings.stayAwayYears = rng.int(1...3); log("  Stay-away order: \(s.rulings.stayAwayYears) year\(s.rulings.stayAwayYears == 1 ? "" : "s")") }
         }
         for unit in s.units {
             var choice = Judgment.defaultChoice(for: unit)
@@ -514,7 +514,7 @@ var hearingDates: [UUID: Date] = [:]
        days(start, h.date) < 60, !h.newCriminalConduct {
         flag("\(h.personName) (\(h.probation.docket)): violation hearing \(days(start, h.date)) days after probation began")
     }
-    if let person = game.person(h.personID), person.status != .probation, person.postRelease == nil, h.newCaseDocket == nil, h.probation.tolledSince == nil, !h.violations.contains(where: { $0.contains("in this court (") }) {
+    if let person = game.person(h.personID), person.status != .probation, person.postRelease == nil, h.newCaseDocket == nil, !h.newCriminalConduct, h.probation.tolledSince == nil, !h.violations.contains(where: { $0.contains("in this court (") }) {
         flag("\(h.personName): violation hearing, but the person's status is \(person.status)")
     }
     if h.violations.contains(where: { $0.contains("arrears on court-ordered payments") }) && (h.probation.monthlyObligation ?? 0) == 0 {
@@ -596,7 +596,7 @@ nonisolated(unsafe) var revokeFlip = false
         if m.kind == .arraignment && pick == 0 {
             dates[m.id] = game.nextSittingDay(onOrAfter: CourtCalendar.calendar.date(byAdding: .day, value: 35, to: game.currentDate) ?? game.currentDate)
         }
-        if m.kind == .failureToAppear, let c = m.pendingCase, c.background?.bondStatus.contains("probation hold") == true {
+        if m.kind == .failureToAppear, let c = m.pendingCase, c.background?.bondStatus.hasPrefix("Held on a probation hold") == true {
             flag("\(m.docket): \(m.personName) failed to appear while held on a probation hold")
         }
         // A missed court date should be about a case that was due in court.
@@ -743,7 +743,7 @@ func checkText(_ text: String, where place: String) {
     }
     for p in game.people where p.status == .probation {
         // A term stopped by a new arrest isn't running out; it is extended by the days lost when the violation is decided.
-        if let term = p.probation, term.tolledSince == nil, days(term.ends, now) > 7 {
+        if let term = p.probation, term.tolledSince == nil, days(term.ends, now) > 7, !game.probationHeldOpenForHearing(p.id) {
             flag("\(p.name): still on probation \(days(term.ends, now)) days after it was due to end (\(term.docket))")
         }
         if p.probation == nil { flag("\(p.name): status is probation but no probation term on file") }
@@ -983,6 +983,7 @@ if args.count > 1 && args[1] == "scan" {
         }
         if let bond = events.first(where: { $0.kind == .bond }), let booked = events.first(where: { $0.kind == .jailIn }), bond.date < booked.date {
             flag("\(docket): bond hearing before booking")
+            for e in events.reversed() { log("    [debug] \(e.date.formatted(date: .abbreviated, time: .shortened)) · \(e.kind.rawValue) · \(e.text)") }
         }
     }
     var gaps: [Int] = []
@@ -1016,7 +1017,7 @@ if args.count > 1 && args[1] == "scan" {
             if let last = dates.max(), last > game.currentDate.addingTimeInterval(86_400) { findings.append("[recurrence] \(person.name): an appearance dated after today (\(short(last)))") }
             let days = Set(dates.map { cal.startOfDay(for: $0) })
             if days.count != dates.count, person.appearances.count > 1 {
-                let docketsByDay = Dictionary(grouping: person.appearances, by: { cal.startOfDay(for: $0.date) }).filter { $0.value.count > 1 && Set($0.value.map(\.docket)).count > 1 }
+                let docketsByDay = Dictionary(grouping: person.appearances, by: { cal.startOfDay(for: $0.date) }).filter { $0.value.count > 1 && Set($0.value.map { $0.docket.components(separatedBy: " (").first ?? $0.docket }).count > 1 }
                 if !docketsByDay.isEmpty && !person.appearances.contains(where: { $0.charges.lowercased().contains("violation") }) {
                     findings.append("[recurrence] \(person.name): two different cases on one day")
                 }

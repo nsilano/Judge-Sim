@@ -763,7 +763,7 @@ enum CalendarCalls {
                 + " The monitor assures appearance, and a secured bond \(last) can't post would hold \(last) in jail until trial."
         }
         if money.cash >= state {
-            let options = ["Will post the State's figure" + (monitor ? "; asks the court to drop the monitor." : "."),
+            let options = ["Will post the State's figure.",
                            "Can post the State's figure but asks for it to be unsecured, since \(last) will appear either way."]
             return (k.judgeRefusesUnsecured ? options[0] : rng.pick(options)) + because
         }

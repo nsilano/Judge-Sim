@@ -143,7 +143,7 @@ struct ProbationConditions: Codable, Hashable {
         if randomTesting { lines.append("Submit to random drug and alcohol testing.") }
         if abstainAlcohol { lines.append("Abstain from alcohol; may be monitored by continuous alcohol monitoring device.") }
         if curfew { lines.append("Curfew from 9:00 p.m. to 6:00 a.m. unless at verified employment.") }
-        if noContactVictim { lines.append("Have no contact, direct or indirect, with \(victimName ?? "the victim") or their family.") }
+        if noContactVictim { lines.append("Have no contact, direct or indirect, with \(victimName ?? "the victim") or \(victimName.map { "\($0)'s" } ?? "the victim's") family.") }
         if stayAway { lines.append("Stay away from the location of the offense.") }
         if surrenderFirearms { lines.append("Surrender all firearms and possess no firearms during probation.") }
         if maintainEmployment { lines.append("Maintain suitable employment or be enrolled full time in school.") }
@@ -2354,7 +2354,7 @@ enum Judgment {
         let job = c.defendant.profile?.jobs.first { job in
             let text = (job.title + " " + job.employer).lowercased()
             return job.current && job.title != "Unemployed" && job.title != "In custody"
-                && !["police", "sheriff", "detention", "officer", "school", "day care", "daycare", "teacher", "nurs", "pharmac", "bank", "financial"].contains(where: text.contains)
+                && !["self-employed", "police", "sheriff", "detention", "officer", "school", "day care", "daycare", "teacher", "nurs", "pharmac", "bank", "financial"].contains(where: text.contains)
         }
         let topic: String
         switch c.category {
@@ -2377,7 +2377,7 @@ enum Judgment {
         } else if !convicted {
             lines.append("\(da): " + rng.pick([
                 "\"We respect the court's decision, though we see the evidence differently.\"",
-                "\"The court has spoken. Our office will keep standing up for \(topic).\"",
+                "\"The court has spoken. Our office will keep bringing cases like this one whenever the evidence supports them.\"",
                 "\"We presented the evidence we had. We accept the verdict.\"",
                 "\"A bench trial is a judge's call to make. We made our case and we'll move on to the next one.\"",
                 "\"We'll be talking with the investigators about what we could have done differently.\"", "\"We brought this case in good faith. The court didn't find it proved, and we accept that.\"", "\"The verdict is the verdict. We'll learn from it and keep working.\"", "\"I'm grateful to the officers who worked this case, even though the result wasn't what we wanted.\"", "\"Our office will review the trial before we decide anything else.\"", "\"We believe in the process, including when it doesn't go our way.\"", "\"The burden is ours, and the court found we didn't meet it today.\""]))
@@ -2404,7 +2404,7 @@ enum Judgment {
                     "\"We're grateful to the officers and witnesses who saw this case through.\"",
                     "\"The evidence was clear, and the court followed it.\"",
                     "\"No verdict undoes the harm. But this one says it mattered.\"",
-                    "\"This is a fair result under the sentencing laws, and it's about \(topic).\"", "\"This sentence is what the law calls for, and we're comfortable with it.\"", "\"The court weighed everything and landed where we expected.\"", "\"We asked for a fair sentence and got one.\"", "\"This result reflects the work of the whole team, from the deputies to the lab.\"", "\"We're thankful the court took the time to hear everyone.\"", "\"Justice was done today, and it's a result our office can stand behind.\""]))
+                    "\"This is a fair result under the sentencing laws, and it's about \(topic).\"", "\"This sentence is what the law calls for, and we're comfortable with it.\"", "\"The court weighed everything and landed where we expected.\"", "\"We asked for a fair sentence and got one.\"", "\"This result reflects the work of the whole team, from the first deputies on the scene to the prosecutors.\"", "\"We're thankful the court took the time to hear everyone.\"", "\"Justice was done today, and it's a result our office can stand behind.\""]))
             }
         }
 
@@ -2440,15 +2440,19 @@ enum Judgment {
                     "\"\(dl) walks out today with the time already done. Now comes the hard part: staying out.\"", "\"The sentence matches the time \(dl) has already spent in the county jail. No more is needed.\"", "\"\(dl) can walk out of this courthouse today and start rebuilding.\"", "\"This is a fair resolution. \(dl) has paid a real price already.\"", "\"The court looked at what \(dl) has already been through and decided it was enough.\"", "\"\(dl) has been counting the days, and today the count ends.\"", "\"We're glad \(dl) gets to go home tonight.\""]))
             case (false, _):
                 lines.append("\(defenseName): " + rng.pick([
-                    "\"My client has a chance to put this behind them, and intends to take it.\"",
+                    "\"This is a chance to put all of this behind us, and \(dl) intends to take it.\"",
                     "\"The court saw a person, not just a file. We're grateful.\"",
                     job.map { "\"\(dl) gets to keep the job at \($0.employer). That matters more than people think.\"" } ?? "\"Probation is hard. \(dl) knows that, and knows what's at stake.\"",
-                    "\"This gives \(dl) a way forward that a prison cell never would.\""]))
+                    "\"This gives \(dl) a way forward that a prison cell never would.\"",
+                    "\"The court gave \(dl) structure instead of a cell, and \(dl) knows what happens if that structure is ignored.\"",
+                    "\"We appreciate that the judge looked at the whole case, and \(dl) understands every condition that comes with it.\"",
+                    "\"\(dl) goes home today, and the work of earning that starts tomorrow.\"",
+                    "\"Probation is not nothing. \(dl) will be checked on, and \(dl) knows it.\""]))
             }
         }
 
         // The victim's family, when there is one
-        if let victim = c.victimName {
+        if let victim = c.victimName, !NameBank.businessNames.contains(victim), !NameBank.churchNames.contains(victim), c.summary.contains(victim) {
             let family = victim.components(separatedBy: " ").last ?? victim
             let stance = c.background?.victimStance ?? .wantsAccountability
             let speaker = rng.pick(["A member of the \(family) family", "\(victim)'s sister", "A relative of \(victim)", "\(victim)'s father", "A family friend of the \(family) family", "\(victim)'s brother", "\(victim)'s mother", "\(victim)'s cousin", "\(victim)'s aunt", "A close friend of \(victim)", "A neighbor of \(victim)"])
@@ -2510,7 +2514,7 @@ enum Judgment {
             switch (convicted, active) {
             case (false, _):
                 words = rng.pick(["\"I knew it. I knew the truth would come out.\"", "\"Thank God. It's over.\"", "\"We can finally breathe. Thank you for listening.\"",
-                                  "\"Nobody gets that time back, but it's over.\"", "\"I never doubted it for a second. We're all just glad it's done.\"", "\"We've been waiting a long time to hear those words.\"", "\"Thank you, Judge. You don't know what this means for us.\"", "\"It's been months of not sleeping. I think I can sleep tonight.\"", "\"We'll never forget what this cost us, but today we get to put it behind us.\"", "\"All I wanted was for someone to look at the facts. Somebody finally did.\""]
+                                  "\"It's over, and nobody has to keep wondering how it would end.\"", "\"I never doubted it for a second. We're all just glad it's done.\"", "\"We've been waiting a long time to hear those words.\"", "\"Thank you, Judge. You don't know what this means for us.\"", "\"It's been months of not sleeping. I think I can sleep tonight.\"", "\"We'll never forget what this cost us, but today we get to put it behind us.\"", "\"All I wanted was for someone to look at the facts. Somebody finally did.\""]
                                  + (support.contains("mother") ? ["\"I'm taking my baby home.\""] : [])
                                  + (support.contains("employer") ? ["\"There's a place for \(dl) on Monday morning.\""] : []))
             case (true, true):
@@ -2521,7 +2525,11 @@ enum Judgment {
                 words = rng.pick(["\"\(dl) is coming home tonight. It's been a long few months.\"", "\"We've got the car out front. We're going home.\"",
                                   "\"The time's done. Now we make sure \(dl) never sees the inside of that jail again.\"", "\"Home tonight. That's all anybody here wanted.\"", "\"It's been a long road, and today it ends. We're taking \(dl) home.\"", "\"We're going to get something to eat and go home. That's the whole plan.\"", "\"Time served means the jail part is over, and I'm thankful for that.\"", "\"\(dl) did the time. Now we start putting this back together.\"", "\"No more visiting hours. We get to just be together tonight.\""])
             case (true, false):
-                words = rng.pick(["\"Now the work starts. We'll make sure every appointment gets kept.\"", "\"We're just grateful to have \(dl) home tonight.\"",
+                words = rng.pick([support.contains("employer") ? "\"We'll hold \(dl)'s place as long as the court allows.\"" : "\"Now the work starts. We'll make sure every appointment gets kept.\"",
+                                  "\"We're just grateful the court gave \(dl) a chance to make this right.\"",
+                                  "\"We didn't expect this outcome, and we'll do everything the court asks to deserve it.\"",
+                                  "\"It's a long road, but at least \(dl) is walking it with the family beside \(dl).\"",
+                                  "\"We'll be at every appointment, and \(dl) knows we're watching out for \(dl).\"",
                                   job.map { _ in "\"Keeping that job is everything. The judge understood.\"" } ?? "\"This is the last time. It has to be.\""])
             }
             lines.append("\(who): \(words)")

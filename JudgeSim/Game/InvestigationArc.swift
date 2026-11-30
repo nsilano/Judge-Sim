@@ -140,7 +140,7 @@ enum InvestigationArc {
         let held = c.background?.isJailed == true
         let offense = c.charges.first?.law.title.lowercased() ?? "the charges"
         // Only a case that came through a signed search warrant is described as the result of a search.
-        let warrant = c.proceduralNotes.contains { $0.localizedCaseInsensitiveContains("search warrant") }
+        let warrant = c.proceduralNotes.contains { $0.localizedCaseInsensitiveContains("signed the search warrant") }
         return NewsItem(date: date, kind: .arrest, headline: followed ? "Arrest made in \(town) investigation: \(d.name) charged" : (warrant ? "\(d.name) arrested after search in \(town)" : "\(d.name) arrested in \(town)"),
                         body: (followed
                             ? "\(agency) investigators arrested \(d.name), \(d.age), on a charge of \(offense), in the case the paper has followed since it began in \(town). "

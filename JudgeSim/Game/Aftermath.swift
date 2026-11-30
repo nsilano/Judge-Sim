@@ -213,7 +213,7 @@ enum Aftermath {
                  "The District Attorney's office said it respects Judge \(judgeLast)'s verdict acquitting \(d.name) of \(offense) but \"disagrees with it profoundly.\" The public defender's office called it \"the presumption of innocence working as intended.\""),
                 ("In \(town), the \(d.lastName) verdict is all anyone talks about",
                  "At the diner counter and after Sunday services, people in \(town) were still arguing about \(d.name)'s acquittal this week."
-                    + (victim.map { " \"Somebody hurt \($0),\" one man said. \"That didn't change because of a verdict.\"" } ?? " \"I'd want the same rules if it was me,\" one woman said."))
+                    + (victim.map { " \"\(c.category == .violent ? "Somebody hurt" : "Somebody wronged") \($0),\" one man said. \"That didn't change because of a verdict.\"" } ?? " \"I'd want the same rules if it was me,\" one woman said."))
             ])
         case .probation:
             return rng.pick([

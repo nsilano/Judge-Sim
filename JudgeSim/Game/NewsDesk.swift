@@ -64,6 +64,8 @@ enum NewsDesk {
         else if !f.active && !f.sentence.isEmpty { options.append("\(f.last) convicted, avoids prison") }
         if f.countsTotal > 1 && f.countsConvicted < f.countsTotal { options.append("Split verdict for \(f.last): guilty on \(f.countsConvicted) of \(f.countsTotal) counts") }
         if f.mediaAttention >= 2 { options.append("Verdict in \u{2018}\(f.headline)\u{2019} case: guilty") }
+        // A conditional discharge enters no judgment, so the paper says "guilty", not "convicted".
+        if f.sentence.hasPrefix("a conditional discharge") { options = options.filter { !$0.lowercased().contains("convict") && !$0.contains("avoids prison") } }
         return rng.pick(options)
     }
 
@@ -84,6 +86,7 @@ enum NewsDesk {
             : ""
         if convicted {
             let sentence = f.sentence.isEmpty ? "" : ", and imposed \(f.sentence)"
+            let noJudgment = f.sentence.hasPrefix("a conditional discharge")
             return Variety.pick([
                 "Superior Court Judge \(f.judge) found \(f.name), \(f.age), guilty\(counts)\(sentence), ending a case that began with an arrest\(place).",
                 "\(f.name) stood as Judge \(f.judge) announced the verdict: guilty\(counts). The judge then imposed \(f.sentence.isEmpty ? "judgment" : f.sentence).",
@@ -95,7 +98,7 @@ enum NewsDesk {
             "\(f.name) was convicted of \(f.offense) in Hollis County Superior Court\(sentence).",
             "Judge \(f.judge) announced a guilty verdict\(counts) against \(f.name), \(f.age)\(sentence).",
             "A bench trial ended with a guilty verdict\(counts) for \(f.name), \(f.age)."
-            ], rng: &rng)
+            ].filter { !noJudgment || !$0.contains("convicted") }, rng: &rng)
         }
         return Variety.pick([
             "Judge \(f.judge) found \(f.name), \(f.age), not guilty of \(f.offense) after a bench trial, saying the State had not proven its case beyond a reasonable doubt.",
