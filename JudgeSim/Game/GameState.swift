@@ -1248,13 +1248,14 @@ final class GameState: ObservableObject {
                 // Someone who can make the doubled bond posts it and is out again the same day.
                 if let bond = r.bond, let cash = bg.canPost,
                    BailMoney(cash: cash, feeRate: bg.bondsmanRate ?? 0.15, bondsman: bg.bondsmanWilling ?? false, ceiling: bg.bondsmanCeiling ?? 250_000).canMake(bond) {
-                    bg.bondStatus = r.status + " Posted the doubled bond the same day."
+                    let dbl = r.status.contains("Bond doubled") ? "doubled " : ""
+                    bg.bondStatus = r.status + " Posted the \(dbl)bond the same day."
                     c.background = bg
                     entry.matter = .trial(c)
-                    entry.note = ((entry.note ?? "") + " " + r.note + " Posted the doubled bond.").trimmingCharacters(in: .whitespaces)
+                    entry.note = ((entry.note ?? "") + " " + r.note + " Posted the \(dbl)bond.").trimmingCharacters(in: .whitespaces)
                     log(.arrest, c, on: r.date, r.arrestText)
                     log(.jailIn, c, on: r.date, r.jailText)
-                    log(.jailOut, c, on: r.date, "Posted the doubled $\(bond.formatted()) bond and left the jail.")
+                    log(.jailOut, c, on: r.date, "Posted the \(dbl)$\(bond.formatted()) bond and left the jail.")
                     return
                 }
                 bg.onRelease = false
@@ -1720,7 +1721,7 @@ final class GameState: ObservableObject {
                             // Keep the bond the defendant is actually out on: the doubled bond and the forfeiture follow from it.
                             let kept = bg.bondStatus.isEmpty ? "Out on a secured bond" : bg.bondStatus
                             let priorMiss = bg.missedCourt != nil
-                            bg.bondStatus = (kept.hasSuffix(".") ? kept : kept + ".") + " Did not answer the calendar call."
+                            bg.bondStatus = kept.contains("Did not answer the calendar call") ? kept : (kept.hasSuffix(".") ? kept : kept + ".") + " Did not answer the calendar call."
                             c.background = bg
                             // What each side says has to fit this defendant: the kind of release, an earlier miss, the victim, the
                             // defendant's sex and work. (The placeholder's lines were drawn before a defendant was known.)
@@ -2417,7 +2418,12 @@ final class GameState: ObservableObject {
             let offense = prior.offense.lowercased()
             let aboutThePerson = (person.stayAwayOrders ?? []).contains { $0.docket == prior.docket }
                 || ["domestic", "female", "stalking", "harass", "threat", "protective", "child abuse", "strangulation", "communicating"].contains { offense.contains($0) }
-            let sameVictim = aboutThePerson ? person.appearances.last(where: { $0.docket == prior.docket })?.victim.flatMap { rng.chance(0.45) ? $0 : nil } : nil
+            // A victim who died in the earlier case can't be the victim of a new one.
+            let priorVictimDied = ["manslaughter", "murder", "homicide", "death", "suicide", "died"].contains { offense.contains($0) }
+            let sameVictim = aboutThePerson && !priorVictimDied
+                ? person.appearances.last(where: { $0.docket == prior.docket })?.victim
+                    .flatMap { name in residents.contains(where: { $0.name == name && $0.deceased }) ? nil : (rng.chance(0.45) ? name : nil) }
+                : nil
             stats.chargedAgainAfterRelease = (stats.chargedAgainAfterRelease ?? 0) + 1
             standing(.reoffendedAfterRuling, "Charged again after your sentence — \(person.name)", on: date)
             noteRearrest(person.id, on: incident)
@@ -3755,13 +3761,23 @@ final class GameState: ObservableObject {
             ("\(counsel) represented one of the State's witnesses in an earlier case and only just learned it.", true,
              "Prior representation of a State witness is a conflict of interest; withdrawal should be allowed."),
             ("\(d.name) says \(counsel) hasn't met with them in two months; \(counsel) says \(d.lastName) won't take calls.", false,
-             "A disagreement over contact or strategy isn't good cause for new appointed counsel by itself.")]
+             "A disagreement over contact or strategy isn't good cause for new appointed counsel by itself."),
+            ("\(counsel) is being appointed as a magistrate next month and will not be in private practice by the trial date.", true,
+             "A lawyer who will leave practice before the trial date cannot see the case through; withdrawal and a replacement are warranted."),
+            ("\(counsel) is the co-defendant's former lawyer and has just realized the two clients' interests now conflict.", true,
+             "A concurrent or former-client conflict between co-defendants requires separate counsel."),
+            ("\(counsel) is scheduled for surgery next week and will be out for at least two months.", true,
+             "A long, unavoidable absence before trial is good cause to substitute counsel."),
+            ("\(d.name) wants a different lawyer because \(counsel) advised taking the State's plea offer and \(d.lastName) refuses to consider it.", false,
+             "A defendant's disagreement over a plea recommendation is not by itself good cause to replace counsel."),
+            ("\(counsel)'s firm has just taken on the alleged victim as a client in an unrelated matter.", true,
+             "Representing the complaining witness in another matter creates a conflict that requires withdrawal.")]
         let g = rng.pick(grounds)
         return CalendarMatter(
             kind: .counselWithdrawal, personID: d.personID, personName: d.name, personAge: d.age, occupation: d.occupation, docket: c.docket,
             summary: "\(counsel), \(d.name)'s lawyer, moves to withdraw. \(g.0)",
             stateAsk: Variety.pick(["Objects to any delay.", "No position.", "New lawyer should be ready by the trial date.", "No position; asks that the trial date hold.", "Objects if it delays the trial more than a month.", "The State asks that new counsel be named today.", "No objection to withdrawal if new counsel is appointed today.", "Asks that the trial date not move because of this.", "Takes no position, provided the court finds replacement counsel quickly.", "Opposes any continuance that results from the change.", "Will agree to a short extension if new counsel is ready.", "Wants the defendant to have a lawyer, but not at the expense of another long delay."], rng: &rng),
-            defenseAsk: rng.pick(["Can't represent the client properly.", "Asks to be let out and replaced.", "There has been a breakdown in the relationship and counsel can't go on.", "Counsel has a conflict that came up this week.", "The client has asked counsel to withdraw.", "Counsel is leaving the practice at the end of the month.", "The client hasn't paid and hasn't been in touch.", "Counsel took a job with another office and can't continue.", "Counsel is seriously ill and can't try the case.", "Counsel was just elected to a judgeship and has to leave the practice.", "The client and counsel disagree about how to proceed, and the disagreement can't be fixed.", "Counsel is moving out of state.", "Counsel has accepted a position that doesn't allow private cases.", "Counsel's workload no longer allows a proper defense in this case."]),
+            defenseAsk: rng.pick(["Counsel says there is no way to represent this client properly under these circumstances.", "Asks to be let out of the case and replaced with new counsel.", "There has been a breakdown in the relationship and counsel can't go on.", "Counsel has a conflict that came up this week.", "The client has asked counsel to withdraw.", "Counsel is leaving the practice at the end of the month.", "The client hasn't paid and hasn't been in touch.", "Counsel took a job with another office and can't continue.", "Counsel is seriously ill and can't try the case.", "Counsel was just elected to a judgeship and has to leave the practice.", "The client and counsel disagree about how to proceed, and the disagreement can't be fixed.", "Counsel is moving out of state.", "Counsel has accepted a position that doesn't allow private cases.", "Counsel's workload no longer allows a proper defense in this case."]),
             options: retained
                 ? ["Allow withdrawal; give \(d.lastName) time to hire a new lawyer (about six weeks)",
                    "Allow withdrawal; appoint the public defender if \(d.lastName) can't afford one (about three weeks)",
@@ -3960,8 +3976,8 @@ final class GameState: ObservableObject {
         let judgmentText = outcome.judgments.map { ([$0.title] + $0.lines).joined(separator: " · ") }
             + [outcome.habitualNote, outcome.probationHearing].compactMap { $0 }
             + [outcome.stayAwayOrder.map { $0.fromProbation == true
-                ? "Condition of probation: no contact with \($0.protectedName) or their family until \(SentenceFormat.shortDate($0.expires))."
-                : "Stay-away order: no contact with \($0.protectedName), and stay away from their home, work, and school, until \(SentenceFormat.shortDate($0.expires))." }].compactMap { $0 }
+                ? "Condition of probation: no contact with \($0.protectedName) or \($0.protectedName)'s family until \(SentenceFormat.shortDate($0.expires))."
+                : "Stay-away order: no contact with \($0.protectedName), and stay away from \($0.protectedName)'s home, work, and school, until \(SentenceFormat.shortDate($0.expires))." }].compactMap { $0 }
         // A retrial of the same case doesn't make the defendant a returning one.
         let retried = history.contains { $0.docket == courtCase.docket && $0.resolvedKind == "trial" }
         if retried {
@@ -4589,22 +4605,24 @@ final class GameState: ObservableObject {
                 }
                 // Probation stays open while a violation hearing on it is still to be heard.
                 if let probation = person.probation, probation.ends <= currentDate, probation.tolledSince == nil, !violationHearingPending(for: person.id) {
-                    log(.probation, personID: person.id, name: person.name, docket: probation.docket, on: probation.ends, "Completed probation.")
+                    // A term held open for a violation hearing ends the day the hearing is done, not on its old end date.
+                    let finished = max(probation.ends, currentDate)
+                    log(.probation, personID: person.id, name: person.name, docket: probation.docket, on: finished, "Completed probation.")
                     people[index].status = .free
                     people[index].probation = nil
                     stats.probationCompleted += 1
                     if probation.imposedInThisCourt {
                         standing(probation.treatmentCourt != nil ? .treatmentGraduate : .probationCompleted,
                                  (probation.treatmentCourt != nil ? "Graduated from treatment court — " : "Finished probation without trouble — ") + person.name,
-                                 on: probation.ends)
+                                 on: finished)
                     }
                     if let program = probation.treatmentCourt, probation.courtGraduated != true {
-                        post(NewsItem(date: probation.ends, kind: .community,
+                        post(NewsItem(date: finished, kind: .community,
                                       headline: "\(person.name) graduates from Hollis County \(program)",
                                       body: "\(person.name) was among the graduates honored this week. \"I didn't think I'd make it,\" \(person.lastName) told the gathering. The program's coordinator credited the team of judges, treatment providers, and probation officers.",
                                       docket: probation.docket, prominence: 2))
                     } else if probation.imposedInThisCourt && rng.chance(0.3) {
-                        post(NewsItem(date: probation.ends, kind: .community,
+                        post(NewsItem(date: finished, kind: .community,
                                       headline: NewsDesk.probationDoneHeadline(person.name, last: person.lastName, rng: &rng),
                                       body: "\(person.name) completed probation in \(probation.docket) this week, closing the case.",
                                       docket: probation.docket))
@@ -4615,6 +4633,9 @@ final class GameState: ObservableObject {
             }
         }
     }
+
+    /// For the playtest harness: a violation report is waiting to be heard, which holds probation open past its end date.
+    func probationHeldOpenForHearing(_ personID: UUID) -> Bool { violationHearingPending(for: personID) || hasHearingSet(for: personID) }
 
     /// Whether a violation hearing for this person is already on the calendar.
     private func hasHearingSet(for personID: UUID) -> Bool {

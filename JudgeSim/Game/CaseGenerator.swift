@@ -137,6 +137,21 @@ enum CaseGenerator {
     /// Embezzlement, with or without a dollar threshold in the name of the charge.
     static func isEmbezzlement(_ template: CaseTemplate) -> Bool { template.primaryLaw.hasPrefix("embezzlement") }
 
+    /// A written case that is about the weather or the season ("an ice storm", "a 95-degree day", "archery season") happens in
+    /// that part of the year, even when its author did not pin the date.
+    static func inferredSeason(_ t: CaseTemplate) -> StoryDate? {
+        guard t.story != nil else { return nil }
+        let text = (t.summaries + [t.specification] + (t.prosecutionWitnesses + t.defenseWitnesses).flatMap { $0.exam.flatMap { $0.questions + $0.answers } }).joined(separator: " ").lowercased()
+        let table: [([String], [Int])] = [
+            (["ice storm", "snowstorm", "winter storm", "frostbit", "hypotherm", "black ice", "below freezing", "bitter cold", "cold snap", "snowball", "snowbank"], [12, 1, 2]),
+            (["95-degree", "95 degree", "90-degree", "sweltering", "heat wave", "heat index", "heatstroke", "hot car", "sunburn", "swimming pool", "pool party"], [6, 7, 8]),
+            (["archery season", "bow season", "bowhunter", "bow hunter"], [9, 10]),
+            (["halloween", "trick-or-treat"], [10]), (["valentine"], [2]),
+            (["deer stand"], [10, 11, 12]), (["prom night", "prom after", "prom dance", "prom dress"], [4, 5])]
+        for (words, months) in table where words.contains(where: { text.contains($0) }) { return .months(months) }
+        return nil
+    }
+
     /// The hour a written case gives for what happened: its own setting, the first clock time on the day of the
     /// incident in its timeline, or the first in its summary. Stories that use {TIME} leave it to the draw.
     static func storyTime(_ t: CaseTemplate) -> String? {
@@ -152,11 +167,17 @@ enum CaseGenerator {
         }
         for entry in story.timeline where entry.0 == 0 { if let time = first(entry.1) { return time } }
         for summary in t.summaries { if let time = first(summary) { return time } }
+        // No clock time given: a story that says it happened "that afternoon" or "overnight" keeps to that part of the day.
+        let spread = t.key.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) % 9973 }
+        let parts: [(String, [String])] = [("afternoon", ["1:30 p.m.", "2:45 p.m.", "4:10 p.m."]), ("midday", ["12:15 p.m."]), ("at noon", ["12:05 p.m."]),
+                                           ("evening", ["6:30 p.m.", "7:45 p.m."]), ("overnight", ["1:20 a.m.", "2:40 a.m."]), ("at midnight", ["12:10 a.m."]), ("at dawn", ["6:15 a.m."])]
+        let text = (story.timeline.filter { $0.0 == 0 }.map(\.1) + t.summaries.prefix(1)).joined(separator: " ").lowercased()
+        for (word, times) in parts where text.contains(word) { return times[spread % times.count] }
         return nil
     }
 
     /// How strong the State's case should be, so that the evidence doesn't always point one way.
-    private enum Band {
+    enum Band {
         case strong, close, weak
     }
 
@@ -382,7 +403,7 @@ enum CaseGenerator {
 
     // MARK: - Assembly
 
-    private static func build(_ t: CaseTemplate, seed: UInt64, band: Band, context: Context, rng: inout SeededRNG) -> CourtCase {
+    static func build(_ t: CaseTemplate, seed: UInt64, band: Band, context: Context, rng: inout SeededRNG) -> CourtCase {
         let county = context.county
         let currentYear = Calendar.current.component(.year, from: context.date)
 
@@ -424,6 +445,8 @@ enum CaseGenerator {
             if t.occupations.isEmpty, age > 30, occupation.lowercased().contains("student") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("student") }) }
             // A licensed hygienist has finished a program; a teenager hasn't.
             if t.occupations.isEmpty, age < 23, occupation.lowercased().contains("hygienist") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("hygienist") && !$0.lowercased().contains("student") }) }
+            // A bartender has to be 21 in North Carolina.
+            if t.occupations.isEmpty, age < 21, occupation.lowercased().contains("bartender") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("bartender") && !$0.lowercased().contains("student") }) }
             // Written cases describe the defendant's record themselves; most say there is none. A serving officer
             // has none at all: a criminal record bars certification (12 NCAC 09B .0101).
             let officer = CaseComplexity.isLawEnforcement(occupation)
@@ -475,14 +498,22 @@ enum CaseGenerator {
             ? String(drawnVictim.split(separator: " ").first ?? "") + " " + defendant.lastName : drawnVictim
         // A story whose victim is a business, church, or school ("{V}, a bakery") gets that kind of name, not a person's.
         let storyAllText = t.story == nil ? "" : (t.summaries + [t.specification] + (t.prosecutionWitnesses + t.defenseWitnesses).flatMap { $0.exam.flatMap { $0.questions + $0.answers } }).joined(separator: " ")
-        let orgPattern = "\\{V\\}, an? (small |local )?(bakery|bar|restaurant|hotel|motel|school district|school|pharmacy|company|bank|credit union|store|hardware store|church|laundromat|farm supply store|tire shop|jewelry store|diner|cafe|market|dealership|salon|gym|clinic|warehouse|bodega)\\b(?! (owner|manager|clerk|employee|worker|teller|cashier|attendant|director|president))"
+        let orgPattern = "\\{V\\}, an? (small |local )?(bakery|bar|restaurant|hotel|motel|school district|school|pharmacy|company|bank|credit union|store|hardware store|church|laundromat|farm supply store|tire shop|jewelry store|diner|cafe|market|dealership|salon|gym|clinic|warehouse|bodega)(?=[,.;:]| (with|had|was|is|that|which|on|in|at|where|has|whose|owned|located|and|after|during|for|found|lost)\\b)"
         let victimIsOrganization = t.hasVictim && sameVictim == nil && !storyAllText.isEmpty
             && storyAllText.regexRange(of: orgPattern, options: .regularExpression) != nil
             && !storyAllText.contains("{V.") && !storyAllText.contains("{VL}") && !storyAllText.contains("{VF}")
         let organizationName = victimIsOrganization
             ? NameBank.organization(church: storyAllText.contains("{V}, a church"), using: &rng, excluding: &used) : nil
         let victimName = t.hasVictim ? (organizationName ?? sameVictim ?? familyVictim) : nil
-        let drawnAlternate = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["ALT"], avoiding: knownNames)
+        var drawnAlternate = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["ALT"], avoiding: knownNames)
+        // A relative who shares the defendant's family name never shares the defendant's first name too.
+        var altTries = 0
+        while t.story?.altSameSurname == true, altTries < 25,
+              drawnAlternate.split(separator: " ").first == defendant.name.split(separator: " ").first
+                || drawnAlternate.split(separator: " ").first == drawnVictim.split(separator: " ").first {
+            drawnAlternate = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["ALT"], avoiding: knownNames)
+            altTries += 1
+        }
         let alternate = t.story?.altSameSurname == true
             ? String(drawnAlternate.split(separator: " ").first ?? "") + " " + defendant.lastName : drawnAlternate
         let setting = CaseSetting.of(category: t.category, key: t.key)
@@ -508,7 +539,7 @@ enum CaseGenerator {
         let speedySeed: MotionSeed? = t.story == nil && context.incidentDaysAgo == nil && rng.chance(0.07) ? rng.pick(GenericPools.speedyTrialSeeds) : nil
         let daysBack = context.incidentDaysAgo.map { max(1, $0) } ?? (speedySeed != nil ? rng.int(560...900) : rng.int(150...330) + (minDays - 150))
         var incident = Calendar.current.date(byAdding: .day, value: -daysBack, to: context.date) ?? context.date
-        if context.incidentDaysAgo == nil, let pinned = t.story?.when?.incident(before: context.date, minDays: minDays, using: &rng) { incident = pinned }
+        if context.incidentDaysAgo == nil, let pinned = (t.story?.when ?? Self.inferredSeason(t))?.incident(before: context.date, minDays: minDays, using: &rng) { incident = pinned }
         // A story that names the day of the week for its date ("On Friday, {DATE}") or says it was on a weekend happens on one.
         do {
             let text = t.summaries.joined(separator: " ")
@@ -582,7 +613,10 @@ enum CaseGenerator {
             values["STREET"] = known.street
         }
         // City police work inside the city; anywhere else in the county, it's the Sheriff's Office.
-        if (values["HOOD"] ?? hood) != county.seat {
+        let storyLower = storyAllText.lowercased()
+        let storySaysDeputies = (storyLower.contains("deputy") || storyLower.contains("deputies") || storyLower.contains("sheriff"))
+            && !storyLower.contains("police")
+        if (values["HOOD"] ?? hood) != county.seat || storySaysDeputies {
             if detective.agency.contains("Police"), !sheriffDetectives.isEmpty {
                 detective = rng.pick(sheriffDetectives)
                 values["DET"] = detective.display
@@ -829,7 +863,10 @@ enum CaseGenerator {
                                                          arrest: incident, interview: nil, labSubmitted: nil, labReturned: nil,
                                                          agency: detective.agency, lead: detective.display, firstOfficer: officer.display)
         let testimonyContext = Testimony.Context(facts: facts, sheet: sheet, report: investigation, gaps: gaps, evidence: evidence,
-                                                 charges: charges, defendant: profiledDefendant, victim: victimName, values: values,
+                                                 charges: charges, defendant: profiledDefendant,
+                                                 // A business or church is not a person: the officer deals with someone who speaks for it.
+                                                 victim: victimName.flatMap { name in NameBank.businessNames.contains(name) || NameBank.churchNames.contains(name) ? nil : name },
+                                                 values: values.merging(victimName.flatMap { name in NameBank.businessNames.contains(name) || NameBank.churchNames.contains(name) ? ["BIZ": name] : nil } ?? [:]) { current, _ in current },
                                                  defenseTheory: fill(rng.pick(t.defenseTheory)))
         for index in witnesses.indices where witnesses[index].exchanges == nil {
             witnesses[index].exchanges = Testimony.examination(for: witnesses[index], isVictim: witnesses[index].name == victimName,

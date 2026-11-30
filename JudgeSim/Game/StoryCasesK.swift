@@ -183,7 +183,7 @@ extension StoryCases {
             defendantExam: [
                 .direct("Were you driving your car that night?", "\"No. I was home. I'd lent it out.\""),
                 .direct("To whom?", "\"I'm not saying. I'm not putting anybody's name in this.\""),
-                .cross("You'll go to prison to protect whoever did this?", "\"I didn't do it. That's all I'm here to say.\""),
+                .cross("Would you go to prison to protect whoever did this?", "\"I didn't do it. That's all I'm here to say.\""),
                 .cross("A casing from that gun was under your seat.", "\"Somebody else's casing in my car. I don't own a gun.\"")
             ],
             objections: [

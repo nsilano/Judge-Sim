@@ -5,7 +5,7 @@ import Foundation
 /// dropping the parts the trial needs.
 enum SmallCases {
     static func make(key: String, category: LawCategory, headlines: [String], law: String, threshold: Int = 5, spec: String,
-                     ages: ClosedRange<Int>, victim: Bool, summary: String, state: [EvidenceSeed], defense: [EvidenceSeed],
+                     ages: ClosedRange<Int>, occupations: [String] = [], victim: Bool, summary: String, state: [EvidenceSeed], defense: [EvidenceSeed],
                      role: String, exam: [ExamLine], defenseRole: String? = nil, defenseExam: [ExamLine] = [],
                      theory: (String, String), allocution: String, truths: (String, String), defendant: [ExamLine],
                      openings: (String, String), closings: (String, String), timeline: [(Int, String)], identified: String,
@@ -21,7 +21,7 @@ enum SmallCases {
         var template = CaseTemplate(
             key: key, category: category, headlines: headlines, primaryLaw: law, lesserLaw: nil,
             threshold: threshold, lesserThreshold: 0, specification: spec,
-            ageRange: ages, occupations: [], hasVictim: victim, summaries: [summary],
+            ageRange: ages, occupations: occupations, hasVictim: victim, summaries: [summary],
             prosecutionEvidence: state, defenseEvidence: defense,
             prosecutionWitnesses: [WitnessSeed(name: witnessToken, role: role, direct: [], cross: [], weight: 2, lay: civilian, exam: exam)],
             defenseWitnesses: defenseWitnesses,

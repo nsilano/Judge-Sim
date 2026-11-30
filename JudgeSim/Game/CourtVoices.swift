@@ -18,22 +18,37 @@ enum VictimStatement {
                     ("\(victim) is in the gallery and asks the court to keep \(d) in custody until trial.", "custody"),
                     ("\(victim)'s family sits in the second row. A relative asks for a no-contact condition if \(d) is released.", "nocontact"),
                     ("\(victim) says it is hard to sleep with \(d) out and asks the court to take that into account.", "custody"),
-                    ("\(victim) does not want to be in the same room as \(d) and asks for a stay-away condition.", "nocontact")])
+                    ("\(victim) does not want to be in the same room as \(d) and asks for a stay-away condition.", "nocontact"),
+                    ("\(victim) tells the court that \(d) knows where \(victim) lives and works, and asks that any release keep \(d) far from both.", "nocontact"),
+                    ("A friend of \(victim) speaks for \(victim), who could not face the courtroom, and asks that \(d) stay in custody until trial.", "custody"),
+                    ("\(victim) says the days since the incident have been spent changing locks and routines, and asks the court to weigh that.", "custody"),
+                    ("\(victim) asks only to be told right away if \(d) is released, and for an order that \(d) have no contact.", "nocontact")])
             }
             return rng.pick([
                 ("\(victim) asks only that \(d) be ordered to stay away from the property and make it right.", "nocontact"),
                 ("\(victim) says the loss was serious but does not want \(d) held on a bond \(d) can't pay.", "lenient"),
-                ("\(victim) asks the court to make sure \(d) understands this was not a prank.", "custody")])
+                ("\(victim) asks the court to make sure \(d) understands this was not a prank.", "custody"),
+                ("\(victim) says the repair bills are the smaller problem and asks that \(d) be required to show up and answer for it.", "custody"),
+                ("\(victim) does not want \(d) jailed but wants it on the record that the damage was real, and asks for a stay-away order.", "nocontact"),
+                ("\(victim) says \(victim) is still shaken and asks the court to keep \(d) from the property.", "nocontact"),
+                ("\(victim) says \(d) already apologized in the hallway and that \(victim) hopes the court will not make this harder than it has to be.", "lenient")])
         case .quickPlea:
             return rng.pick([
                 ("\(victim) was told about the plea and asks the court to make sure the sentence reflects what happened.", "active"),
                 ("\(victim) has been consulted and agrees with the State's recommendation.", "agree"),
                 ("\(victim) wants restitution above all and says jail time matters less.", "restitution"),
-                ("\(victim) asks to be heard and says the plea does not feel like enough.", "active")])
+                ("\(victim) asks to be heard and says the plea does not feel like enough.", "active"),
+                ("\(victim) tells the court that the plea leaves out part of what happened and asks that the sentence not treat it as a small case.", "active"),
+                ("\(victim) says the family can live with the plea if the restitution is paid in full and on a schedule the court enforces.", "restitution"),
+                ("\(victim) was shown the plea terms this morning and says \(victim) is willing to accept them if \(d) stays away.", "agree"),
+                ("\(victim) says \(victim) only wants the case to end and that a quick resolution matters more than the exact sentence.", "agree")])
         case .continuance:
             return rng.pick([
                 ("\(victim) asks the court not to delay again; the case has hung over \(victim) for months.", "deny"),
-                ("\(victim) took off work for this date and asks that it go forward.", "deny")])
+                ("\(victim) took off work for this date and asks that it go forward.", "deny"),
+                ("\(victim) says \(victim) has rearranged childcare twice for this date and asks the court to hold it.", "deny"),
+                ("\(victim) tells the court that each reset keeps the memory fresh and asks that the case be heard as scheduled.", "deny"),
+                ("\(victim) drove two hours to be here and asks the court not to send everyone home again.", "deny")])
         default:
             return nil
         }
@@ -58,12 +73,29 @@ enum VictimStatement {
         switch kind {
         case .firstAppearance:
             return rng.pick(["\(victim)'s family left the courtroom without speaking after \(defendant) was released.",
-                             "\(victim) told the clerk afterward that \(victim) is afraid of what happens when \(defendant) gets home.", "\(victim) asked the bailiff whether anyone would be told when \(defendant) was let out, and was told to ask the clerk.", "\(victim)'s family sat in the hallway for several minutes after \(defendant)'s bond was set, saying nothing.", "\(victim) left the courtroom in tears after the release conditions were read.", "\(victim)'s family asked a victim advocate whether the order would really keep \(defendant) away.", "\(victim) walked out quickly and did not stop to talk to the prosecutor.", "A relative of \(victim) said the family had hoped \(defendant) would be held until trial."])
+                             "\(victim) told the clerk afterward that \(victim) is afraid of what happens when \(defendant) gets home.",
+                             "\(victim) stood in the hallway with a relative and said quietly that nothing about the release felt safe.",
+                             "\(victim) asked the deputy at the door how far from the house \(defendant) is allowed to go.",
+                             "\(victim) wrote down the conditions of release on the back of an envelope and read them twice before leaving.",
+                             "A relative of \(victim) told the clerk the family would be calling the sheriff's office every day to check on the order.",
+                             "\(victim) sat in the gallery for several minutes after the room emptied before getting up to leave.",
+                             "\(victim) told the victim advocate in the hall that going home tonight would mean checking every lock twice.", "\(victim) asked the bailiff whether anyone would be told when \(defendant) was let out, and was told to ask the clerk.", "\(victim)'s family sat in the hallway for several minutes after \(defendant)'s bond was set, saying nothing.", "\(victim) left the courtroom in tears after the release conditions were read.", "\(victim)'s family asked a victim advocate whether the order would really keep \(defendant) away.", "\(victim) walked out quickly and did not stop to talk to the prosecutor.", "A relative of \(victim) said the family had hoped \(defendant) would be held until trial."])
         case .quickPlea:
             return rng.pick(["\(victim) shook \(victim)'s head at the sentence and left before the next case was called.",
+                             "\(victim) gripped the back of the bench in front of \(victim) while the sentence was read and said nothing afterward.",
+                             "\(victim)'s family met in the hallway and agreed they would write to the District Attorney about how the plea was handled.",
+                             "\(victim) told the victim advocate that the plea felt like it was decided without anyone asking what the loss meant.",
+                             "A relative of \(victim) said the family had expected a longer sentence and left without waiting for the paperwork.",
+                             "\(victim) thanked the prosecutor for trying but could not hide that the result was not what \(victim) had hoped for.",
+                             "\(victim) stayed in the gallery through the next two cases, looking at \(defendant)'s empty seat.",
                              "\(victim)'s family said afterward that the plea did not feel like justice.", "\(victim) left the courtroom quietly while the next defendant was brought in, saying nothing to the prosecutor.", "\(victim)'s family said afterward they had expected a trial and felt shut out of the plea.", "\(victim) asked the prosecutor why the plea was offered, and the prosecutor explained the evidence problems in the hallway.", "A relative of \(victim) said it all happened too fast for anyone to understand what was being decided.", "\(victim) stood in the hallway for a long time after the plea was entered.", "\(victim)'s family told the advocate that the sentence did not match what they had been through."])
         default:
-            return "\(victim) left the courtroom visibly frustrated by another delay."
+            return rng.pick(["\(victim) left the courtroom visibly frustrated by another delay.",
+                             "\(victim) asked the clerk how many more times the case would be reset and was told the court could not say.",
+                             "\(victim) said in the hallway that every new date means another day off work and another night without sleep.",
+                             "\(victim)'s family sat through the whole continuance without speaking, then left together.",
+                             "\(victim) told the prosecutor that waiting was the hardest part and asked to be called the moment a date is firm.",
+                             "\(victim) folded the notice of the new date and put it away without a word."])
         }
     }
 }
