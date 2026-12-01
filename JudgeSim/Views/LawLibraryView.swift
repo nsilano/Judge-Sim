@@ -69,6 +69,7 @@ struct LawLibraryView: View {
                     }
                 }
             }
+            .modifier(OptionalSettingsGear(show: !showsDoneButton))
         }
     }
 

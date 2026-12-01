@@ -27,8 +27,8 @@ final class SpeechReader: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     // MARK: Settings (stored by the Settings screen under the same keys)
 
     static var rate: Float {
-        let stored = UserDefaults.standard.float(forKey: "speech.rate")
-        return stored == 0 ? 0.5 : min(0.6, max(0.35, stored))
+        let stored = UserDefaults.standard.float(forKey: "speech.rate2")
+        return stored == 0 ? 0.58 : min(0.75, max(0.4, stored))
     }
 
     static var variedVoices: Bool { UserDefaults.standard.object(forKey: "speech.varied") as? Bool ?? true }
@@ -67,12 +67,26 @@ final class SpeechReader: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
 
     // MARK: Voices
 
-    private static let englishVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }
+    /// The phone's English voices that sound like people: the old novelty voices (Fred, Zarvox, Bubbles...) and the robotic
+    /// Eloquence voices are never used for a witness or a lawyer, and American English comes first.
+    private static let englishVoices: [AVSpeechSynthesisVoice] = {
+        let all = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }
+        let people = all.filter { voice in
+            let id = voice.identifier.lowercased()
+            return !id.contains("eloquence") && !id.contains("speech.synthesis")
+        }
+        let usable = people.isEmpty ? all : people
+        let american = usable.filter { $0.language == "en-US" }
+        return american.isEmpty ? usable : american
+    }()
+
+    /// How many Enhanced or Premium voices are installed; they sound far more natural than the basic ones.
+    static var upgradedVoiceCount: Int { englishVoices.filter { $0.quality != .default }.count }
 
     private func utterance(for line: Line) -> AVSpeechUtterance {
         let utterance = AVSpeechUtterance(string: Self.plain(line.text))
         utterance.rate = Self.rate
-        utterance.postUtteranceDelay = 0.2
+        utterance.postUtteranceDelay = 0.08
         if Self.variedVoices {
             let (voice, pitch) = voice(for: line.speaker)
             utterance.voice = voice
@@ -90,8 +104,10 @@ final class SpeechReader: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         let wanted: AVSpeechSynthesisVoiceGender = female ? .female : .male
         var pool = Self.englishVoices.filter { $0.gender == wanted }
         if pool.isEmpty { pool = Self.englishVoices }
-        pool.sort { $0.quality.rawValue != $1.quality.rawValue ? $0.quality.rawValue > $1.quality.rawValue : $0.identifier < $1.identifier }
-        let choices = Array(pool.prefix(4))
+        // Only the best quality the phone has: with a few Premium voices installed, nobody falls back to a basic one.
+        if let best = pool.map({ $0.quality.rawValue }).max() { pool = pool.filter { $0.quality.rawValue == best } }
+        pool.sort { $0.identifier < $1.identifier }
+        let choices = Array(pool.prefix(6))
         let hash = SeededRNG.stableHash(speaker)
         let chosen = choices.isEmpty ? nil : choices[Int(hash % UInt64(choices.count))]
         let pitch = 0.9 + Float(SeededRNG.stableHash(speaker + "|pitch") % 21) / 100

@@ -5,9 +5,11 @@ import UIKit
 struct SettingsView: View {
     @ObservedObject private var settings = AISettings.shared
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var game: GameState
+    @State private var confirmReset = false
     @State private var keyDraft = ""
     @State private var testState: TestState = .idle
-    @AppStorage("speech.rate") private var speechRate: Double = 0.5
+    @AppStorage("speech.rate2") private var speechRate: Double = 0.58
     @AppStorage("speech.varied") private var variedVoices: Bool = true
 
     private enum TestState: Equatable {
@@ -121,7 +123,7 @@ struct SettingsView: View {
                 Section {
                     HStack {
                         Image(systemName: "tortoise.fill").foregroundStyle(.secondary)
-                        Slider(value: $speechRate, in: 0.35...0.6)
+                        Slider(value: $speechRate, in: 0.4...0.75)
                         Image(systemName: "hare.fill").foregroundStyle(.secondary)
                     }
                     Toggle("A different voice for each speaker", isOn: $variedVoices)
@@ -133,7 +135,14 @@ struct SettingsView: View {
                 } header: {
                     Text("Read aloud")
                 } footer: {
-                    Text("Every statement, testimony, case summary and calendar matter has a speaker button. Each person keeps the same voice.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Every statement, testimony, case summary and calendar matter has a speaker button. Each person keeps the same voice.")
+                        if SpeechReader.upgradedVoiceCount == 0 {
+                            Text("These are the phone's basic voices. For much more natural ones, download an Enhanced or Premium voice: iPhone Settings, Accessibility, Spoken Content, Voices, English, then pick a voice marked Enhanced or Premium (try Ava, Evan or Zoe). This app uses it automatically.")
+                        } else {
+                            Text("Using the \(SpeechReader.upgradedVoiceCount) Enhanced or Premium voices installed on this phone. More can be downloaded in iPhone Settings, Accessibility, Spoken Content, Voices.")
+                        }
+                    }
                 }
 
                 Section {
@@ -154,6 +163,16 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Button(role: .destructive) { confirmReset = true } label: {
+                        Label("Leave the Bench and Start Over", systemImage: "door.left.hand.open")
+                    }
+                } header: {
+                    Text("Career")
+                } footer: {
+                    Text("Starts a brand-new career. Your county, cases and records from this one are erased.")
+                }
+
+                Section {
                     HStack {
                         Text("Version")
                         Spacer()
@@ -162,6 +181,13 @@ struct SettingsView: View {
                 }
             }
             .benchBackground()
+            .confirmationDialog("Leave the bench? This erases your county, cases, and records.",
+                                isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Leave the bench", role: .destructive) {
+                    dismiss()
+                    game.resetCareer()
+                }
+            }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

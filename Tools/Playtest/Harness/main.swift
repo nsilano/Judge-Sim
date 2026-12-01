@@ -578,6 +578,9 @@ nonisolated(unsafe) var revokeFlip = false
     log("CALENDAR CALL · \(call.matters.count) matters · STANDING P\(live.prosecutors) D\(live.defenseBar) O\(live.overall) Pub\(live.publicApproval)")
     var choices: [UUID: Int] = [:]
     var dates: [UUID: Date] = [:]
+    // A probation violation is always its own hearing, never a matter on a calendar call.
+    for m in call.matters where m.kind == .treatmentReview && (m.review?.report ?? .clean) != .clean { flag("\(m.docket): a treatment court violation is on a calendar call, not its own hearing") }
+    for m in call.matters where m.kind == .pvAdmission { flag("\(m.docket): a probation violation is on a calendar call, not its own hearing") }
     for m in call.matters {
         let allowed = m.options.indices.filter { !(m.unavailableOptions ?? []).contains($0) }
         let pick = allowed.isEmpty ? 0 : (style == "reckless" ? (m.kind == .failureToAppear ? 2 : allowed[0]) : rng.pick(allowed))

@@ -1,0 +1,10 @@
+# 2026-12-01 Faster, more natural read-aloud, one settings gear, and every probation violation its own hearing
+
+Restart the app after installing. No new career is needed.
+
+- **Read-aloud is faster and sounds more like people.** The speed slider now runs much faster (up to about 1.5 times the old top speed), the default is quicker, and the pause between lines is shorter. Each speaker is given only the best-quality voice the phone has, never the old novelty or robotic voices, and American English comes first. Settings shows how many Enhanced or Premium voices are installed. On a phone with none it explains how to get them: iPhone Settings, Accessibility, Spoken Content, Voices, English, then pick a voice marked Enhanced or Premium (try Ava, Evan or Zoe). The app uses them automatically. That download is the biggest improvement to realism.
+- **One settings gear on every main screen.** Chambers, Calendar, Records, Corrections and Law Library all show the same gear in the same corner, opening the same Settings. "Leave the Bench and Start Over" now lives in Settings, with a confirmation, instead of only in Records.
+- **Every probation violation is its own hearing.** Missed office visits, missed or failed drug screens, unpaid fines and fees, unfinished community service and new arrests were already separate hearings. The "probation violation admission" that appeared on the weekly calendar call is gone, and so are treatment court reviews that report a positive screen, a missed screen or missed sessions: each is now its own violation hearing. Only good news from treatment court (advancing a phase, graduating) stays on the calendar call. Older saves have these removed when they load, and the person's violation comes back as its own hearing.
+- **Tools.** The playtest harness flags any probation or treatment court violation that appears on a calendar call.
+
+Checks run before release: a 156-week game with 0 flags, 0 probation violation admissions on calendar calls and 243 separate violation hearings. The iPhone screens were checked for syntax only; the TestFlight build is their first compile.

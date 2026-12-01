@@ -94,6 +94,7 @@ struct CourtCalendarView: View {
             .background(Theme.background)
             .navigationTitle("Court Calendar")
             .navigationBarTitleDisplayMode(.inline)
+            .settingsGear()
         }
     }
 

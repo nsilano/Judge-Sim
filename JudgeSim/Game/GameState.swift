@@ -1097,6 +1097,29 @@ final class GameState: ObservableObject {
         return (fromRecord + fromStyle).first
     }
 
+    /// A probation violation is never a calendar matter. An older save may still hold one inside a calendar call; it is taken out,
+    /// and the probationer's violation comes back as its own hearing through the weekly check.
+    private func dropViolationMatters() {
+        func isViolation(_ m: CalendarMatter) -> Bool {
+            m.kind == .pvAdmission || (m.kind == .treatmentReview && (m.review?.report ?? .clean) != .clean)
+        }
+        var reopened: [UUID] = []
+        func strip(_ entry: inout DocketEntry) {
+            if case .calendar(var call) = entry.matter, call.matters.contains(where: isViolation) {
+                reopened += call.matters.filter { $0.kind == .treatmentReview && isViolation($0) }.map(\.personID)
+                call.matters.removeAll(where: isViolation)
+                entry.matter = .calendar(call)
+            }
+        }
+        for i in scheduled.indices { strip(&scheduled[i].entry) }
+        if var day = today {
+            for i in day.entries.indices { strip(&day.entries[i]) }
+            today = day
+        }
+        // A treatment court report that was set to be heard on the calendar is due again, and comes back as a violation hearing.
+        for id in reopened { if let i = people.firstIndex(where: { $0.id == id }) { people[i].probation?.courtReviewDue = currentDate } }
+    }
+
     /// Courtroom staff the county didn't have when an older career began.
     private func ensureStaff() {
         guard var roster = county, roster.bailiff == nil || roster.courtReporter == nil else { return }
@@ -3806,6 +3829,17 @@ final class GameState: ObservableObject {
             guard let due = people[index].probation?.courtReviewDue, due <= horizon, out.count < 3,
                   let current = people[index].probation,
                   let m = TreatmentCourts.reviewMatter(people[index], term: current, date: date, rng: &rng) else { continue }
+            // A positive or missed screen, or missed sessions, is a violation: it is heard as its own violation hearing, never as a
+            // matter on the calendar call. Only good news (advancing a phase, graduating) is a calendar matter.
+            if let report = m.review?.report, report != .clean {
+                guard !hasHearingSet(for: people[index].id) else { continue }
+                people[index].probation?.courtStrikes = (current.courtStrikes ?? 0) + 1
+                people[index].probation?.courtReviewDue = cal.date(byAdding: .day, value: 28, to: date)
+                var vrng = SeededRNG(seed: seedBase ^ SeededRNG.stableHash(m.docket + "tcv" + SentenceFormat.shortDate(date)))
+                fileViolationReport(people[index], text: m.summary, contact: false,
+                                    note: "Treatment court violation: \(m.summary)", on: date, rng: &vrng)
+                continue
+            }
             out.append(m)
         }
         return out
@@ -5746,6 +5780,7 @@ final class GameState: ObservableObject {
         probationHolds = data.probationHolds ?? [:]
         if let day = data.corrections?.log.last, day.beds > 0 { CalendarCalls.jailLoad = Double(day.jail - day.awaitingBed) / Double(day.beds) }
         ensureStaff()
+        dropViolationMatters()
         living = data.living ?? CountyLife.begin(seed: seedBase)
         Gazetteer.living = living
         CalendarCalls.prosecutorEdge = mood.prosecutorEdge
