@@ -118,7 +118,6 @@ struct OnboardingView: View {
 struct ChambersView: View {
     @EnvironmentObject private var game: GameState
     @State private var activeItem: DocketItem?
-    @State private var showSettings = false
     @State private var showLeave = false
     @State private var leaveWeeks = 2
     @State private var confirmStepDown = false
@@ -168,15 +167,7 @@ struct ChambersView: View {
             }
             .background(Theme.background)
             .navigationTitle("Chambers")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { showSettings = true } label: {
-                        Image(systemName: "gearshape.fill")
-                    }
-                    .accessibilityLabel("Settings")
-                }
-            }
-            .sheet(isPresented: $showSettings) { SettingsView() }
+            .settingsGear()
             .sheet(isPresented: $showLeave) { leaveSheet }
             .fullScreenCover(item: $activeItem) { item in
                 if let county = game.county, let judgeName = game.judgeName {

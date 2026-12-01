@@ -1280,37 +1280,8 @@ enum CalendarCalls {
                           "Deny: probation continues as ordered"],
                 owesMoney: owes))
         }
-        // An admission comes from someone who has had time to slip, hasn't just been before the court, and, more often
-        // than not, has a record: first offenders mostly keep their conditions.
-        let cal = CourtCalendar.calendar
-        let settled = cal.date(byAdding: .day, value: -60, to: date) ?? date
-        let recent = cal.date(byAdding: .day, value: -45, to: date) ?? date
-        let slipping = probationers.filter { person in
-            guard let term = person.probation, (ViolationHearings.probationStart(person, term) ?? .distantPast) < settled,
-                  (person.lastReleased ?? .distantPast) < settled,
-                  (person.appearances.last?.date ?? .distantPast) < recent else { return false }
-            let others = person.priors.filter { $0.docket == nil || $0.docket != term.docket }.count
-            return rng.chance(others == 0 ? (person.isChronic ? 0.7 : 0.25) : (others >= 3 ? 1 : 0.7))
-        }
-        if let person = slipping.isEmpty ? nil : rng.pick(slipping), let term = person.probation, rng.chance(0.6),
-           !matters.contains(where: { $0.personID == person.id }) {
-            let supervised = term.supervised ?? true
-            let crv = ViolationHearings.crvDays(term)
-            matters.append(CalendarMatter(
-                kind: .pvAdmission, personID: person.id, personName: person.name, personAge: person.age(on: date),
-                occupation: person.occupation, docket: term.docket + " (PV)",
-                summary: "\(person.name) admits " + pvAdmissionConduct(supervised: supervised) + " while on probation in \(term.docket).",
-                stateAsk: {
-                    let earlier = (person.violations ?? []).count
-                    if earlier >= 2 { return "This is the \(["third", "fourth", "fifth"][min(earlier - 2, 2)]) violation in this court. The State asks for a CRV." }
-                    if earlier == 1 { return "A second violation. The State asks for a quick dip and a warning that the next is a CRV." }
-                    return "Three-day quick dip."
-                }(),
-                defenseAsk: (person.violations ?? []).isEmpty ? "Admits it; asks to continue probation."
-                    : "Admits it, and acknowledges an earlier violation; asks for one more chance on probation.",
-                options: ["Continue probation on the same terms", "Modify: add substance abuse treatment", "Order a three-day quick dip"]
-                    + (crv > 0 ? ["Order a \(crv)-day CRV"] : [])))
-        }
+        // A probation violation is never a calendar matter: every one is its own hearing, set on the docket by the weekly
+        // violation check (GameState.makeViolationHearing), with the report, the probationer's explanation and the options.
         return CalendarCall(date: date, matters: matters)
     }
 

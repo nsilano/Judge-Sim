@@ -4,7 +4,6 @@ import SwiftUI
 struct RecordsView: View {
     @EnvironmentObject private var game: GameState
     @State private var section = 0
-    @State private var confirmReset = false
     @State private var query = ""
     /// The stat tapped in the bar at the top of Cases; its list replaces the recent docket until tapped again.
     @State private var focus: StatFocus?
@@ -92,19 +91,7 @@ struct RecordsView: View {
             .benchBackground()
             .navigationTitle("Records")
             .searchable(text: $query, prompt: "Names, dockets, charges, headlines")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Leave the Bench and Start Over", systemImage: "door.left.hand.open", role: .destructive) { confirmReset = true }
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                }
-            }
-            .confirmationDialog("Leave the bench? This erases your county, cases, and records.",
-                                isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Leave the bench", role: .destructive) { game.resetCareer() }
-            }
+            .settingsGear()
             .onChange(of: peopleFilter) { peopleShown = Self.pageSize }
         }
     }

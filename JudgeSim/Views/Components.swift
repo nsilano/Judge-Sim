@@ -463,3 +463,34 @@ struct FixedWidthScroll<Content: View>: View {
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
 }
+
+
+/// The same gear in the same corner of every main screen, opening Settings, where reading speed, voices, counsel answers and
+/// starting over all live.
+struct SettingsGearModifier: ViewModifier {
+    @State private var showSettings = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
+                        .accessibilityLabel("Settings")
+                }
+            }
+            .sheet(isPresented: $showSettings) { SettingsView() }
+    }
+}
+
+extension View {
+    func settingsGear() -> some View { modifier(SettingsGearModifier()) }
+}
+
+/// The settings gear on a screen that is a main tab; the same screen opened as a sheet has its own Done button instead.
+struct OptionalSettingsGear: ViewModifier {
+    let show: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if show { content.settingsGear() } else { content }
+    }
+}
