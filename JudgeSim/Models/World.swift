@@ -72,6 +72,34 @@ struct County: Codable, Hashable {
 
 /// Someone who has appeared before the court. Persisted so they can come back.
 struct PersonRecord: Identifiable, Codable, Hashable {
+    /// A license or certification taken away by a conviction (optional for older saves).
+    var licenseAction: LicenseAction? = nil
+    /// Counts every change to the stored profile, so an older copy from a case still in progress cannot overwrite a newer one (optional for older saves).
+    var profileVersion: Int? = nil
+    /// How many convictions the court has taken off this record (expunged, vacated, dismissed after a discharge): the record shrinks only for these (optional for older saves).
+    var clearedPriors: Int? = nil
+
+    /// Drops a conviction listed twice for the same case (same offense, year, sentence and county).
+    mutating func dedupePriors() {
+        var seen = Set<String>()
+        let kept = priors.filter { seen.insert("\($0.offense)|\($0.year)|\($0.county)|\($0.sentence)|\($0.docket ?? "-")").inserted }
+        if kept.count != priors.count { priors = kept }
+    }
+
+    /// Adds convictions to the record; the same conviction (same case, offense, year and sentence) is on it once.
+    mutating func addPriors(_ new: [PriorConviction]) {
+        for prior in new where !priors.contains(where: { $0.offense == prior.offense && $0.year == prior.year && $0.docket == prior.docket && $0.sentence == prior.sentence && $0.county == prior.county }) {
+            priors.append(prior)
+        }
+    }
+
+    /// Removes convictions from the record and counts them, so every conviction that disappears has a reason on file.
+    mutating func removePriors(where shouldRemove: (PriorConviction) -> Bool) {
+        let before = priors.count
+        priors.removeAll(where: shouldRemove)
+        clearedPriors = (clearedPriors ?? 0) + (before - priors.count)
+    }
+
     enum Status: String, Codable {
         case free, probation, incarcerated
 

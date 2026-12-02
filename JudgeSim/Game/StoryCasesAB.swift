@@ -270,7 +270,7 @@ extension StoryCases {
             defenseClosing: "A good deal isn't a crime. The State has to prove what {DL} knew, not what {DL} should have asked.",
             victim: VictimFacts(occupation: "Landscaping business owner", relationship: "Strangers.", restitution: 0),
             family: "Married, 1 child.",
-            residence: "A single-wide on {STREET}"
+            residence: "A single-wide on {STREET} in {HOOD}"
         )
     )
 
@@ -367,7 +367,7 @@ extension StoryCases {
             prosecutionClosing: "The searches, the hammer, the pattern. Each one alone might be chance. Together they're a plan.",
             defenseClosing: "Experts disagree about hail. When they do, there's reasonable doubt.",
             family: "Married, 3 children.",
-            residence: "Owns a house on {STREET}"
+            residence: "Owns a house on {STREET} in {HOOD}"
         )
     )
 

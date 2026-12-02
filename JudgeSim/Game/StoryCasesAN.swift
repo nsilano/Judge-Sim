@@ -524,7 +524,7 @@ extension StoryCases {
         headlines: ["Underage Man Used Fake License to Buy Beer", "Clerk Spots Fake Driver's License at Gas Station"],
         law: "forgery",
         spec: "Possessed a forged driver's license with intent to utter it, on {DATE}.",
-        ages: 18...22,
+        ages: 19...19,
         victim: false,
         summary: "A gas station clerk scanned {D}'s driver's license on {DATE} while selling a twelve-pack, and the scanner flagged it. The license listed {DL} as 24 and carried another man's name. {D.He} is 19. A deputy found a second fake license in {DL}'s wallet. {DL} says {D.he} bought the licenses online as novelty items.",
         state: [E(.physical, 3, "The Licenses", "Two forged licenses with {D}'s photo and different names and birthdates.", .search), E(.video, 2, "Store Camera", "{D} hands the clerk a license and receives a twelve-pack.")],

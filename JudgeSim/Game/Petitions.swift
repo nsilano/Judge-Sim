@@ -169,7 +169,7 @@ enum Petitions {
             }
             let priorID = p.priorID
             return Ruling(update: { person in
-                if granted { person.priors.removeAll { $0.id == priorID } }
+                if granted { person.removePriors { $0.id == priorID } }
                 person.appearances.append(.init(docket: m.docket, date: date, charges: "Petition for expunction",
                                                 outcome: granted ? "Granted: the conviction was expunged" : "Denied"))
             }, later: events)

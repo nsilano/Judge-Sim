@@ -45,6 +45,8 @@ struct Defendant: Codable, Hashable {
     var history: [PersonRecord.Appearance]
     /// Work, education, family, and residence (optional for older saves).
     var profile: DefendantProfile? = nil
+    /// Which version of the person's stored profile this copy was drawn from (optional for older saves).
+    var profileVersion: Int? = nil
     /// Post-release supervision the defendant is on (optional for older saves).
     var postRelease: PostReleaseTerm? = nil
     /// Earlier supervision violations (optional for older saves).

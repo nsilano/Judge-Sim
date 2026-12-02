@@ -31,6 +31,18 @@ extension VictimProfile {
     }
 }
 
+/// The facts about a victim that must not change once the game has shown them: kept for the whole career and saved
+/// with it, so a victim who turns up in a later case, or a case reopened months later, is the same person.
+struct StoredVictim: Codable, Hashable {
+    var birthYear: Int
+    var occupation: String
+    var record: String
+}
+
+enum VictimMemory {
+    static var known: [String: StoredVictim] = [:]
+}
+
 enum VictimProfiles {
 
     static func make(_ c: CourtCase, county: County?) -> VictimProfile? {
@@ -49,8 +61,11 @@ enum VictimProfiles {
         // The case file's own words about the victim.
         let inTheFile = Exhibits.sentences(summary).filter { $0.contains(last) || $0.contains(first) }
 
+        // What the game has already shown about this person stands; the written case's own words come first.
+        let sessionYear = CourtCalendar.calendar.component(.year, from: c.sessionDate)
+        let remembered = VictimMemory.known[name]
         // An age the written facts give ("Name, 58"), or a fitting one.
-        let age = told?.age ?? statedAge(summary, name: name, last: last) ?? describedAge(inTheFile.joined(separator: " ")) ?? {
+        let age = statedAge(summary, name: name, last: last) ?? told?.age ?? ageInWords(told?.occupation) ?? describedAge(inTheFile.joined(separator: " ")) ?? remembered.map { max(0, sessionYear - $0.birthYear) } ?? {
             if c.charges.contains(where: { ["felonyChildAbuse", "childAbuseMisd"].contains($0.lawID) }) { return rng.int(3...15) }
             switch c.category {
             case .whiteCollar: return rng.int(44...86)
@@ -59,7 +74,7 @@ enum VictimProfiles {
         }()
 
         let occupation: String
-        if let job = told?.occupation ?? statedOccupation(summary, name: name, last: last) {
+        if let job = told?.occupation ?? statedOccupation(summary, name: name, last: last) ?? remembered?.occupation {
             occupation = job.capitalizedFirst
         } else if age < 18 { occupation = age < 6 ? "Not yet in school" : "Student at a Hollis County school" }
         else if age >= 68 { occupation = "Retired " + rng.pick(["schoolteacher", "textile mill worker", "postal carrier", "farmer", "nurse", "machinist", "church secretary", "mail clerk", "welder", "bus driver", "seamstress", "tobacco farmer", "shipyard worker", "cafeteria cook", "bookkeeper"]) }
@@ -81,7 +96,9 @@ enum VictimProfiles {
             family = rng.pick(["Lives with a mother and two siblings.", "Raised by grandparents.", "Lives with both parents and a younger brother.",
                                "Lives with a father who works nights; a grandmother helps.", "Lives with an aunt and two cousins.", "Splits time between a mother and a father.", "Lives with a stepfather and a mother who works two jobs.", "Raised by an older sister.", "Lives with a mother and a stepfather.", "Lives with a grandmother and an uncle.", "Lives with a father and an older half-sister.", "Lives with a foster family.", "Lives with an aunt; the mother lives out of state.", "Lives with both grandparents."])
         } else {
-            let partner = rng.pick(["Married", "Married", "Divorced", "Single", "Widowed", "Engaged", "Separated", "Living with a partner", "In a long relationship"])
+            let partner = age < 25 ? rng.pick(["Single", "Single", "Single", "Engaged", "Living with a partner", "In a long relationship", "Married"])
+                : age < 35 ? rng.pick(["Married", "Married", "Divorced", "Single", "Single", "Engaged", "Separated", "Living with a partner", "In a long relationship"])
+                : rng.pick(["Married", "Married", "Divorced", "Single", "Widowed", "Engaged", "Separated", "Living with a partner", "In a long relationship"])
             let kids = age < 24 ? 0 : rng.int(0...3)
             family = partner + (kids == 0 ? ", no children." : ", \(kids) child\(kids == 1 ? "" : "ren").")
                 + (deceased ? " " + rng.pick(["The family has attended every setting.", "A sister has spoken for the family.", "The family asked the court for privacy.", "A cousin has spoken for the family.", "The family has asked to be told before any plea is accepted.", "The family has asked to speak at sentencing.", "The family has asked to be notified of every hearing.", "A brother has spoken for the family.", "The family has said it wants the case resolved quickly.", "The family has asked for restitution to be considered.", "The family has asked that the victim's name not be used in the paper.", "A parent has spoken for the family at each setting."]) : "")
@@ -89,17 +106,39 @@ enum VictimProfiles {
 
         // Only what the file says about the victim decides the relationship, not every word in it.
         let aboutVictim = inTheFile.joined(separator: " ").lowercased()
-        let relationship = told?.relationship ?? relationshipLine(aboutVictim.isEmpty ? lower : aboutVictim, c: c, first: first, rng: &rng)
+        var relationship = told?.relationship ?? relationshipLine(aboutVictim.isEmpty ? lower : aboutVictim, c: c, first: first, rng: &rng)
+        // The defendant's family line already says the spouse is the victim: the victim's file says the same.
+        if let family = c.defendant.profile?.family, family.contains("spouse is the victim") || family.contains("spouse is the alleged victim"), !relationship.lowercased().contains("married") {
+            relationship = "Married to the defendant."
+        }
         // Married to the defendant means married, whatever the family line drew.
         var familyLine = family
         if told?.family == nil, relationship.hasPrefix("Married"), let comma = family.firstIndex(of: ",") {
             familyLine = "Married to the defendant" + String(family[comma...])
         }
+        // What the family says in the impact statement and the State's notes is who they are: a spouse who speaks means a married victim,
+        // "we have two kids" means two children.
+        let spoken = ((c.victimImpact ?? "") + " " + (c.background?.victimStanceDetail ?? "")).lowercased()
+        if told?.family == nil, age >= 18, !familyLine.hasPrefix("Married to the defendant"), !relationship.lowercased().hasPrefix("married") {
+            if spoken.regexRange(of: #"\b\w+'s (spouse|wife|husband)\b"#, options: .regularExpression) != nil, !["Married", "Separated"].contains(where: familyLine.hasPrefix) {
+                let rest = familyLine.firstIndex(of: ",").map { String(familyLine[$0...]) } ?? "."
+                familyLine = "Married" + rest
+            }
+            let numbers = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5]
+            if let m = spoken.regexRange(of: #"we have (one|two|three|four|five|[1-5]) (kids|children|child)"#, options: .regularExpression) {
+                let word = String(spoken[m]).components(separatedBy: " ")[2]
+                if let n = numbers[word] ?? Int(word), let comma = familyLine.firstIndex(of: ",") {
+                    let head = String(familyLine[..<comma])
+                    let tail = familyLine.contains("child") ? (familyLine.firstIndex(of: ".").map { String(familyLine[$0...]) } ?? ".") : "."
+                    familyLine = head + ", \(n) child\(n == 1 ? "" : "ren")" + tail
+                }
+            }
+        }
         var harm = harmLines(c, deceased: deceased, rng: &rng)
         if let stated = told?.harm { harm = stated + harm.filter { $0.hasPrefix("Restitution") } }
 
         // Children have no record.
-        let record: String = told?.record ?? (age < 18 || rng.chance(0.8)
+        let record: String = told?.record ?? remembered?.record ?? (age < 18 || rng.chance(0.8)
             ? "No criminal record."
             : rng.pick(["One misdemeanor conviction (worthless check), more than ten years ago.",
                         "A dismissed simple assault charge from a decade ago.",
@@ -116,14 +155,27 @@ enum VictimProfiles {
         // A written case that never gives the victim's age or work doesn't get one made up: an invented "64-year-old
         // student" can contradict what the victim says on the stand.
         let written = c.templateKey.hasPrefix("story.")
-        let ageKnown = told?.age ?? statedAge(summary, name: name, last: last) ?? describedAge(inTheFile.joined(separator: " "))
+        let ageKnown = statedAge(summary, name: name, last: last) ?? told?.age ?? describedAge(inTheFile.joined(separator: " "))
         let jobKnown = told?.occupation ?? statedOccupation(summary, name: name, last: last)
         let shownAge: Int? = written && ageKnown == nil ? nil : age
         let shownJob = written && jobKnown == nil ? (ageKnown.map { $0 < 18 } == true ? occupation : "Not stated in the case file") : occupation
+        // The first look fixes the person; a case that states the age corrects it.
+        if let a = shownAge, ageKnown != nil || remembered == nil {
+            VictimMemory.known[name] = StoredVictim(birthYear: sessionYear - a, occupation: occupation, record: record)
+        }
         return VictimProfile(name: name, age: shownAge, gender: NameBank.gender(of: name), deceased: deceased, occupation: shownJob,
                              residence: residence, family: familyLine, relationship: relationship, harm: harm, record: record,
                              testified: testified, position: c.background?.victimStanceDetail, impactStatement: c.victimImpact,
                              inTheFile: inTheFile)
+    }
+
+    /// "Three-year-old", "a 9-year-old": the age a written job line gives.
+    static func ageInWords(_ text: String?) -> Int? {
+        guard let t = text?.lowercased(), let r = t.range(of: #"([a-z]+|[0-9]+)-year-old"#, options: .regularExpression) else { return nil }
+        let word = String(t[r]).replacingOccurrences(of: "-year-old", with: "")
+        let words = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+                     "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19]
+        return Int(word) ?? words[word]
     }
 
     static func statedAge(_ text: String, name: String, last: String) -> Int? {
@@ -183,6 +235,8 @@ enum VictimProfiles {
         let vFirst = NSRegularExpression.escapedPattern(for: first.lowercased())
         let dFirst = NSRegularExpression.escapedPattern(for: (c.defendant.name.split(separator: " ").first.map(String.init) ?? "").lowercased())
         let lower = lower.regexReplacing(of: "\\b(his|her|their) (wife|husband|spouse)s?\\b(?!,? (\(dFirst)|\(vFirst)))", with: "")
+            .regexReplacing(of: "\\b\(vFirst)\\w*'s (late |former |ex-)?(wife|husband|spouse)s?\\b", with: "")
+            .regexReplacing(of: "\\b\(NSRegularExpression.escapedPattern(for: (c.victimName ?? "").split(separator: " ").last.map { $0.lowercased() } ?? "~~"))'s (late |former |ex-)?(wife|husband|spouse)s?\\b", with: "")
         // Whole words only: "son" isn't in "person", nor "ex-" in "next".
         for (word, line) in pairs {
             let pattern = word.hasSuffix("-") ? "\\b" + NSRegularExpression.escapedPattern(for: word) : "\\b" + NSRegularExpression.escapedPattern(for: word) + "s?\\b"

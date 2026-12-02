@@ -316,7 +316,31 @@ enum DefendantProfiles {
     }
 
     /// The same person always gets the same history.
-    static func make(for defendant: Defendant, county: County, year: Int? = nil, family known: FamilyFacts = FamilyFacts()) -> DefendantProfile {
+    /// How long a resume is: someone in and out of trouble has many short jobs, a professional or a white-collar defendant a few
+    /// long ones, and a first offender a short, steady history.
+    enum ResumeStyle {
+        case standard, short, career, steady
+
+        func jobCount(_ rng: inout SeededRNG) -> Int {
+            switch self {
+            case .standard: return rng.int(1...3)
+            case .short: return rng.int(0...1)
+            case .career: return rng.int(3...6)
+            case .steady: return rng.int(1...2)
+            }
+        }
+
+        func tenure(_ rng: inout SeededRNG) -> Int {
+            switch self {
+            case .standard: return rng.int(1...4)
+            case .short: return rng.int(2...6)
+            case .career: return rng.int(1...2)
+            case .steady: return rng.int(4...9)
+            }
+        }
+    }
+
+    static func make(for defendant: Defendant, county: County, year: Int? = nil, family known: FamilyFacts = FamilyFacts(), resume: ResumeStyle = .standard) -> DefendantProfile {
         let bytes = withUnsafeBytes(of: defendant.personID.uuid) { Array($0) }
         let seed = bytes.prefix(8).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
         var rng = SeededRNG(seed: seed | 1)
@@ -393,6 +417,9 @@ enum DefendantProfiles {
         } else if has(["lawyer", "attorney"]) && !selfDescribed {
             careerAge = 25
             education = "Bachelor's degree from \(Variety.pick(["East Carolina University", "UNC Wilmington", "NC State University", "UNC Charlotte", "Appalachian State University", "UNC Greensboro", "Western Carolina University", "North Carolina A&T State University", "Elon University"], rng: &rng)), \(grad(22)); law degree, Campbell University School of Law, \(grad(25))."
+        } else if has(["dentist"]) && !selfDescribed {
+            careerAge = 27
+            education = "Bachelor's degree, \(grad(22)); Doctor of Dental Surgery, UNC Adams School of Dentistry, \(grad(27))."
         } else if has(["architect"]) && !has(["armorer"]) {
             careerAge = 23
             education = "Bachelor of Architecture, NC State University, \(grad(23))."
@@ -407,7 +434,7 @@ enum DefendantProfiles {
             education = "\(diploma); associate degree in nursing, Hollis Community College, \(grad(20))."
         } else if has(["pharmacy technician"]) {
             careerAge = 19
-            education = "\(diploma); pharmacy technician certificate, Hollis Community College, \(hsYear + 1)."
+            education = "\(diploma); pharmacy technician certificate, Hollis Community College, \(min(hsYear + 1, currentYear))."
         } else if has(["paralegal"]) {
             careerAge = 20
             education = "Associate degree in paralegal technology, Hollis Community College, \(grad(20))."
@@ -428,7 +455,7 @@ enum DefendantProfiles {
             education = "Left high school without finishing; \(diploma.prefix(1).lowercased() + diploma.dropFirst())."
         } else if has(["nursing assistant", "aide", "caregiver"]) {
             careerAge = 19
-            education = "\(diploma); nurse aide certificate, Hollis Community College, \(hsYear + 1)."
+            education = "\(diploma); nurse aide certificate, Hollis Community College, \(min(hsYear + 1, currentYear))."
         } else if (has(["software", "engineer", "account", "cpa", "founder", "ceo", "executive", "pharmaceutical", "teacher", "real estate", "sales manager",
                        "financial advisor", "underwriter", "media coordinator", "novelist", "columnist", "director", "company president"]) && !selfDescribed) {
             careerAge = 22
@@ -438,7 +465,7 @@ enum DefendantProfiles {
             education = "Associate degree in criminal justice, Hollis Community College, \(grad(20)); Basic Law Enforcement Training, \(grad(21))."
         } else if has(["electric", "hvac", "welder", "mechanic", "machinist", "massage"]) {
             careerAge = 19
-            education = "\(diploma); vocational certificate, Hollis Community College, \(hsYear + 1)."
+            education = "\(diploma); vocational certificate, Hollis Community College, \(min(hsYear + 1, currentYear))."
         } else if bg.contains("finished school at night") {
             education = "\(diploma)."
         } else if background.contains("finish high school") {
@@ -548,10 +575,10 @@ enum DefendantProfiles {
                 cursor -= stint.years
             }
             var formerPending = former
-            for _ in 0..<rng.int(1...3) {
+            for _ in 0..<resume.jobCount(&rng) {
                 // Step back past any prison term that ends at or after the cursor.
                 if let term = custody.first(where: { $0.start < cursor && $0.end >= cursor - 1 }) { cursor = term.start }
-                let length = rng.int(1...4)
+                let length = resume.tenure(&rng)
                 var start = cursor - length
                 if let term = custody.first(where: { start < $0.end && cursor > $0.start }) { start = term.end }
                 guard start >= firstWork, start < cursor, clear(start, cursor) else { break }
@@ -583,18 +610,24 @@ enum DefendantProfiles {
         }
         jobs = timeline.sorted { $0.start > $1.start }.map { $0.job }
         // The same job at the same place twice in a row is one stretch of work ("Carpenter, 2013–2015" and "2015–2018").
-        var merged: [Job] = []
-        for job in jobs {
-            if let last = merged.last, !last.current, !job.current, last.title == job.title, last.employer == job.employer,
-               let end = last.years.components(separatedBy: "–").last, let start = job.years.components(separatedBy: "–").first {
-                merged[merged.count - 1].years = "\(start)–\(end)"
-            } else if job.title.contains("Army") && merged.contains(where: { $0.title.contains("Army") }) {
-                continue
-            } else {
-                merged.append(job)
-            }
+        // Warehouses, call centers and the like hire adults; leadership comes after years on the job.
+        let hiresAdults = ["forklift", "warehouse", "call center", "security", "driver", "bartender", "roofer", "construction", "carpenter", "plumber", "welder", "mechanic", "landscaper"]
+        let leads = ["sergeant", "lieutenant", "captain", "manager", "director", "supervisor", "foreman", "owner"]
+        jobs = jobs.compactMap { job in
+            var job = job
+            let parts = job.years.components(separatedBy: "–")
+            guard parts.count >= 2, let a = Int(parts[0].prefix(4)) else { return job }
+            let t = job.title.lowercased()
+            var floor = 0
+            if hiresAdults.contains(where: t.contains) && !t.hasPrefix("part-time") && !t.hasPrefix("weekend") { floor = birthYear + 18 }
+            if leads.contains(where: t.contains) { floor = max(floor, birthYear + 24) }
+            guard a < floor, floor <= currentYear else { return job }
+            if let b = Int(parts[1].prefix(4)), b <= floor, !parts[1].hasPrefix("present") { return nil }
+            job.years = "\(floor)–" + parts.dropFirst().joined(separator: "–")
+            return job
         }
-        jobs = merged
+        jobs = mergeRepeated(jobs)
+        jobs = clearOfCustody(jobs)
         // A title that names a place keeps its capitals: "Port Hollis police officer", not "Port hollis".
         for i in jobs.indices where jobs[i].title.lowercased() == defendant.occupation.lowercased() {
             jobs[i].title = defendant.occupation.capitalizedFirst
@@ -614,7 +647,8 @@ enum DefendantProfiles {
             if age >= 21 { statuses += ["Married", "Married"] }
             if age >= 25 { statuses += ["Divorced", "Separated"] }
             if age >= 55 { statuses.append("Widowed") }
-            let status = facts.status ?? rng.pick(statuses)
+            var status = facts.status ?? rng.pick(statuses)
+            if status.hasPrefix("Widowed") && age < 25 { status = "Single" }
             // Child support is for children still at home, not grown ones.
             let support = facts.paysSupport
                 || (children > 0 && age < 55 && ["Divorced", "Separated", "Single"].contains(status) && rng.chance(0.5))
@@ -1124,6 +1158,8 @@ enum Investigations {
         if law.contains("larceny") || law.contains("stolen") { return "a theft" }
         if law.contains("arson") || law.contains("burning") { return "a fire" }
         if law.contains("murder") || law.contains("manslaughter") { return facts.mentions(["shot", "gun"]) ? "shots fired and a person down" : "a person seriously hurt" }
+        if law.contains("child") || law.contains("neglect") || facts.mentions(["left in a car", "left in the car", "unattended child", "hot car", "left the child alone", "left alone"]) { return "a child left alone" }
+        if law.contains("threat") || law.contains("stalk") || law.contains("harass") || law.contains("communicating") { return "a harassment complaint" }
         if law.contains("riot") || law.contains("disorderly") { return "a disturbance" }
         if facts.category == .violent || facts.category == .family { return facts.mentions(["gunshot", "shots fired", "fired a shot", "shot at", "was shot", "shooting"]) ? "shots fired" : "an assault" }
         return "a disturbance"
@@ -1212,24 +1248,177 @@ extension Array where Element: Hashable {
 extension DefendantProfiles {
     /// A returning defendant's life as the court last recorded it, carried forward: a job ends when the person
     /// goes to prison, and the facts of the new case can add to the family but never erase it.
+    /// Nobody works while in prison: a job that overlaps a term in custody is cut where the term begins or begins where it ends,
+    /// and one that fits entirely inside the term is dropped.
+    /// The same title at the same place, listed twice, is one stretch of work: "Apprentice 2020–2022" and "2016–2018" read as 2016–2022.
+    static func mergeRepeated(_ jobs: [Job]) -> [Job] {
+        var merged: [Job] = []
+        for job in jobs {
+            if job.title == "In custody" || job.title == "Unemployed" {
+                if !merged.contains(where: { $0.title == job.title && $0.years == job.years && $0.employer == job.employer }) { merged.append(job) }
+                continue
+            }
+            if job.title.contains("Army") && merged.contains(where: { $0.title.contains("Army") }) { continue }
+            if let i = merged.lastIndex(where: { $0.title != "In custody" && $0.title != "Unemployed" }), merged[i].title == job.title, merged[i].employer == job.employer, !job.current,
+               let end = merged[i].years.components(separatedBy: "–").last, let start = job.years.components(separatedBy: "–").first,
+               let a = Int(start.prefix(4)), !jobs.contains(where: { j in
+                   guard j.title == "In custody", let from = Int(j.years.prefix(4)), let toText = j.years.components(separatedBy: "–").last, let to = Int(toText.prefix(4)) else { return false }
+                   return from < (Int(end.prefix(4)) ?? 9999) && to > a
+               }) {
+                merged[i].years = "\(start)–\(end)"
+            } else {
+                merged.append(job)
+            }
+        }
+        return merged
+    }
+
+    static func clearOfCustody(_ jobs: [Job]) -> [Job] {
+        func span(_ job: Job) -> (Int, Int)? {
+            let parts = job.years.components(separatedBy: "–")
+            guard parts.count >= 2, let a = Int(parts[0].prefix(4)) else { return nil }
+            let tail = parts[1]
+            if tail.hasPrefix("present") { return (a, 9999) }
+            guard let b = Int(tail.prefix(4)) else { return nil }
+            return (a, b)
+        }
+        // Terms that overlap or touch are one stretch in custody (a jail stay then the sentence that followed).
+        var jobs = jobs
+        let custodyIndexes = jobs.indices.filter { jobs[$0].title == "In custody" && span(jobs[$0]) != nil }
+        if custodyIndexes.count > 1 {
+            var merged: [(a: Int, b: Int, job: Job)] = []
+            for i in custodyIndexes.sorted(by: { span(jobs[$0])!.0 < span(jobs[$1])!.0 }) {
+                let (a, b) = span(jobs[i])!
+                if let last = merged.last, a <= last.b {
+                    let end = max(b, last.b)
+                    var job = last.job
+                    job.years = "\(last.a)–" + (end == 9999 ? "present" : "\(end)")
+                    job.current = end == 9999
+                    merged[merged.count - 1] = (last.a, end, job)
+                } else { merged.append((a, b, jobs[i])) }
+            }
+            let firstSlot = custodyIndexes.min()!
+            let replacements = merged.sorted { $0.a > $1.a }.map(\.job)
+            jobs = jobs.enumerated().compactMap { $0.element.title == "In custody" && span($0.element) != nil ? nil : $0.element }
+            jobs.insert(contentsOf: replacements, at: min(firstSlot, jobs.count))
+        }
+        let terms = jobs.filter { $0.title == "In custody" }.compactMap(span)
+        guard !terms.isEmpty else { return jobs }
+        var kept: [Job] = []
+        for job in jobs {
+            guard job.title != "In custody", let (a, b) = span(job) else { kept.append(job); continue }
+            // A job that overlaps no term in custody is left exactly as it is, even one that lasted a single year.
+            if !terms.contains(where: { a < $0.1 && b > $0.0 }) && !(a == b && terms.contains(where: { a >= $0.0 && a < $0.1 })) { kept.append(job); continue }
+            // A job that spans a term in custody is the same job before and after it: nobody works from a cell.
+            var segments = [(a, b)]
+            for (cs, ce) in terms.sorted(by: { $0.0 < $1.0 }) {
+                var next: [(Int, Int)] = []
+                for (x, y) in segments {
+                    guard x < ce && y > cs else { next.append((x, y)); continue }
+                    if x < cs { next.append((x, cs)) }
+                    if y > ce { next.append((ce, y)) }
+                }
+                segments = next
+            }
+            let tail = job.years.components(separatedBy: "–").dropFirst().joined(separator: "–")
+            let note = tail.firstIndex(of: "(").map { " " + String(tail[$0...]) } ?? ""
+            for (x, y) in segments.sorted(by: { $0.0 > $1.0 }) where y > x || (x == y && b == 9999) {
+                var piece = job
+                let isLast = y == (segments.map { $0.1 }.max() ?? b)
+                piece.years = "\(x)–" + (y == 9999 ? "present" : "\(y)") + (isLast ? note : "")
+                piece.current = y == 9999
+                kept.append(piece)
+            }
+        }
+        // Newest first, the way a resume reads; jobs and terms that begin the same year keep the order they had.
+        return kept.enumerated().sorted { l, r in
+            let a = span(l.element)?.0 ?? 0, b = span(r.element)?.0 ?? 0
+            return a != b ? a > b : l.offset < r.offset
+        }.map(\.element)
+    }
+
+    /// Terms in custody the person's file already shows stay on it when a case's older copy of the profile replaces it.
+    static func keepingTerms(of old: DefendantProfile, in new: DefendantProfile) -> DefendantProfile {
+        var profile = new
+        for term in old.jobs where term.title == "In custody" && !profile.jobs.contains(where: { $0.title == "In custody" && $0.years == term.years }) {
+            // A term that is still running in the old copy has ended in the new one only if the new copy says so.
+            if term.current { continue }
+            profile.jobs.append(term)
+        }
+        profile.jobs = clearOfCustody(profile.jobs)
+        return profile
+    }
+
+    /// Out of work means no wages: the income line follows the job line.
+    static func reconcileIncome(_ profile: inout DefendantProfile) {
+        let out = profile.currentJob == nil && profile.jobs.contains { $0.current && ($0.title == "Unemployed" || $0.title == "In custody") }
+        if out && profile.income.contains("$") && !profile.income.lowercased().contains("retire") && !profile.income.lowercased().contains("disab") {
+            profile.income = "No reported income."
+        }
+    }
+
+    /// A license taken away by a conviction ends the work it allowed, once and for good.
+    static func applyLicense(_ profile: inout DefendantProfile, person: PersonRecord) {
+        let cal = CourtCalendar.calendar
+        if let action = person.licenseAction {
+            let goneYear = cal.component(.year, from: action.date)
+            for i in profile.jobs.indices where profile.jobs[i].current && profile.jobs[i].title != "Unemployed" && profile.jobs[i].title != "In custody" {
+                let start = Int(profile.jobs[i].years.prefix(4)) ?? goneYear
+                guard start <= goneYear else { continue }
+                profile.jobs[i].current = false
+                profile.jobs[i].years = "\(start)–\(goneYear) (\(action.revoked ? "license revoked" : "license suspended"))"
+            }
+            if !profile.jobs.contains(where: { $0.current && $0.title == "Unemployed" }) && !profile.jobs.contains(where: { $0.current && $0.title != "In custody" }) {
+                profile.jobs.insert(Job(title: "Unemployed", employer: action.revoked ? "since losing the \(action.trade) license" : "since the \(action.trade) license was suspended",
+                                        years: "\(goneYear)–present", current: true), at: 0)
+                profile.jobs = clearOfCustody(profile.jobs)
+        reconcileIncome(&profile)
+    }
+        }
+    }
+
     static func continued(_ stored: DefendantProfile, person: PersonRecord, family known: FamilyFacts, on date: Date) -> DefendantProfile {
         var profile = stored
         // A note about the last case's victim belongs to that case, not to the person.
         for old in [" The late spouse is the victim in this case.", " The spouse is the alleged victim in this case."] {
             profile.family = profile.family.replacingOccurrences(of: old, with: "")
         }
+        // Any other sentence that names the last case's victim goes with it ("Lived with his girlfriend, the victim in this case, until that night.").
+        do {
+            let sentences = profile.family.components(separatedBy: ". ")
+            if sentences.count > 1, sentences.dropFirst().contains(where: { $0.contains("in this case") }) {
+                var kept = sentences.enumerated().filter { $0.offset == 0 || !$0.element.contains("in this case") }.map(\.element).joined(separator: ". ")
+                if !kept.hasSuffix(".") { kept += "." }
+                profile.family = kept
+            }
+        }
         let cal = CourtCalendar.calendar
         let year = cal.component(.year, from: date)
+        // A student grows up: graduation day passes and the school line says so.
+        do {
+            let edu = profile.education
+            if let r = edu.range(of: "expected to graduate in "), let expected = Int(edu[r.upperBound...].prefix(4)), year >= expected {
+                profile.education = "High school diploma, Hollis County High School, \(expected)."
+            } else if edu == "Currently enrolled at Hollis County High School." && person.age(on: date) >= 19 {
+                profile.education = "High school diploma, Hollis County High School, \(year - max(0, person.age(on: date) - 18))."
+            }
+        }
+        // A home that was only the scene of one story ("at the beach for a weekend") is not where the person lives.
+        if ["another state", "another county", "at the beach", "miles from", "until the lockout", "where the chase", "where this happened", "off Shiloh", "crash site"].contains(where: profile.residence.contains) {
+            let town = person.background.regexRange(of: #"(?:in|to|of) ([A-Z][a-z]+(?: [A-Z][a-z]+)*)"#, options: .regularExpression).map { String(person.background[$0]).components(separatedBy: " ").dropFirst().joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: ".")) }
+            profile.residence = town.map { "Rents a home in \($0)." } ?? "Rents a home in Hollis County."
+        }
+        applyLicense(&profile, person: person)
         // The most recent commitment to prison or jail in this court.
         let committed = person.appearances.last { appearance in
             let text = appearance.outcome.lowercased()
-            return text.contains("active") || text.contains("imprisonment") || text.contains("revoked") || text.contains("crv")
+            return (text.contains("active") || text.contains("imprisonment") || text.contains("revoked") || text.contains("crv")) && (text.contains("month") || text.contains("prison") || text.contains("life")) && !text.contains("days active")
         }
         if let committed {
             let goneYear = cal.component(.year, from: committed.date)
             var lost = false
             // Being out of work isn't a job to lose; it's only ever recorded once.
-            for i in profile.jobs.indices where profile.jobs[i].current && profile.jobs[i].title != "Unemployed" {
+            for i in profile.jobs.indices where profile.jobs[i].current && profile.jobs[i].title != "Unemployed" && profile.jobs[i].title != "In custody" {
                 let start = Int(profile.jobs[i].years.prefix(4)) ?? goneYear
                 if start <= goneYear {
                     profile.jobs[i].current = false
@@ -1278,6 +1467,10 @@ extension DefendantProfiles {
             profile.jobs[i].current = false
             profile.jobs[i].years = profile.jobs[i].years.replacingOccurrences(of: "present", with: "\(year) (the business closed)")
         }
+        if !profile.jobs.contains(where: { $0.current && $0.title != "In custody" }) && profile.jobs.contains(where: { $0.years.contains("(the business closed)") })
+            && !profile.jobs.contains(where: { $0.current && $0.title == "Unemployed" }) && person.status != .incarcerated {
+            profile.jobs.insert(Job(title: "Unemployed", employer: "since the business closed", years: "\(year)–present", current: true), at: 0)
+        }
         // New facts about family add to what was known.
         if known.minChildren > 0, profile.family.contains("no children") {
             let n = max(1, known.minChildren)
@@ -1288,6 +1481,7 @@ extension DefendantProfiles {
             profile.family = status + rest
         }
         if let note = known.note, !profile.family.contains(note) { profile.family += " " + note }
+        reconcileIncome(&profile)
         return profile
     }
 }
