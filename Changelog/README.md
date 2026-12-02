@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-02 Profiles, consequences and consistency](2026-12-02-profiles-consequences-and-consistency.md) | Convictions can cost licenses and jobs; defendant and victim profiles built from the story and kept consistent for the whole career; jail and prison in the work history |
 | [2026-12-01 Voices, settings gear and violation hearings](2026-12-01-voices-settings-and-violation-hearings.md) | Faster read-aloud with better voices, one settings gear on every main screen, every probation violation its own hearing |
 | [2026-12-01 Shorter bond cards and matching records](2026-12-01-bond-cards-and-story-records.md) | Bond hearing cards cut to one line each side, and a defendant's record now matches what the story says (habitual DWI and others) |
 | [2026-11-30 Playtest fixes](2026-11-30-playtest-fixes.md) | The right person testifies as the victim, thirteen stories no longer share testimony, time, season and agency fit the story, about fifty contradictions fixed |

@@ -22,7 +22,13 @@ enum InvestigationArc {
     static func subject(_ c: CourtCase) -> String {
         let title = c.charges.first?.law.title.lowercased() ?? "a crime"
         switch c.category {
-        case .violent: return Consequences.victimDied(c) ? "a death" : "an assault"
+        case .violent:
+            if Consequences.victimDied(c) { return "a death" }
+            if title.contains("kidnap") || title.contains("abduct") { return "a kidnapping" }
+            if title.contains("threat") || title.contains("stalk") || title.contains("harass") { return "threats" }
+            if title.contains("rape") || title.contains("sexual") { return "a sexual assault" }
+            if title.contains("firearm") || title.contains("discharg") || title.contains("shooting") { return "a shooting" }
+            return "an assault"
         case .robbery: return "a robbery"
         case .property:
             if title.contains("arson") || title.contains("burn") { return "a fire" }
@@ -39,8 +45,13 @@ enum InvestigationArc {
         case .whiteCollar:
             if title.contains("false pretenses") || title.contains("fraud") || title.contains("forgery") { return "suspected fraud" }
             return "missing money"
-        case .cyber: return "online harassment"
-        case .family: return "a case involving a child"
+        case .cyber:
+            if title.contains("computer") || title.contains("hack") || title.contains("access") { return "a computer intrusion" }
+            if title.contains("identity") { return "identity theft" }
+            return "online harassment"
+        case .family:
+            if Consequences.victimDied(c) { return "a death" }
+            return title.contains("child") || Consequences.victimIsChild(c) ? "a case involving a child" : "a domestic incident"
         case .traffic:
             if Consequences.victimDied(c) { return "a fatal crash" }
             if title.contains("hit and run") || title.contains("death by vehicle") { return "a crash" }

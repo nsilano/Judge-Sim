@@ -735,7 +735,7 @@ extension Testimony {
         let collected = ctx.state.filter { $0.kind == .physical }
 
         d(Variety.pick(["Please state your name and assignment.", "Tell the court who you are.", "Where do you work, and what do you do?", "Tell the court your name and where you're assigned.", "Who are you with, and what's your assignment?", "State your name and the agency you work for.", "For the record, please tell us who you are and what you do.", "What agency do you work for, and what do you do there?", "Introduce yourself to the court, please."], rng: &rng),
-          "\(name). I'm with \(agency), assigned to \(Variety.pick(["patrol", "the \(s.town) district", "the evening patrol shift", "uniform patrol", "the day shift", "the night shift", "the \(s.town) beat", "road patrol", "the first-shift patrol squad", "community patrol"], rng: &rng)). " + Variety.pick(["\(years) years now.", "I've been there \(years) years.", "Going on \(years) years.", "I've been on the job \(years) years.", "That's \(years) years for me.", "\(years) years in uniform.", "I've worked there about \(years) years.", "It's been \(years) years.", "A little over \(years) years."], rng: &rng))
+          "\(name). I'm with \(agency), assigned to \(Variety.pick(["patrol", "the \(s.town) district", "uniform patrol", "the \(s.town) beat", "road patrol", "community patrol"] + shiftOptions(s.arrivalTime ?? s.time), rng: &rng)). " + Variety.pick(["\(years) years now.", "I've been there \(years) years.", "Going on \(years) years.", "I've been on the job \(years) years.", "That's \(years) years for me.", "\(years) years in uniform.", "I've worked there about \(years) years.", "It's been \(years) years.", "A little over \(years) years."], rng: &rng))
 
         var crossPool: [(String, String)] = []
         switch facts.origin {
@@ -818,6 +818,15 @@ extension Testimony {
                             answer: rng.pick(["Yes. I wrote it that night, while it was fresh.", "Yes. Everything I saw is in it.", "Yes. I wrote it from my notes and my memory of the night.", "Yes. I wrote it before the end of my shift.", "Yes. It's accurate to the best of my knowledge.", "Yes. I took care to write down only what I saw and heard.", "Yes. I reviewed it again before today, and it's right.", "Yes. I'd stand behind every line of it."])))
         }
         return witness(name: name, role: facts.origin == .stop ? "Arresting officer, \(agency)" : "Responding officer, \(agency)", side: .prosecution, exchanges: ex)
+    }
+
+    /// The shifts an officer arriving at this time of day could be working, so "the day shift" never arrives at 3:58 a.m.
+    private static func shiftOptions(_ time: String?) -> [String] {
+        guard let time, let minutes = Clock.minutes(time) else { return [] }
+        let hour = minutes / 60
+        if hour >= 20 || hour < 6 { return ["the night shift", "the overnight patrol shift"] }
+        if hour < 15 { return ["the day shift", "the first-shift patrol squad"] }
+        return ["the evening patrol shift", "the second-shift patrol squad"]
     }
 
     private static func arrivalScene(_ ctx: Context, rng: inout SeededRNG) -> String {

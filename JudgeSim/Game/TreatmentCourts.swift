@@ -101,7 +101,7 @@ enum TreatmentCourts {
                     person.probation = nil
                     person.status = .free
                     person.propensity = max(0.03, person.propensity * 0.7)
-                    if r.conditionalDischarge { person.priors.removeAll { $0.docket == m.docket } }
+                    if r.conditionalDischarge { person.removePriors { $0.docket == m.docket } }
                     person.appearances.append(.init(docket: m.docket, date: date, charges: "\(r.program) graduation",
                                                     outcome: r.conditionalDischarge ? "Graduated: probation ended and the charge dismissed" : "Graduated: probation ended"))
                 }, later: [news], endsProbation: true)

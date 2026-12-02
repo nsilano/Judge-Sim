@@ -147,6 +147,8 @@ private struct SaveData: Codable {
     var varietyCounts: [String: Int]? = nil
     /// Probationers held in the jail on a probation hold until their violation is heard, by person id: the docket of the new case.
     var probationHolds: [String: String]? = nil
+    /// Victims as first shown (age, work, record), so they stay the same person for the whole career (optional for older saves).
+    var victimFacts: [String: StoredVictim]? = nil
 }
 
 /// The judge's world: one county, a calendar, everyone who has come through the courtroom, and the local news.
@@ -925,7 +927,7 @@ final class GameState: ObservableObject {
                 bookedAt = min(cal.date(byAdding: .minute, value: brng.int(25...50), to: last) ?? last,
                                cal.date(byAdding: .minute, value: 23 * 60 + 58, to: cal.startOfDay(for: item.arrest)) ?? last)
             } else {
-                log(.arrest, c, on: arrestAt, "Arrested by the \(c.investigation?.facts?.agency ?? c.investigatingAgency) in \(item.town).")
+                log(.arrest, c, on: arrestAt, "Arrested by the \(c.investigation?.facts?.agency ?? c.investigatingAgency) in \(item.town) for \(chargeList(c)).")
             }
             log(.jailIn, c, on: bookedAt, "Booked into the \(county.name) jail to await a bond hearing.")
             post(InvestigationArc.arrestNews(c, on: date, town: item.town, agency: c.investigation?.facts?.agency ?? c.investigatingAgency,
@@ -1366,7 +1368,7 @@ final class GameState: ObservableObject {
                 let arrestTime = cal.date(byAdding: .minute, value: trng.int(18...40), to: stop) ?? stop
                 warrantAt = cal.date(byAdding: .minute, value: trng.int(30...80), to: arrestTime) ?? arrestTime
                 log(.crime, c, on: stop, InvestigationArc.openingLine(for: c, agency: facts.agency, town: facts.town))
-                log(.arrest, c, on: arrestTime, "Arrested by the \(facts.agency) in \(facts.town).")
+                log(.arrest, c, on: arrestTime, "Arrested by the \(facts.agency) in \(facts.town) for \(chargeList(c)).")
             } else {
                 log(.crime, c, on: facts.incident, InvestigationArc.openingLine(for: c, agency: facts.agency, town: facts.town))
                 log(.investigation, c, on: facts.incident, InvestigationArc.investigationLine(for: c, agency: facts.agency))
@@ -2548,6 +2550,19 @@ final class GameState: ObservableObject {
                         : lowered.contains("diner") ? "Server" : lowered.contains("facility") ? "Care aide" : "Recently hired employee"
                     c.defendant.occupation = job
                     if let pi = people.firstIndex(where: { $0.id == followUp.personID }) { people[pi].occupation = job }
+                    // The file's work history shows the new job: the old stretch (or being out of work) ends this year.
+                    if var p = c.defendant.profile {
+                        let year = cal.component(.year, from: date)
+                        for i in p.jobs.indices where p.jobs[i].current && p.jobs[i].title != "In custody" {
+                            let from = Int(p.jobs[i].years.prefix(4)) ?? year
+                            p.jobs[i].current = false
+                            p.jobs[i].years = "\(min(from, year))–\(year)"
+                        }
+                        let employer = job == "Warehouse worker" ? "Harborview Distribution Center" : job == "Cashier" ? "Wexley Grocery" : job == "Server" ? "Pell Avenue Diner" : job == "Care aide" ? "Cane Creek Home Care" : "Hollis Staffing Services"
+                        p.jobs.insert(Job(title: job, employer: employer, years: "\(year)–present", current: true), at: 0)
+                        p.income = "Reported income about $\(job == "Care aide" ? "24,000" : "28,000") a year."
+                        c.defendant.profile = p
+                    }
                 }
                 if person.status == .incarcerated, var bg = c.background {
                     bg.onRelease = false
@@ -2574,7 +2589,7 @@ final class GameState: ObservableObject {
                     c.investigation?.facts?.arrest = booked
                     let facts = c.investigation?.facts
                     log(.crime, c, on: facts?.incident ?? followUp.incident, "Reported to police: \(InvestigationArc.subject(c)).")
-                    log(.arrest, c, on: booked, "Arrested on the grand jury's indictment.")
+                    log(.arrest, c, on: booked, "Arrested on the grand jury's indictment for \(chargeList(c)).")
                     log(.jailIn, c, on: booked, "Booked into the \(county?.name ?? "county") jail to await a bond hearing.")
                     bondQueue.append(OpenInvestigation(courtCase: c, incident: facts?.incident ?? followUp.incident, arrest: booked,
                                                        town: facts?.town ?? county?.seat ?? "", offense: InvestigationArc.subject(c),
@@ -3247,6 +3262,7 @@ final class GameState: ObservableObject {
 
     /// A conviction vacated for a new trial: it comes off the record, and the person is released if held on it.
     private func vacateForNewTrial(_ relief: ReliefMotion, on date: Date, rng: inout SeededRNG) {
+        defer { syncProfileCustody(on: currentDate) }
         pending.removeAll { $0.vacatesDocket == relief.docket && $0.news.kind == .exoneration }
         // The appeal's own new trial, if one is coming, would try the case twice.
         pending.removeAll { $0.news.docket == relief.docket && $0.retrial != nil }
@@ -3268,7 +3284,7 @@ final class GameState: ObservableObject {
         if var day = today { day.entries.removeAll { $0.isOpen && onVacatedProbation($0) }; today = day }
         guard let index = people.firstIndex(where: { $0.id == relief.personID }) else { return }
         people[index].stayAwayOrders?.removeAll { $0.docket == relief.docket }
-        people[index].priors.removeAll { $0.docket == relief.docket }
+        people[index].removePriors { $0.docket == relief.docket }
         if people[index].probation?.docket == relief.docket {
             // Another docket's probation that was merged into the term keeps running.
             if var kept = people[index].probation, let other = kept.alsoDockets?.first {
@@ -3408,6 +3424,7 @@ final class GameState: ObservableObject {
     }
 
     func completeCalendar(_ call: CalendarCall, choices: [UUID: Int], amounts: [UUID: Int] = [:], dates: [UUID: Date] = [:], pleaTerms: [UUID: PleaTerms] = [:]) {
+        defer { syncProfileCustody(on: currentDate) }
         Breadcrumbs.note("calendar call, \(call.matters.count) matters")
         // The record of what was decided, for the Calendar tab in Records.
         var reactionLines: [String] = []
@@ -3577,6 +3594,7 @@ final class GameState: ObservableObject {
     }
 
     func completeHearing(_ hearing: ViolationHearing, outcome: HearingOutcome) {
+        defer { syncProfileCustody(on: currentDate) }
         guard stillOpen(hearing.id) else { return }
         happened(.hearingHeld(name: hearing.personName, revoked: outcome.status == .incarcerated))
         let appearance = PersonRecord.Appearance(docket: hearing.probation.docket + " (PV)", date: currentDate,
@@ -3607,7 +3625,7 @@ final class GameState: ObservableObject {
             people[index].propensity = min(0.85, max(0.03, people[index].propensity + outcome.propensityChange))
             if let violation = outcome.violation { people[index].violations = (people[index].violations ?? []) + [violation] }
             // A revoked conditional discharge enters the conviction; an activated felony term carries supervision after release.
-            people[index].priors.append(contentsOf: outcome.newPriors)
+            people[index].addPriors(outcome.newPriors)
             if let prs = outcome.pendingPostRelease { people[index].pendingPostRelease = prs }
             people[index].appearances.append(appearance)
             // Held for the new case, or serving a revoked sentence: the hold stays until that case is decided. Anything else ends it.
@@ -3994,6 +4012,7 @@ final class GameState: ObservableObject {
     }
 
     func complete(_ courtCase: CourtCase, outcome: CaseOutcome, perjuryReferrals: [Witness] = []) {
+        defer { syncProfileCustody(on: currentDate) }
         Breadcrumbs.note("complete case \(courtCase.docket), convicted \(outcome.convicted)")
         guard stillOpen(courtCase.id) else { return }
         // Testimony the judge sent to the district attorney: the DA's decision, and what comes of it, arrive later.
@@ -4118,7 +4137,8 @@ final class GameState: ObservableObject {
                                                  bac: Petitions.bac(in: ([courtCase.summary] + courtCase.evidence.map(\.detail)).joined(separator: " ")))
         if let index = people.firstIndex(where: { $0.id == d.personID }) {
             let before = people[index]
-            people[index].priors.append(contentsOf: outcome.newPriors)
+            people[index].addPriors(outcome.newPriors)
+            applyProfessionalConsequences(personIndex: index, courtCase: courtCase, outcome: outcome)
             // Custody and supervision from other dockets carry on. Today's judgment adds to them; it never cuts them short.
             let heldElsewhere = before.status == .incarcerated && before.custodyDocket != courtCase.docket
                 && (before.releaseDate ?? .distantPast) > currentDate
@@ -4176,17 +4196,42 @@ final class GameState: ObservableObject {
 
             people[index].propensity = (people[index].propensity + outcome.propensity) / 2 + 0.05
             people[index].appearances.append(appearance)
-            if let profile = d.profile { people[index].profile = profile }
+            // A case built before the file last changed carries an older profile: the newer one stands.
+            let stale = d.profileVersion != nil && (people[index].profileVersion ?? 0) > (d.profileVersion ?? 0)
+            if var profile = d.profile, !stale {
+                people[index].profileVersion = (people[index].profileVersion ?? 0) + 1
+                if let old = people[index].profile { profile = DefendantProfiles.keepingTerms(of: old, in: profile) }
+                // A residence the story gives only for its own scene ("at the beach for a weekend", "three miles from the crash site") is not where
+                // the person lives once the case is over: their file says a home in the county.
+                if CaseTemplates.byKey[courtCase.templateKey]?.story?.residence != nil, let towns = county?.towns, !towns.isEmpty {
+                    let town = towns[abs(Int(d.personID.uuid.0) &+ Int(d.personID.uuid.1) &* 3 &+ Int(d.personID.uuid.2) &* 5) % towns.count]
+                    if !towns.contains(where: { profile.residence.contains($0) }) { profile.residence = "Rents a home in \(town)." }
+                }
+                // The case's copy of the profile was drawn before the board acted: a revoked or suspended license still ends the work.
+                if people[index].licenseAction != nil { DefendantProfiles.applyLicense(&profile, person: people[index]) }
+                people[index].profile = profile
+            }
+            // A returning defendant who has found work since: that job is their work now.
+            if !stale, let job = d.profile?.currentJob, DefendantProfile.isWork(d.occupation), d.occupation.lowercased() == job.title.lowercased(),
+               people[index].licenseAction == nil, people[index].occupation.lowercased() != d.occupation.lowercased() {
+                people[index].occupation = d.occupation
+            }
+            // A high school student who has aged out is something else now, and the file keeps that.
+            if !stale, people[index].occupation.lowercased().hasPrefix("high school"), !d.occupation.lowercased().hasPrefix("high school") { people[index].occupation = d.occupation }
+            // Out of work is what the person is now, whatever the old file said.
+            if !stale, d.occupation.lowercased().hasPrefix("unemployed"), !people[index].occupation.lowercased().hasPrefix("unemployed") { people[index].occupation = d.occupation }
         } else {
             let birthYear = CourtCalendar.calendar.component(.year, from: currentDate) - d.age
             people.append(PersonRecord(id: d.personID, name: d.name, birthYear: birthYear, occupation: d.occupation,
-                                       background: d.background, priors: d.priors + outcome.newPriors,
+                                       background: d.background, priors: d.priors + outcome.newPriors.filter { n in !d.priors.contains { $0.offense == n.offense && $0.year == n.year && $0.docket == n.docket && $0.sentence == n.sentence } },
                                        status: outcome.personStatus, releaseDate: outcome.releaseDate,
                                        probation: outcome.newProbation, propensity: outcome.propensity,
                                        appearances: [appearance], releaseNote: outcome.releaseBasis,
                                        pendingPostRelease: outcome.newPostRelease,
                                        custodyDocket: outcome.personStatus == .incarcerated ? courtCase.docket : nil,
                                        profile: d.profile))
+            // A first-time defendant who is convicted answers to their board too.
+            applyProfessionalConsequences(personIndex: people.count - 1, courtCase: courtCase, outcome: outcome)
         }
         // The new case of a probationer on a probation hold is over: the violation is heard right after it.
         let holdKey = d.personID.uuidString
@@ -4317,6 +4362,7 @@ final class GameState: ObservableObject {
         lawyerRecords = [:]
         memory = JudgeMemory()
         Variety.counts = [:]
+        VictimMemory.known = [:]
         Variety.picks = 0
         living = LivingCounty()
         Gazetteer.living = living
@@ -4487,7 +4533,7 @@ final class GameState: ObservableObject {
                 case .releasePerson:
                     var custodyFromThisCase = true
                     if let docket = event.vacatesDocket {
-                        people[index].priors.removeAll { $0.docket == docket || $0.docket == docket + " (PV)" }
+                        people[index].removePriors { $0.docket == docket || $0.docket == docket + " (PV)" }
                         if people[index].probation?.docket == docket { people[index].probation = nil }
                         // Supervision after release from the vacated sentence goes with it.
                         if people[index].postRelease?.docket == docket { people[index].postRelease = nil }
@@ -4527,7 +4573,7 @@ final class GameState: ObservableObject {
                         // What the vacated revocation added goes with it: a judgment entered on a conditional discharge,
                         // and supervision that would follow the activated term.
                         if restore.conditionalDischarge == true {
-                            people[index].priors.removeAll { $0.docket == restore.docket && $0.sentence.contains("after a conditional discharge was revoked") }
+                            people[index].removePriors { $0.docket == restore.docket && $0.sentence.contains("after a conditional discharge was revoked") }
                         }
                         if people[index].pendingPostRelease?.docket == restore.docket { people[index].pendingPostRelease = nil }
                         // Probation whose term has since run out isn't brought back; it's simply over.
@@ -4666,6 +4712,67 @@ final class GameState: ObservableObject {
                 }
             case .free:
                 break
+            }
+        }
+        syncProfileCustody(on: date)
+    }
+
+    /// What the profile says about custody follows the person: someone sent to prison stops working and has a term in custody that
+    /// is still running; someone released has a finished term and, without a job, is out of work since release.
+    private func syncProfileCustody(on date: Date) {
+        let cal = CourtCalendar.calendar
+        let year = cal.component(.year, from: date)
+        for index in people.indices {
+            people[index].dedupePriors()
+            guard var profile = people[index].profile else { continue }
+            let person = people[index]
+            // A suspended license comes back when the suspension runs out: the job it ended is open to them again.
+            if let action = person.licenseAction, !action.revoked, let until = action.until, until <= date, person.status != .incarcerated {
+                people[index].licenseAction = nil
+                if let ended = profile.jobs.first(where: { $0.years.contains("(license suspended)") }), !profile.jobs.contains(where: { $0.current && $0.title != "Unemployed" && $0.title != "In custody" }) {
+                    for i in profile.jobs.indices where profile.jobs[i].current && profile.jobs[i].title == "Unemployed" {
+                        profile.jobs[i].current = false
+                        profile.jobs[i].years = "\(Int(profile.jobs[i].years.prefix(4)) ?? year)–\(year)"
+                    }
+                    profile.jobs.insert(Job(title: ended.title, employer: ended.employer, years: "\(year)–present", current: true), at: 0)
+                    profile.income = "Reported income about $30,000 a year."
+                    if people[index].occupation.lowercased().hasPrefix("unemployed") { people[index].occupation = ended.title }
+                    people[index].profile = profile
+                    people[index].profileVersion = (people[index].profileVersion ?? 0) + 1
+                }
+            }
+            let ongoing = profile.jobs.firstIndex { $0.title == "In custody" && $0.current }
+            if person.status == .incarcerated {
+                guard ongoing == nil else { continue }
+                // Pretrial jail and short jail terms are not time in state prison: the work history is left alone.
+                let sentence = person.appearances.last { a in let t = a.outcome.lowercased(); return t.contains("active") || t.contains("imprisonment") || t.contains("revoked") || t.contains("crv") || t.contains("prison") }
+                guard let sentence, ["month", "prison", "life"].contains(where: sentence.outcome.lowercased().contains), !sentence.outcome.lowercased().contains("days active") else { continue }
+                // The term started the year of the sentence; jobs end there.
+                let start = person.appearances.last { a in let t = a.outcome.lowercased(); return t.contains("active") || t.contains("imprisonment") || t.contains("revoked") || t.contains("crv") }
+                    .map { cal.component(.year, from: $0.date) } ?? year
+                for i in profile.jobs.indices where profile.jobs[i].current && profile.jobs[i].title != "In custody" && profile.jobs[i].title != "Unemployed" {
+                    let from = Int(profile.jobs[i].years.prefix(4)) ?? start
+                    profile.jobs[i].current = false
+                    profile.jobs[i].years = "\(min(from, start))–\(start) (lost the job when incarcerated)"
+                }
+                profile.jobs.removeAll { $0.title == "Unemployed" && $0.current }
+                profile.jobs.insert(Job(title: "In custody", employer: "N.C. Department of Adult Correction", years: "\(start)–present", current: true), at: 0)
+                DefendantProfiles.reconcileIncome(&profile)
+                people[index].profile = profile
+                people[index].profileVersion = (people[index].profileVersion ?? 0) + 1
+            } else if let i = ongoing {
+                let start = Int(profile.jobs[i].years.prefix(4)) ?? year
+                let end = max(start, year)
+                profile.jobs[i].current = false
+                profile.jobs[i].years = "\(start)–\(end)"
+                if !profile.jobs.contains(where: { $0.current && $0.title != "In custody" }) {
+                    profile.jobs.insert(Job(title: "Unemployed", employer: "since release from custody", years: "\(end)–present", current: true), at: 0)
+                    DefendantProfiles.reconcileIncome(&profile)
+                    if DefendantProfile.isWork(person.occupation) { people[index].occupation = "Unemployed former " + person.occupation.lowercased() }
+                }
+                profile.jobs = DefendantProfiles.clearOfCustody(profile.jobs)
+                people[index].profile = profile
+                people[index].profileVersion = (people[index].profileVersion ?? 0) + 1
             }
         }
     }
@@ -4843,6 +4950,7 @@ final class GameState: ObservableObject {
     /// Releases a person whose custody has ended: post-release supervision starts, probation begins or resumes, and the
     /// release is counted. A hospital commitment after an insanity verdict isn't a sentence, so it isn't counted as one.
     private func releaseFromCustody(_ index: Int, on release: Date, announce: Bool, rng: inout SeededRNG) {
+        defer { syncProfileCustody(on: currentDate) }
         let person = people[index]
         let hospital = person.releaseNote?.contains("not guilty by reason of insanity") ?? false
         // County jail, not prison: a CRV, a quick dip, a probation sanction, or a misdemeanor term counted in days.
@@ -5043,9 +5151,75 @@ final class GameState: ObservableObject {
         caseLog.filter { $0.personID == personID }.sorted { $0.date < $1.date }
     }
 
+    /// What a conviction does to a licensed or certified job: a felony conviction revokes it, a misdemeanor that goes to the heart of the
+    /// work suspends it for a year, and a conditional discharge or a prayer for judgment (no conviction entered) leaves it alone. The
+    /// person loses the job and, when it is revoked, is barred from that work. The board's action is on the timeline and in the paper.
+    private func applyProfessionalConsequences(personIndex index: Int, courtCase: CourtCase, outcome: CaseOutcome) {
+        let person = people[index]
+        // Someone out of work isn't working the trade; the board has nothing to take from this job.
+        guard !person.occupation.lowercased().hasPrefix("unemployed"), !person.occupation.lowercased().hasPrefix("retired") else { return }
+        guard outcome.convicted, person.licenseAction == nil,
+              let trade = StoryProfiler.trade(for: person.occupation) else { return }
+        let entered = !outcome.judgments.contains { $0.title.hasPrefix("Prayer for judgment") || $0.title.hasPrefix("Conditional discharge") }
+        let felony = outcome.newPriors.contains { $0.ncClass.isFelony }
+        let impaired = courtCase.charges.contains { CaseOrigin.impairedLaws.contains($0.law.id) }
+        guard let result = StoryProfiler.consequence(trade: trade, category: courtCase.category, felony: felony, convictionEntered: entered, impaired: impaired) else { return }
+        let until = result.revoked ? nil : CourtCalendar.calendar.date(byAdding: .month, value: result.months, to: currentDate)
+        people[index].licenseAction = LicenseAction(trade: trade.title, authority: trade.authority, revoked: result.revoked, date: currentDate, until: until, occupation: person.occupation)
+        if result.revoked && !person.occupation.lowercased().hasPrefix("former") { people[index].occupation = "Former " + person.occupation.lowercased() }
+        if var stored = people[index].profile { DefendantProfiles.applyLicense(&stored, person: people[index]); people[index].profile = stored; people[index].profileVersion = (people[index].profileVersion ?? 0) + 1 }
+        let name = person.name
+        let line = result.revoked
+            ? "\(trade.authority.prefix(1).uppercased() + trade.authority.dropFirst()) revoked \(name)'s \(trade.title) credential, and \(name) may not work as a \(trade.title) in North Carolina."
+            : "\(trade.authority.prefix(1).uppercased() + trade.authority.dropFirst()) suspended \(name)'s \(trade.title) credential for \(result.months) months."
+        log(.court, courtCase, on: currentDate, "Professional consequences: " + line)
+        post(NewsItem(date: currentDate, kind: .community,
+                      headline: result.revoked ? "\(name) loses \(trade.title) credential after conviction" : "\(name)'s \(trade.title) credential suspended after conviction",
+                      body: line + " The action followed \(name)'s conviction in \(courtCase.docket).", docket: courtCase.docket, prominence: 1))
+    }
+
     /// A case's timeline by docket, oldest first.
+    /// The timeline starts at the arrest: what was reported, and the investigation before it, are kept in the log (the arrest
+    /// and booking times are worked out from them) but never shown, because the report's wording could not always match the case.
     func log(docket: String) -> [LogEvent] {
-        caseLog.filter { $0.docket == docket }.sorted { $0.date < $1.date }
+        var events = caseLog.filter { $0.docket == docket && $0.kind != .crime && $0.kind != .investigation }.sorted { $0.date < $1.date }
+        // An arrest line saved by an older career says where but not what for: the charges are added from the case.
+        if events.contains(where: { $0.kind == .arrest && $0.text.hasPrefix("Arrested") && !$0.text.contains(" for ") && $0.text.hasSuffix(".") }) {
+            let charges = chargesText(forDocket: docket)
+            if let charges {
+                for i in events.indices where events[i].kind == .arrest && events[i].text.hasPrefix("Arrested by the ") && !events[i].text.contains(" for ") {
+                    events[i].text = String(events[i].text.dropLast()) + " for \(charges)."
+                }
+            }
+        }
+        return events
+    }
+
+    /// The charges of a case still on the books, or the charges its people were last before the court on.
+    private func chargesText(forDocket docket: String) -> String? {
+        var cases: [CourtCase] = investigations.map(\.courtCase) + bondQueue.map(\.courtCase) + arraignQueue.map(\.courtCase)
+        for entry in awaiting.map(\.entry) + scheduled.map(\.entry) {
+            if case .trial(let c) = entry.matter { cases.append(c) }
+        }
+        if let c = cases.first(where: { $0.docket == docket }) { return chargeList(c) }
+        for person in people {
+            if let appearance = person.appearances.last(where: { $0.docket == docket && !$0.charges.isEmpty }) {
+                return appearance.charges.lowercasedPhrase
+            }
+        }
+        return nil
+    }
+
+    /// The charges, in words: "second-degree trespass", "driving while impaired and open container", "robbery, assault and 2 more".
+    func chargeList(_ c: CourtCase) -> String {
+        var seen = Set<String>()
+        let titles = c.charges.map { $0.law.title.lowercasedPhrase }.filter { seen.insert($0).inserted }
+        switch titles.count {
+        case 0: return "the charges"
+        case 1: return titles[0]
+        case 2: return "\(titles[0]) and \(titles[1])"
+        default: return "\(titles[0]), \(titles[1]) and \(titles.count - 2) more"
+        }
     }
 
     // MARK: Corrections
@@ -5395,6 +5569,7 @@ final class GameState: ObservableObject {
     }
 
     private func releaseEarly(_ inmate: JailInmate, byJudge: Bool, rng: inout SeededRNG) {
+        defer { syncProfileCustody(on: currentDate) }
         let date = currentDate
         if byJudge && inmate.kind != .awaitingBed {
             let violent = Corrections.soundsViolent(inmate.charge)
@@ -5634,7 +5809,7 @@ final class GameState: ObservableObject {
                             freshAppeals: freshAppeals, arrestOrders: arrestOrders, calendarLog: calendarLog, schedule: schedule, awaiting: awaiting,
                             weekTally: weekTally, mood: mood, investigations: investigations, placeHistory: placeHistory, residents: residents,
                             officerRecords: officerRecords, lawyerRecords: lawyerRecords, living: living, bondQueue: bondQueue,
-                            showCauseQueue: showCauseQueue, corrections: corrections, dispositions: dispositions, arraignQueue: arraignQueue, caseLog: caseLog, bondReviews: bondReviews, heldCases: heldCases, pendingRearrests: pendingRearrests, pleaCredits: pleaCredits, judgeMemory: memory, varietyCounts: Variety.counts, probationHolds: probationHolds)
+                            showCauseQueue: showCauseQueue, corrections: corrections, dispositions: dispositions, arraignQueue: arraignQueue, caseLog: caseLog, bondReviews: bondReviews, heldCases: heldCases, pendingRearrests: pendingRearrests, pleaCredits: pleaCredits, judgeMemory: memory, varietyCounts: Variety.counts, probationHolds: probationHolds, victimFacts: VictimMemory.known)
         SaveStore.saveInBackground(data)
     }
 
@@ -5778,6 +5953,7 @@ final class GameState: ObservableObject {
         memory = data.judgeMemory ?? JudgeMemory()
         Variety.counts = data.varietyCounts ?? [:]
         probationHolds = data.probationHolds ?? [:]
+        VictimMemory.known = data.victimFacts ?? [:]
         if let day = data.corrections?.log.last, day.beds > 0 { CalendarCalls.jailLoad = Double(day.jail - day.awaitingBed) / Double(day.beds) }
         ensureStaff()
         dropViolationMatters()

@@ -2556,8 +2556,10 @@ enum Judgment {
         // A conviction story leads with the most serious count the defendant was actually convicted of.
         let title = (convicted ? lead?.title : nil) ?? c.charges.first?.law.title ?? "charges"
         let facts = NewsDesk.VerdictFacts(name: d.name, last: d.lastName, age: d.age, judge: judgeLast, offense: title.lowercasedPhrase,
-                                          headline: c.headline, place: c.investigation?.facts?.town, countsTotal: c.charges.count,
-                                          countsConvicted: countsConvicted, sentence: sentence, active: active, returning: d.isReturning,
+                                          headline: c.headline, place: c.investigation?.facts?.town,
+                                          // "On both counts" is only said of counts of the same offense, never of two different charges.
+                                          countsTotal: Set(c.charges.map { $0.law.title }).count == 1 ? c.charges.count : 1,
+                                          countsConvicted: Set(c.charges.map { $0.law.title }).count == 1 ? countsConvicted : min(1, countsConvicted), sentence: sentence, active: active, returning: d.isReturning,
                                           custodyDays: c.background?.custodyDays ?? 0, victim: c.victimName, mediaAttention: c.mediaAttention,
                                           timeServed: timeServed)
         let headline: String

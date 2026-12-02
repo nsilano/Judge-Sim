@@ -374,6 +374,12 @@ var hearingDates: [UUID: Date] = [:]
     }
     log("  Charges: " + c.charges.map { $0.law.title }.joined(separator: "; "))
     log("  Defendant: \(d.name), \(d.age), \(d.occupation); priors: \(d.priors.count); \(c.background?.bondStatus ?? "")")
+    log("  Record: " + (d.priors.isEmpty ? "none" : d.priors.map { "\($0.offense) (\($0.year), \($0.sentence))" }.joined(separator: "; ")))
+    if let p = d.profile {
+        log("  Profile: work: " + p.jobs.map { "\($0.title) at \($0.employer) \($0.years)" }.joined(separator: "; ") + " | education: \(p.education) | family: \(p.family) | home: \(p.residence) | income: \(p.income)")
+    }
+    let dossierEvents = game.log(docket: c.docket)
+    if !dossierEvents.isEmpty { log("  Timeline: " + dossierEvents.map { "\(short($0.date)) \($0.text)" }.joined(separator: " | ")) }
     log("  TEMPLATE \(c.templateKey)")
     log("  Summary: \(c.summary)")
     checkText(c.summary + " " + c.charges.map { $0.law.title + ": " + $0.specification }.joined(separator: " "), where: "trial \(c.docket)")
@@ -725,6 +731,9 @@ func checkText(_ text: String, where place: String) {
         if case .calendar(let call) = entry.matter { cases += call.matters.compactMap(\.pendingCase) }
     }
     cases.forEach { note($0.defendant.name, $0.defendant.personID) }
+    for f in careerProfileAudit(game: game, now: now) where profileFlagsSeen.insert(f).inserted { flag(f) }
+    for c in cases { for f in profileAudit(c, county: game.county, now: now) where profileFlagsSeen.insert(c.docket + f).inserted { flag("\(c.docket) [\(c.templateKey)\(c.defendant.isReturning ? ", returning" : "")]: \(f)") } }
+    for c in cases { for f in futureYearFindings(c, now: now) { flag("\(c.docket): \(f) | session \(short(c.sessionDate)), now \(short(now)), \(game.investigations.contains { $0.courtCase.docket == c.docket } ? "open investigation" : game.bondQueue.contains { $0.courtCase.docket == c.docket } ? "bond queue" : "docketed")") } }
     for c in cases {
         if let t = CaseTemplates.byKey[c.templateKey], t.story != nil, !CaseGenerator.recordNeedsMet(t, priors: c.defendant.priors) {
             flag("\(c.docket): the story says the defendant has a record but \(c.defendant.name) has \(c.defendant.priors.count) priors (\(c.templateKey))")
@@ -744,6 +753,13 @@ func checkText(_ text: String, where place: String) {
             if !appeal.appellant.lowercased().contains("state") || !appeal.issue.lowercased().contains("suppress") {
                 flag("\(appeal.docket): appeal by \(appeal.appellant) after an acquittal (\(record.outcome))")
             }
+        }
+    }
+    // Nobody is arrested for a new crime while still serving a sentence.
+    for item in game.bondQueue + game.investigations {
+        if let p = game.person(item.courtCase.defendant.personID), p.status == .incarcerated, p.custodyDocket != nil,
+           p.custodyDocket != item.courtCase.docket, let release = p.releaseDate, release > item.arrest.addingTimeInterval(86_400 * 3) {
+            flag("\(item.courtCase.docket): \(p.name) is arrested on \(short(item.arrest)) while serving a sentence until \(short(release))")
         }
     }
     for item in game.bondQueue where days(item.arrest, now) > 10 {
@@ -770,6 +786,59 @@ if args.count > 1 && args[1] == "scan" {
 
 // MARK: - Every written case, tried once
 
+/// Years later than the career's date in a defendant's profile or record: nobody has been in custody, in school or at a job
+/// "until 2027" when it is still 2026, and a person arrested today is not still serving an older sentence.
+@MainActor func futureYearFindings(_ c: CourtCase, now: Date) -> [String] {
+    let year = Calendar.current.component(.year, from: now)
+    var out: [String] = []
+    func years(in text: String) -> [Int] {
+        text.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap { Int($0) }.filter { (1900...2100).contains($0) }
+    }
+    if let profile = c.defendant.profile {
+        let text = String(describing: profile).replacingOccurrences(of: "expected to graduate in [0-9]{4}", with: "", options: .regularExpression)
+        for y in years(in: text) where y > year {
+            let ns = text as NSString
+            let r = ns.range(of: String(y))
+            let from = max(0, r.location - 70), to = min(ns.length, r.location + 20)
+            out.append("profile mentions \(y): " + ns.substring(with: NSRange(location: from, length: to - from)).replacingOccurrences(of: "\n", with: " "))
+            break
+        }
+    }
+    for p in c.defendant.priors where p.year > year { out.append("prior \(p.offense) dated \(p.year)") }
+    // The age and job the story gives its defendant are the ones on the file.
+    if let t = CaseTemplates.byKey[c.templateKey], t.story != nil {
+        let facts = CaseGenerator.storyDefendantFacts(t)
+        if let age = facts.age, c.defendant.age != age { out.append("the story says the defendant is \(age) but the file says \(c.defendant.age)") }
+        if let job = facts.occupation, !c.defendant.occupation.lowercased().contains(job.lowercased()), t.occupations.isEmpty {
+            out.append("the story says the defendant is \(job) but the file says \(c.defendant.occupation)")
+        }
+    }
+    // Nobody works while in custody.
+    if let profile = c.defendant.profile {
+        func span(_ job: Job) -> (Int, Int)? {
+            let parts = job.years.components(separatedBy: "–")
+            guard parts.count >= 2, let a = Int(parts[0].prefix(4)) else { return nil }
+            if parts[1].hasPrefix("present") { return (a, 9999) }
+            guard let b = Int(parts[1].prefix(4)) else { return nil }
+            return (a, b)
+        }
+        let terms = profile.jobs.filter { $0.title == "In custody" }.compactMap(span)
+        for job in profile.jobs where job.title != "In custody" {
+            if let (a, b) = span(job), terms.contains(where: { a < $0.1 && b > $0.0 }) { out.append("\(job.title) \(job.years) overlaps a term in custody"); break }
+        }
+    }
+    // Nobody is still serving an old sentence on the day of a new arrest.
+    if let incident = c.investigation?.facts?.incident {
+        let crimeYear = Calendar.current.component(.year, from: incident)
+        for p in c.defendant.priors where !p.fromThisCourt {
+            if let months = CaseGenerator.activeMonths(p.sentence), p.year + max(1, Int((Double(months) / 12).rounded(.up))) >= crimeYear {
+                out.append("prior \(p.offense) (\(p.year), \(p.sentence)) would still be running at the crime in \(crimeYear)")
+            }
+        }
+    }
+    return out
+}
+
 /// Tries every written case in a fresh career, the ones a normal career rarely reaches included, with the same
 /// checks as a career.
 @MainActor func tryEveryStory() {
@@ -794,6 +863,7 @@ if args.count > 1 && args[1] == "scan" {
             if days != 0 && (c.charges.first.map({ CaseOrigin.impairedLaws.contains($0.law.id) }) ?? false) { flag("\(t.key): a drunk-driving case arrests \(days) days after the incident") }
             if CaseFacts(c).origin != .stop { flag("\(t.key): a roadside case is not treated as a traffic stop") }
         }
+        for f in futureYearFindings(c, now: game.currentDate) { flag("\(t.key): \(f) (the career date is \(short(game.currentDate)))") }
         // The record the story gives itself must be the record the defendant has: "six prior DWI convictions" is six on file.
         for rep in 0..<8 {
             var rrng = SeededRNG(seed: UInt64(i) &* 104_729 &+ UInt64(rep) &* 7_919 &+ 3)
@@ -1000,6 +1070,13 @@ if args.count > 1 && args[1] == "scan" {
         }
         if let crime = events.first(where: { $0.kind == .crime }), let arrest = events.first(where: { $0.kind == .arrest }), arrest.date < crime.date {
             flag("\(docket): arrested before the report")
+        }
+        // The timeline starts at the arrest and says what for; nothing about what was reported.
+        if events.contains(where: { $0.text.hasPrefix("Reported to") || $0.text.contains("opens an investigation") }) {
+            flag("\(docket): the timeline still shows a report or an investigation line")
+        }
+        if let a = events.first(where: { $0.kind == .arrest && $0.text.hasPrefix("Arrested by") }), !a.text.contains(" for ") {
+            flag("\(docket): the arrest line doesn't say what for (\(a.text))")
         }
         if let bond = events.first(where: { $0.kind == .bond }), let booked = events.first(where: { $0.kind == .jailIn }), bond.date < booked.date {
             flag("\(docket): bond hearing before booking")
@@ -1387,6 +1464,12 @@ if args.count > 1 && args[1] == "records" {
     }
     exit(0)
 }
+
+if args.count > 2 && args[1] == "profiles" {
+    // Builds every written and generic case several times and audits the defendant's and victim's whole profile.
+    MainActor.assumeIsolated { profileSweep(reps: Int(args.count > 3 ? args[3] : "") ?? 4, out: args[2]) }
+    exit(0)
+}
 if args.count > 1 && args[1] == "pronouns" {
     // Builds every written story and follow-up several times (names are random, so sexes vary) and prints each plain
     // he/she/him/his/her line whose sex does not match the defendant or victim this build drew.
@@ -1445,6 +1528,10 @@ if args.count > 3 && args[1] == "changed" {
                 let vg = c.victimName.map { "\(NameBank.gender(of: $0))" } ?? "-"
                 out.append("======== \(t.key) (build \(rep + 1))  DEFENDANT \(c.defendant.name) [\(dg)]  VICTIM \(vname) [\(vg)]")
                 out.append("SUMMARY: \(c.summary)")
+                out.append("DEFENDANT FILE: age \(c.defendant.age), \(c.defendant.occupation); record: " + (c.defendant.priors.isEmpty ? "none" : c.defendant.priors.map { "\($0.offense) (\($0.year), \($0.sentence))" }.joined(separator: "; ")))
+                if let p = c.defendant.profile {
+                    out.append("PROFILE: work: " + p.jobs.map { "\($0.title) at \($0.employer) \($0.years)" }.joined(separator: "; ") + " | education: \(p.education) | family: \(p.family) | home: \(p.residence) | income: \(p.income)")
+                }
                 for w in c.witnesses + [c.defendantTestimony].compactMap({ $0 }) {
                     out.append("--- \(w.role) (\(w.name))")
                     for x in w.exchanges ?? [] { out.append("Q: \(x.question.replacingOccurrences(of: "\n", with: " "))\nA: \(x.answer.replacingOccurrences(of: "\n", with: " "))") }
@@ -1455,5 +1542,41 @@ if args.count > 3 && args[1] == "changed" {
         print("Wrote \(seen.count) builds to \(args[3])")
     }
     exit(0)
+}
+@MainActor func profileSweep(reps: Int, out: String) {
+    let game = GameState()
+    game.resetCareer()
+    game.startCareer(name: "Morgan Hale", start: Date())
+    guard let county = game.county else { return }
+    var lines: [String] = []
+    var n = 0, flagged = 0
+    var kinds: [String: Int] = [:]
+    let step = Int(ProcessInfo.processInfo.environment["PROFILE_STEP"] ?? "") ?? 1
+    for (i, t) in (StoryCases.all + StoryVariants.all + FollowUpCases.all + CaseTemplates.all).enumerated() {
+        if i % step != 0 { continue }
+        if let only = ProcessInfo.processInfo.environment["PROFILE_KEYS"], !only.split(separator: ",").contains(where: { $0 == t.key }) { continue }
+        for rep in 0..<reps {
+            var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 5000 + i * 10 + rep, recentTemplateKeys: [])
+            ctx.reservedNames = game.namesInPlay()
+            var trng = SeededRNG(seed: UInt64(i) &* 7919 &+ UInt64(rep) &* 104729 &+ 41)
+            let c = CaseGenerator.build(t, seed: UInt64(i + rep * 1000) &+ 9, band: .close, context: ctx, rng: &trng)
+            n += 1
+            let found = profileAudit(c, county: county, now: game.currentDate)
+            if !found.isEmpty, let p = c.defendant.profile {
+                lines.append("   DBG occupations=\(t.occupations) facts=\(CaseGenerator.storyDefendantFacts(t)) employer=\(t.story?.employer ?? "-") ages=\(t.ageRange)")
+                lines.append("   JOBS \(c.defendant.name) \(c.defendant.age): " + p.jobs.map { "\($0.title)@\($0.employer) \($0.years)" }.joined(separator: " | ") + " || priors: " + c.defendant.priors.map { "\($0.offense) \($0.year) \($0.sentence)" }.joined(separator: "; ") + " || edu: \(p.education)")
+            }
+            for f in found {
+                flagged += 1
+                let key = String(f.prefix(34))
+                kinds[key, default: 0] += 1
+                lines.append("\(t.key) | \(c.defendant.name) \(c.defendant.age) \(c.defendant.occupation) | \(f)")
+            }
+        }
+    }
+    lines.append("")
+    for (k, v) in kinds.sorted(by: { $0.value > $1.value }) { lines.append("KIND \(v)\t\(k)") }
+    try? lines.joined(separator: "\n").write(toFile: out, atomically: true, encoding: .utf8)
+    print("PROFILE AUDIT: \(n) builds, \(flagged) contradictions. Transcript: \(out)")
 }
 MainActor.assumeIsolated { runCareer() }

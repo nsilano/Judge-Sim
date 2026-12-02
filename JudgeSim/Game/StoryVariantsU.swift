@@ -692,7 +692,7 @@ extension StoryVariants {
         headlines: ["Scanner Flags License Listing a 24-Year-Old Name; Teen Had Second Card in Wallet", "Beer Purchase Ends in Forgery Charge"],
         law: "forgery",
         spec: "Possessed a forged driver's license with intent to utter it, on {DATE}.",
-        ages: 18...22,
+        ages: 19...19,
         victim: false,
         summary: "A gas station clerk scanned {D}'s license on {DATE} while selling beer, and the scanner flagged it. The license listed {D.him} as 24 under a different name. {D.He} is 19. A deputy found a second fake license in {DL}'s wallet. {DL} says a friend made them and {D.he} used them as a joke.",
         state: [E(.physical, 3, "Fake Licenses", "Two forged cards."), E(.document, 3, "Scanner Log", "The scan failed the check."), E(.statement, 2, "Clerk", "{D} presented the card to buy beer.")],

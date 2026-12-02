@@ -147,6 +147,8 @@ enum CaseGenerator {
             (["95-degree", "95 degree", "90-degree", "sweltering", "heat wave", "heat index", "heatstroke", "hot car", "sunburn", "swimming pool", "pool party"], [6, 7, 8]),
             (["archery season", "bow season", "bowhunter", "bow hunter"], [9, 10]),
             (["halloween", "trick-or-treat"], [10]), (["valentine"], [2]),
+            (["easter"], [3, 4]), (["ninety-six degrees", "ninety-five degrees", "ninety degrees", "triple digits", "a very hot day", "heat advisory"], [6, 7, 8]),
+            (["into the cold", "freezing night"], [12, 1, 2]),
             (["deer stand"], [10, 11, 12]), (["prom night", "prom after", "prom dance", "prom dress"], [4, 5])]
         for (words, months) in table where words.contains(where: { text.contains($0) }) { return .months(months) }
         return nil
@@ -170,6 +172,8 @@ enum CaseGenerator {
         // No clock time given: a story that says it happened "that afternoon" or "overnight" keeps to that part of the day.
         let spread = t.key.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) % 9973 }
         let parts: [(String, [String])] = [("afternoon", ["1:30 p.m.", "2:45 p.m.", "4:10 p.m."]), ("midday", ["12:15 p.m."]), ("at noon", ["12:05 p.m."]),
+                                           ("at dusk", ["5:45 p.m."]), ("at sunset", ["5:50 p.m."]), ("nightfall", ["6:20 p.m."]), ("lunch hour", ["12:20 p.m."]),
+                                           ("broad daylight", ["1:10 p.m.", "3:25 p.m."]), ("the sun was out", ["2:10 p.m."]),
                                            ("evening", ["6:30 p.m.", "7:45 p.m."]), ("overnight", ["1:20 a.m.", "2:40 a.m."]), ("at midnight", ["12:10 a.m."]), ("at dawn", ["6:15 a.m."])]
         let text = (story.timeline.filter { $0.0 == 0 }.map(\.1) + t.summaries.prefix(1)).joined(separator: " ").lowercased()
         for (word, times) in parts where text.contains(word) { return times[spread % times.count] }
@@ -209,7 +213,7 @@ enum CaseGenerator {
             let named = keys.compactMap { key in (FollowUpCases.all + CaseTemplates.all).first { $0.key == key } }.filter { StoryAuditor.passes($0) }.filter { t in
                 sex.map { (t.requiredGenders["D"] ?? $0) == $0 } ?? true
             }.filter { t in age.map { FollowUpCases.fits(t.key, age: $0) } ?? true }
-            .filter { t in context.returning.map { Self.recordNeedsMet(t, priors: $0.priors) } ?? true }
+            .filter { t in context.returning.map { Self.recordNeedsMet(t, priors: $0.priors) && Self.storyFitsPerson(t, person: $0, on: context.date) } ?? true }
             // Keep the same victim when the case allows that person; otherwise any of the kinds named.
             let keepsVictim = named.filter { t in
                 context.victimOverride.map { _ in t.hasVictim } ?? true
@@ -255,7 +259,7 @@ enum CaseGenerator {
                 let fitting = all.filter { template in
                     template.occupations.isEmpty && (template.requiredGenders["D"] ?? sex) == sex
                         && (!template.requiresFelonyPrior || hasFelony) && template.forcedPriorOffenses.isEmpty
-                        && Self.recordNeedsMet(template, priors: person.priors)
+                        && Self.recordNeedsMet(template, priors: person.priors) && Self.storyFitsPerson(template, person: person, on: context.date)
                         && age >= template.ageRange.lowerBound - 3 && age <= template.ageRange.upperBound + 8
                 }
                 if fitting.isEmpty { storyContext.returning = nil } else { all = Self.narrowedForReoffense(fitting, person: person, rng: &rng) }
@@ -337,7 +341,7 @@ enum CaseGenerator {
                     && (template.requiredGenders["D"] ?? sex) == sex
                     && (!template.requiresFelonyPrior || hasFelony)
                     && template.forcedPriorOffenses.isEmpty
-                    && Self.recordNeedsMet(template, priors: person.priors)
+                    && Self.recordNeedsMet(template, priors: person.priors) && Self.storyFitsPerson(template, person: person, on: context.date)
                     && age >= template.ageRange.lowerBound - 3 && age <= template.ageRange.upperBound + 8
             }
             if !fitting.isEmpty { pool = Self.narrowedForReoffense(fitting, person: person, rng: &rng) }
@@ -420,15 +424,21 @@ enum CaseGenerator {
         }
 
         // Defendant
-        let defendant: Defendant
+        var defendant: Defendant
         if let person = context.returning {
             used.insert(person.name)
             used.insert(person.lastName)
             // A convicted officer doesn't keep the badge: a conviction from this court ends a law enforcement career.
             let lostBadge = CaseComplexity.isLawEnforcement(person.occupation) && !person.priors.isEmpty
                 && !person.occupation.lowercased().hasPrefix("former") && !person.occupation.lowercased().contains("retired")
+            // A student grows up: a "high school student" of twenty is in college or at work.
+            let years = person.age(on: context.date)
+            var occupationNow = lostBadge ? "Former " + person.occupation.lowercased() : person.occupation
+            if occupationNow.lowercased().hasPrefix("high school"), years >= 19 {
+                occupationNow = years <= 22 && person.styleRoll % 2 == 0 ? "College student" : ["Warehouse worker", "Retail associate", "Line cook", "Delivery driver"][person.styleRoll % 4]
+            }
             defendant = Defendant(personID: person.id, name: person.name, age: person.age(on: context.date),
-                                  occupation: lostBadge ? "Former " + person.occupation.lowercased() : person.occupation,
+                                  occupation: occupationNow,
                                   background: person.background, priors: person.priors,
                                   probation: person.status == .probation ? person.probation : nil,
                                   history: person.appearances,
@@ -444,14 +454,53 @@ enum CaseGenerator {
             if known != nil { used.insert(name); used.insert(lastName(name)) }
             // A defendant the story says has several DWIs has been driving long enough to have them.
             let storyNeeds = Self.recordNeeds(t)
-            let age = max(rng.int(t.ageRange), storyNeeds.dwi >= 3 ? min(65, 20 + storyNeeds.dwi * 2) : 0)
-            var occupation = t.occupations.isEmpty ? rng.pick(NameBank.occupations) : rng.pick(t.occupations)
+            let storyFacts = Self.storyDefendantFacts(t)
+            var age = storyFacts.age ?? max(rng.int(t.ageRange), storyNeeds.dwi >= 3 ? min(65, 20 + storyNeeds.dwi * 2) : 0)
+            // A record starts at eighteen (juvenile court before that), so a defendant with a record the story names is at least nineteen.
+            if storyFacts.age == nil, !t.forcedPriorOffenses.isEmpty || !storyNeeds.isNone { age = max(age, 19) }
+            // A story that names the defendant's job needs a defendant old enough to hold it.
+            if let job = storyFacts.occupation?.lowercased(), storyFacts.age == nil, t.occupations.isEmpty {
+                if job.contains("bartender") { age = max(age, 21) }
+                if job.contains("hygienist") { age = max(age, 23) }
+                if ["teacher", "nurse", "pharmacist", "lawyer", "attorney", "engineer", "accountant", "manager", "dentist", "financial", "contractor", "paramedic", "pastor", "professor"].contains(where: job.contains) { age = max(age, 25) }
+                if job.contains("rideshare") { age = max(age, 21) }
+            }
+            var occupation = t.occupations.isEmpty ? (storyFacts.occupation ?? rng.pick(NameBank.occupations)) : rng.pick(t.occupations)
+            // A case set at the defendant's workplace has a defendant who works there.
+            if t.occupations.isEmpty, t.story?.employer != nil, !DefendantProfile.isWork(occupation) || occupation.lowercased().contains("student") {
+                occupation = rng.pick(NameBank.occupations.filter { DefendantProfile.isWork($0) && !$0.lowercased().contains("student") && !$0.lowercased().contains("retired") })
+            }
+            // Nobody under about fifty-eight is retired.
+            if occupation.lowercased().hasPrefix("retired") && age < 58 { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().hasPrefix("retired") }) }
             // A college student is young; an older defendant works for a living.
-            if t.occupations.isEmpty, age > 30, occupation.lowercased().contains("student") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("student") }) }
+            if t.occupations.isEmpty, storyFacts.occupation == nil, age > 30, occupation.lowercased().contains("student") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("student") }) }
             // A licensed hygienist has finished a program; a teenager hasn't.
-            if t.occupations.isEmpty, age < 23, occupation.lowercased().contains("hygienist") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("hygienist") && !$0.lowercased().contains("student") }) }
+            if t.occupations.isEmpty, storyFacts.occupation == nil, age < 23, occupation.lowercased().contains("hygienist") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("hygienist") && !$0.lowercased().contains("student") }) }
             // A bartender has to be 21 in North Carolina.
-            if t.occupations.isEmpty, age < 21, occupation.lowercased().contains("bartender") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("bartender") && !$0.lowercased().contains("student") }) }
+            if t.occupations.isEmpty, storyFacts.occupation == nil, age < 21, occupation.lowercased().contains("bartender") { occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("bartender") && !$0.lowercased().contains("student") }) }
+            // A career that needs a degree or years of training isn't held at eighteen: someone that young works a job that fits their age.
+            // Ride-share apps take drivers from 21, and a barber needs a license.
+            if t.occupations.isEmpty && storyFacts.occupation == nil && (age < 21 && occupation.lowercased().contains("rideshare") || age < 19 && occupation.lowercased().contains("barber")) {
+                occupation = rng.pick(NameBank.occupations.filter { !$0.lowercased().contains("rideshare") && !$0.lowercased().contains("barber") && !$0.lowercased().contains("software") && !$0.lowercased().contains("manager") && !$0.lowercased().contains("hygienist") && !$0.lowercased().contains("bartender") })
+            }
+            if t.occupations.isEmpty && storyFacts.occupation == nil && age < 25 {
+                let training = ["software", "engineer", "account", "cpa", "teacher", "pharmac", "lawyer", "attorney", "architect", "physician", "doctor", "nurse practitioner",
+                                "registered nurse", "financial advisor", "underwriter", "manager", "director", "executive", "pastor", "inspector", "sergeant", "foreman",
+                                "contractor", "owner", "dentist", "paralegal", "therapist", "adjuster", "investigator", "administrator", "supervisor"]
+                if training.contains(where: { occupation.lowercased().contains($0) }) {
+                    occupation = rng.pick(NameBank.occupations.filter { job in
+                        let l = job.lowercased()
+                        return !training.contains(where: { l.contains($0) }) && !(age < 23 && l.contains("hygienist")) && !(age < 21 && (l.contains("bartender") || l.contains("rideshare"))) && !(age < 19 && l.contains("barber"))
+                    })
+                }
+            }
+            // Foremen, owners and managers have worked their way up: a defendant in such a job is at least twenty-five.
+            if storyFacts.age == nil, ["foreman", "owner", "manager", "director", "supervisor", "sergeant"].contains(where: occupation.lowercased().contains) { age = max(age, 25) }
+            // A story that needs a felony on the record isn't about a licensed nurse, hygienist or the like.
+            if t.occupations.isEmpty, storyFacts.occupation == nil, storyNeeds.felony || !t.forcedPriorOffenses.isEmpty,
+               let trade = StoryProfiler.trade(for: occupation), trade.lawEnforcement || trade.healthcare || trade.trust {
+                occupation = rng.pick(NameBank.occupations.filter { StoryProfiler.trade(for: $0) == nil && !$0.lowercased().contains("software") && !$0.lowercased().contains("manager") && !$0.lowercased().contains("hygienist") && (age >= 21 || !$0.lowercased().contains("bartender") && !$0.lowercased().contains("rideshare")) })
+            }
             // Written cases describe the defendant's record themselves; most say there is none. A serving officer
             // has none at all: a criminal record bars certification (12 NCAC 09B .0101).
             let officer = CaseComplexity.isLawEnforcement(occupation)
@@ -462,10 +511,10 @@ enum CaseGenerator {
                 let parts = entry.components(separatedBy: "@")
                 let name = parts[0]
                 guard let seed = GenericPools.priorSeeds.first(where: { $0.offense == name }) else { continue }
-                let earliest = currentYear - max(1, min(age - 17, 20))
+                let earliest = currentYear - max(1, min(age - 18, 20))
                 let year: Int
                 if parts.count > 1, let yearsAgo = Int(parts[1].trimmingCharacters(in: .whitespaces)) {
-                    year = max(currentYear - max(1, age - 16), currentYear - max(1, yearsAgo))
+                    year = max(currentYear - max(1, age - 18), currentYear - max(1, yearsAgo))
                 } else {
                     year = rng.int(earliest...(currentYear - 1))
                 }
@@ -476,7 +525,7 @@ enum CaseGenerator {
             }
             // The record the story gives itself: the DWIs it counts, the felony it names, any record it mentions.
             if !officer && !storyNeeds.isNone {
-                let earliest = currentYear - max(1, min(age - 17, 20))
+                let earliest = currentYear - max(1, min(age - 18, 20))
                 var dwiCount = priors.filter { $0.offense == "Driving While Impaired" }.count
                 var step = 0
                 while dwiCount < storyNeeds.dwi, let seed = GenericPools.priorSeeds.first(where: { $0.offense == "Driving While Impaired" }) {
@@ -497,7 +546,7 @@ enum CaseGenerator {
             }
             priors.sort { $0.year < $1.year }
             if t.requiresFelonyPrior && !officer && !priors.contains(where: { $0.ncClass.isFelony }) {
-                priors.insert(PriorConviction(offense: "Possession of Stolen Goods", ncClass: .H, year: max(currentYear - max(1, age - 17), currentYear - 12),
+                priors.insert(PriorConviction(offense: "Possession of Stolen Goods", ncClass: .H, year: max(currentYear - max(1, age - 18), currentYear - 12),
                                               county: rng.pick(GenericPools.otherCounties),
                                               sentence: "6–17 months active"), at: 0)
             }
@@ -518,7 +567,12 @@ enum CaseGenerator {
             t.key.hasPrefix("story.followup.") || (t.requiredGenders["V"].map { $0 == NameBank.gender(of: name) } ?? true) ? name : nil
         }
         let knownNames = Set(context.residents.map(\.name)).union(context.reservedNames)
-        let drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["V"], avoiding: knownNames)
+        var drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["V"], avoiding: knownNames)
+        // A family member who shares the surname never also shares the first name: that is one person's name twice.
+        var redraws = 0
+        while t.story?.sameSurname == true, (drawnVictim.split(separator: " ").first.map(String.init) ?? "") == (defendant.name.split(separator: " ").first.map(String.init) ?? ""), redraws < 8 {
+            drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["V"], avoiding: knownNames); redraws += 1
+        }
         // A parent, child, or sibling the story says shares the family name has the defendant's last name.
         let familyVictim = t.story?.sameSurname == true
             ? String(drawnVictim.split(separator: " ").first ?? "") + " " + defendant.lastName : drawnVictim
@@ -595,6 +649,34 @@ enum CaseGenerator {
             roll -= w
         }
         let street = Gazetteer.street(in: hood, rng: &rng)
+        // Nobody is in prison on an old sentence on the day of a new crime: every active prior ended before the year it happened.
+        if context.returning == nil && !CaseComplexity.isLawEnforcement(defendant.occupation) {
+            let crimeYear = Calendar.current.component(.year, from: incident)
+            Self.releaseBeforeArrest(&defendant.priors, byYear: crimeYear, earliest: max(currentYear - defendant.age + 18, crimeYear - max(1, min(defendant.age - 18, 20))), rng: &rng)
+        }
+        // Someone working in a licensed, trusted trade has no felony on the sheet: the board would not have licensed or kept them.
+        if context.returning == nil, !recordNeeds(t).felony, DefendantProfile.isWork(defendant.occupation),
+           let trade = StoryProfiler.trade(for: defendant.occupation), trade.lawEnforcement || trade.healthcare || trade.trust || trade.title == "professional driver" || trade.title == "security guard" {
+            let forced = Set(t.forcedPriorOffenses.map { $0.components(separatedBy: "@")[0] })
+            let drives = trade.title == "professional driver" || trade.title == "security guard"
+            let withoutFelonies = defendant.priors.filter { (!$0.ncClass.isFelony && !(drives && ($0.offense == "Driving While Impaired" || $0.offense.hasPrefix("PWISD") || $0.offense.contains("Assault")))) || forced.contains($0.offense) }
+            if recordNeedsMet(t, priors: withoutFelonies) { defendant.priors = withoutFelonies }
+        }
+        do { // The same conviction (offense, year, county) is on a sheet once.
+            var seenPriors = Set<String>()
+            let keepDWIs = recordNeeds(t).dwi > 0
+            for k in defendant.priors.indices {
+                let p = defendant.priors[k]
+                if keepDWIs, p.offense == "Driving While Impaired", seenPriors.contains("\(p.offense)|\(p.year)|\(p.county)|\(p.sentence)") {
+                    // Counted DWIs stay counted: a repeat on the same day in the same county becomes a different county's.
+                    defendant.priors[k].county = GenericPools.otherCounties.first { c in !seenPriors.contains("\(p.offense)|\(p.year)|\(c)|\(p.sentence)") } ?? p.county
+                }
+                let q = defendant.priors[k]
+                seenPriors.insert("\(q.offense)|\(q.year)|\(q.county)|\(q.sentence)")
+            }
+            seenPriors.removeAll()
+            defendant.priors = defendant.priors.filter { (keepDWIs && $0.offense == "Driving While Impaired") || seenPriors.insert("\($0.offense)|\($0.year)|\($0.county)|\($0.sentence)").inserted }
+        }
         var values: [String: String] = [
             "D": defendant.name,
             "DL": defendant.lastName,
@@ -805,18 +887,43 @@ enum CaseGenerator {
         for line in t.story?.defendantExam ?? [] { voice += line.answers }
         let defendantVoice = voice.joined(separator: " ")
         let familyFacts = FamilyFacts.from(caseText: writtenText, defendantVoice: defendantVoice, victimDied: t.victimDies)
+        let profileYear = min(currentYear, Calendar.current.component(.year, from: incident))
         if let person = context.returning, let stored = person.profile {
-            profiledDefendant.profile = DefendantProfiles.continued(stored, person: person, family: familyFacts, on: context.date)
+            profiledDefendant.profile = DefendantProfiles.continued(stored, person: person, family: familyFacts, on: min(context.date, incident))
+            profiledDefendant.profileVersion = person.profileVersion ?? 0
         } else {
-            profiledDefendant.profile = DefendantProfiles.make(for: defendant, county: county, year: currentYear, family: familyFacts)
+            // The profile is as of the arrest, not of the later day the case is heard: nobody has a job "since 2027" in December 2026,
+            // or has served a term "until 2027" before that year has come.
+            var profileSubject = defendant
+            profileSubject.age = max(16, defendant.age - (currentYear - profileYear))
+            let archetype = StoryProfiler.archetype(category: t.category, lawID: t.primaryLaw, occupation: defendant.occupation, priors: defendant.priors)
+            let resume: DefendantProfiles.ResumeStyle = switch archetype {
+            case .careerCriminal: .career
+            case .professional, .whiteCollar: .steady
+            case .firstOffender: .short
+            case .ordinary: .standard
+            }
+            profiledDefendant.profile = DefendantProfiles.make(for: profileSubject, county: county, year: profileYear, family: familyFacts, resume: resume)
         }
         // The workplace and school the story names are the ones on the profile.
         if var profile = profiledDefendant.profile, let story = t.story {
             if let place = story.employer.map({ fill($0) }) {
-                if !profile.jobs.contains(where: { $0.current && $0.title != "Unemployed" }) {
+                if context.returning != nil && !profile.jobs.contains(where: { $0.current && $0.employer == place }) || !profile.jobs.contains(where: { $0.current && $0.title != "Unemployed" }) {
+                    if context.returning == nil && !DefendantProfile.isWork(defendant.occupation) {
+                        // Out of work now: the place the story names is where they worked until recently.
+                        let end = profileYear
+                        let at = profile.jobs.first?.title == "Unemployed" ? 1 : 0
+                        profile.jobs.insert(Job(title: "Employee", employer: place, years: "\(max(end - 1, currentYear - defendant.age + 18))–\(end)", current: false), at: min(at, profile.jobs.count))
+                    } else {
                     // A returning defendant who has since found work there.
-                    for i in profile.jobs.indices where profile.jobs[i].current { profile.jobs[i].current = false; profile.jobs[i].years = profile.jobs[i].years.replacingOccurrences(of: "present", with: "\(currentYear)") }
-                    profile.jobs.insert(Job(title: "Employee", employer: place, years: "\(currentYear)–present", current: true), at: 0)
+                    for i in profile.jobs.indices where profile.jobs[i].current { profile.jobs[i].current = false; profile.jobs[i].years = profile.jobs[i].years.replacingOccurrences(of: "present", with: "\(profileYear)") }
+                    let lowerPlace = place.lowercased()
+                    let newTitle = lowerPlace.contains("warehouse") || lowerPlace.contains("distribution") || lowerPlace.contains("freight") ? "Warehouse worker"
+                        : lowerPlace.contains("diner") || lowerPlace.contains("restaurant") || lowerPlace.contains("grill") || lowerPlace.contains("tavern") ? "Server" : "Employee"
+                    profile.jobs.insert(Job(title: newTitle, employer: place, years: "\(profileYear)–present", current: true), at: 0)
+                    if profile.income.lowercased().contains("no reported") { profile.income = "Reported income about $26,000 a year." }
+                    if context.returning != nil, newTitle != "Employee" { profiledDefendant.occupation = newTitle }
+                    }
                 }
                 // The main job, not a weekend side job that started later.
                 let side = { (j: Job) in j.title.hasPrefix("weekend ") || j.title.hasPrefix("part-time ") }
@@ -825,13 +932,21 @@ enum CaseGenerator {
                     profile.jobs[i].employer = place
                     if story.employmentEnded {
                         profile.jobs[i].current = false
-                        profile.jobs[i].years = profile.jobs[i].years.replacingOccurrences(of: "present", with: "\(currentYear)" + (profile.jobs[i].title.lowercased().contains("owner") ? " (closed)" : " (fired)"))
+                        profile.jobs[i].years = profile.jobs[i].years.replacingOccurrences(of: "present", with: "\(profileYear)" + (profile.jobs[i].title.lowercased().contains("owner") ? " (closed)" : " (fired)"))
                     }
                 }
             }
             if let school = story.school.map({ fill($0) }) { profile.education = "Currently enrolled at \(school)." }
             if let family = story.family.map({ fill($0) }) { profile.family = family }
-            if let residence = story.residence.map({ fill($0) }) {
+            // A victim the story calls the defendant's spouse makes the defendant married, or widowed when the victim died.
+            let victimRelation = (story.victim?.relationship ?? "").lowercased()
+            if victimRelation.hasPrefix("married to") || victimRelation.hasPrefix("the defendant's wife") || victimRelation.hasPrefix("the defendant's husband") || victimRelation.hasPrefix("the defendant's spouse") {
+                if !(profile.family.hasPrefix("Married") || profile.family.hasPrefix("Separated") || profile.family.hasPrefix("Widowed") || profile.family.contains("victim in this case")) {
+                    let rest = profile.family.firstIndex(of: ",").map { String(profile.family[$0...]) } ?? "."
+                    profile.family = (t.victimDies ? "Widowed" : "Married") + rest
+                }
+            }
+            if let residence = story.residence.map({ fill($0) }), context.returning == nil {
                 profile.residence = residence
             } else {
                 // A neighbor in a dispute lives next door. (A home the story names as the scene is set per case.)
@@ -854,25 +969,65 @@ enum CaseGenerator {
             if let years = story.yearsAtJob, !profile.jobs.contains(where: { $0.current && $0.title != "Unemployed" }),
                let i = profile.jobs.firstIndex(where: { !$0.current && $0.title != "In custody" }),
                let endText = profile.jobs[i].years.components(separatedBy: "–").last, let end = Int(endText.prefix(4)) {
-                let start = end - years
+                let start = max(end - years, currentYear - defendant.age + 18)
                 let suffix = endText.dropFirst(4)
                 profile.jobs[i].years = "\(start)–\(end)\(suffix)"
                 let kept = profile.jobs[i]
                 profile.jobs.removeAll { job in job != kept && !job.current && job.title != "In custody" && (Int(job.years.prefix(4)) ?? 0) >= start }
+                // An earlier job ends before the career the story dates began.
+                for j in profile.jobs.indices where profile.jobs[j] != kept && !profile.jobs[j].current && profile.jobs[j].title != "In custody" {
+                    let parts = profile.jobs[j].years.components(separatedBy: "–")
+                    if parts.count == 2, let first = Int(parts[0]), let last = Int(parts[1].prefix(4)), last > start, first < start {
+                        profile.jobs[j].years = "\(first)–\(start)"
+                    }
+                }
             }
             if let years = story.yearsAtJob, let i = profile.jobs.firstIndex(where: { $0.current && $0.title != "Unemployed" && !$0.title.hasPrefix("weekend ") && !$0.title.hasPrefix("part-time ") }) {
-                let start = currentYear - years
+                let start = max(currentYear - years, currentYear - defendant.age + 18)
                 profile.jobs[i].years = "\(start)–present"
                 // Earlier jobs end before this one began.
-                profile.jobs.removeAll { job in !job.current && (Int(job.years.prefix(4)) ?? 0) >= start }
-                for j in profile.jobs.indices where !profile.jobs[j].current {
+                profile.jobs.removeAll { job in !job.current && job.title != "In custody" && (Int(job.years.prefix(4)) ?? 0) >= start }
+                for j in profile.jobs.indices where !profile.jobs[j].current && profile.jobs[j].title != "In custody" {
                     let parts = profile.jobs[j].years.components(separatedBy: "–")
                     if parts.count == 2, let first = Int(parts[0]), let end = Int(parts[1].prefix(4)), end > start {
                         profile.jobs[j].years = "\(first)–\(start)"
                     }
                 }
             }
+            // The job the story gives can't overlap a term in custody either.
+            profile.jobs = DefendantProfiles.clearOfCustody(DefendantProfiles.mergeRepeated(profile.jobs))
             profiledDefendant.profile = profile
+        }
+        // A student who has aged into work has the job on file.
+        if context.returning != nil, var p = profiledDefendant.profile, DefendantProfile.isWork(profiledDefendant.occupation), !profiledDefendant.occupation.lowercased().contains("former"),
+           !p.jobs.contains(where: { $0.title != "In custody" && $0.title != "Unemployed" }), !profiledDefendant.occupation.lowercased().hasPrefix("unemployed") {
+            let job = profiledDefendant.occupation
+            let employer = ["retail": "Marlowe Boulevard Home Goods", "warehouse": "Tidewater Freight Logistics", "line cook": "The Brickyard Grill", "delivery": "Coastal Courier Services"]
+                .first { job.lowercased().contains($0.key) }?.value ?? "Hollis Staffing Services"
+            let year = Calendar.current.component(.year, from: context.date)
+            p.jobs.insert(Job(title: job, employer: employer, years: "\(year - 1)–present", current: true), at: 0)
+            if p.income.lowercased().contains("no reported") || p.income.lowercased().contains("student") { p.income = "Reported income about $24,000 a year." }
+            profiledDefendant.profile = p
+        }
+        // The file's occupation is the work the profile shows: someone whose job ended is out of work, or works what they have now.
+        if context.returning != nil, let p = profiledDefendant.profile, DefendantProfile.isWork(profiledDefendant.occupation), !profiledDefendant.occupation.lowercased().contains("former") {
+            let occ = profiledDefendant.occupation.lowercased()
+            let words = Set(occ.split(whereSeparator: { !$0.isLetter }).map(String.init).filter { $0.count > 3 })
+            func fits(_ j: Job) -> Bool {
+                let tw = Set(j.title.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init).filter { $0.count > 3 })
+                return !words.isDisjoint(with: tw) || occ.contains(j.title.lowercased()) || j.title.lowercased().contains(occ)
+            }
+            let work = p.jobs.filter { $0.title != "In custody" && $0.title != "Unemployed" }
+            let ended = work.contains { fits($0) && ($0.years.contains("(fired)") || $0.years.contains("(closed)") || $0.years.contains("(retired)") || $0.years.contains("(license")) }
+            if !work.contains(where: { $0.current && fits($0) }) && !ended && !work.isEmpty && !occ.contains("self-employed") {
+                if let cur = p.currentJob {
+                    var title = cur.title
+                    for prefix in ["weekend ", "part-time ", "Part-time ", "Weekend "] where title.hasPrefix(prefix) { title = String(title.dropFirst(prefix.count)) }
+                    profiledDefendant.occupation = title.capitalizedFirst
+                } else {
+                    profiledDefendant.occupation = "Unemployed former " + occ
+                }
+            }
         }
         let factParts: [[String]] = [t.summaries.map { fill($0) }, charges.map(\.specification),
                                      evidence.map { $0.title + ". " + $0.detail }, witnesses.flatMap { $0.direct + $0.cross }]
@@ -1232,7 +1387,7 @@ enum CaseGenerator {
         }
         background.custodyAtIntake = background.custodyDays
 
-        return CourtCase(
+        var built = CourtCase(
             seed: seed,
             templateKey: t.key,
             docket: docket,
@@ -1276,6 +1431,22 @@ enum CaseGenerator {
             defendantTestimony: fullTestimony,
             investigation: investigation
         )
+        // The victim the file describes is who the profile says: a spouse or ex-spouse victim makes the defendant married or divorced
+        // (or widowed), and the victim's age and work are fixed here, the first time the game builds them.
+        if built.victimName != nil, var profile = built.defendant.profile,
+           let relation = VictimProfiles.make(built, county: county)?.relationship.lowercased() {
+            let family = profile.family
+            let open = family.contains("victim in this case")
+            let rest = family.firstIndex(of: ",").map { String(family[$0...]) } ?? "."
+            if relation.hasPrefix("married to the defendant"), !(family.hasPrefix("Married") || family.hasPrefix("Separated") || family.hasPrefix("Widowed") || open) {
+                profile.family = (Consequences.victimDied(built) ? "Widowed" : "Married") + rest
+            } else if relation.contains("ex-wife") || relation.contains("ex-husband") || relation.contains("former spouse"),
+                      !(family.hasPrefix("Divorced") || family.hasPrefix("Separated") || family.hasPrefix("Married") || family.hasPrefix("Widowed") || open) {
+                profile.family = "Divorced" + rest
+            }
+            built.defendant.profile = profile
+        }
+        return built
     }
 
     // MARK: - Background known to counsel
@@ -1451,6 +1622,14 @@ enum CaseGenerator {
             restitution = amount; basis = amount > 0 ? told.restitutionBasis : nil
         }
 
+        // A written case with no medical exhibit has no medical bills to repay: the basis says what could be lost.
+        if t.story != nil, t.story?.victim?.restitution == nil, restitution > 0, let b = basis?.lowercased() {
+            let medicalWords = ["medical", "hospital", "surgery", "therapy", "ambulance", "emergency room", "treatment", "counseling", "dental"]
+            let injuryEvidence = t.prosecutionEvidence.contains { e in ["medical", "hospital", "emergency", "surgical", "injur", "x-ray", "autopsy", "wound", "photos of", "dental"].contains { e.title.lowercased().contains($0) } }
+            if medicalWords.contains(where: b.contains), !injuryEvidence {
+                basis = [.property, .whiteCollar, .cyber].contains(t.category) ? "the replacement and repair costs the owner documented" : "the victim's documented out-of-pocket costs"
+            }
+        }
         // Victim stance
         let stance: VictimStance
         let stanceDetail: String
@@ -1682,6 +1861,47 @@ enum CaseGenerator {
         return text.contains { $0.regexRange(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
     }
 
+    /// The defendant's age and job as the story's own text gives them ("{D}, seventeen, shot...", "{D}, a hospital nurse, ..."), so the
+    /// file shows the same person the story is about.
+    nonisolated(unsafe) private static var storyFactsCache: [String: (age: Int?, occupation: String?)] = [:]
+
+    static func storyDefendantFacts(_ t: CaseTemplate) -> (age: Int?, occupation: String?) {
+        guard t.story != nil, let summary = t.summaries.first else { return (nil, nil) }
+        if let cached = storyFactsCache[t.key] { return cached }
+        var age: Int? = nil
+        var job: String? = nil
+        let words: [String: Int] = ["thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+                                    "twenty-one": 21, "twenty-two": 22, "twenty-three": 23, "twenty-four": 24, "twenty-five": 25]
+        if let regex = try? NSRegularExpression(pattern: #"\{D\}, (?:an? )?([a-z\-]+|[0-9]{2})(?:-year-old)?,"#) {
+            let range = NSRange(summary.startIndex..., in: summary)
+            if let m = regex.firstMatch(in: summary, range: range), let r = Range(m.range(at: 1), in: summary) {
+                let token = String(summary[r])
+                age = words[token] ?? Int(token)
+            }
+        }
+        if age == nil, let regex = try? NSRegularExpression(pattern: #"\{D(?:\.He)?\} (?:is|was) ([0-9]{2})\b"#), let m = regex.firstMatch(in: summary, range: NSRange(summary.startIndex..., in: summary)), let r = Range(m.range(at: 1), in: summary) { age = Int(summary[r]) }
+        let nouns = ["nurse", "aide", "contractor", "foreman", "operator", "technician", "clerk", "bookkeeper", "treasurer", "server", "caregiver", "coach",
+                     "bondsman", "valet", "receptionist", "attendant", "manager", "pastor", "professor", "teacher", "mechanic", "guard", "cashier",
+                     "electrician", "carpenter", "plumber", "roofer", "landscaper", "bartender", "cook", "chef", "pharmacist", "farmer", "accountant",
+                     "lawyer", "hygienist", "secretary", "paramedic", "analyst", "engineer", "dealer", "broker", "banker", "vendor", "instructor",
+                     "trainer", "janitor", "custodian", "laborer", "welder", "painter", "babysitter", "landlord", "owner", "student", "driver"]
+        let pattern = #"\{D\}, (?:an? |the )([a-z][a-z' \-]{2,40}?)(?=,| who| at| for| of| in| on| from| with|\.| used| took| sold| was| had| ran| said)"#
+        if let regex = try? NSRegularExpression(pattern: pattern) {
+            let range = NSRange(summary.startIndex..., in: summary)
+            if let m = regex.firstMatch(in: summary, range: range), let r = Range(m.range(at: 1), in: summary) {
+                let phrase = String(summary[r])
+                let blocked = ["former", "ex-", "fired", "volunteer", "elderly", "neighbor", "parent", "tenant", "customer", "coworker", "roommate", "acquaintance", "year-old"]
+                if nouns.contains(where: { phrase.hasSuffix($0) }), !blocked.contains(where: { phrase.contains($0) }), phrase != "owner" { job = phrase }
+            }
+        }
+        if job == nil, let regex = try? NSRegularExpression(pattern: #"\{D\}, who (?:runs|owns|operates|ran) an? ([a-z' \-]{3,40}?)(?=,|\.| and| in| on| at)"#) {
+            let range = NSRange(summary.startIndex..., in: summary)
+            if let m = regex.firstMatch(in: summary, range: range), let r = Range(m.range(at: 1), in: summary) { job = String(summary[r]) + " owner" }
+        }
+        storyFactsCache[t.key] = (age, job)
+        return (age, job)
+    }
+
     /// What a written story says about the defendant's record, so the record that is drawn can't contradict it: a habitual
     /// DWI case needs at least three DWI convictions, "six prior DWI convictions" needs six, "a felony conviction" needs a felony.
     struct RecordNeeds: Equatable {
@@ -1716,6 +1936,7 @@ enum CaseGenerator {
             let words: [String: Int] = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12]
             let number = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[0-9]+)"
             if t.primaryLaw == "habitualDWI" { needs.dwi = 3 }
+            if t.primaryLaw == "felonFirearm" || t.secondary.contains(where: { $0.lawID == "felonFirearm" }) { needs.felony = true }
             let dwiPattern = "\\b" + number + " (?:or more )?(?:prior|previous|earlier) (?:DWI|DUI|impaired[- ]driving)"
             if let regex = try? NSRegularExpression(pattern: dwiPattern, options: .caseInsensitive) {
                 for match in regex.matches(in: joined, range: NSRange(joined.startIndex..., in: joined)) where match.numberOfRanges > 1 {
@@ -1736,6 +1957,19 @@ enum CaseGenerator {
         return needs
     }
 
+    /// Whether a story about a defendant of a stated age or job can be about this person.
+    static func storyFitsPerson(_ t: CaseTemplate, person: PersonRecord, on date: Date) -> Bool {
+        let facts = storyDefendantFacts(t)
+        if let age = facts.age, abs(person.age(on: date) - age) > 1 { return false }
+        // Someone barred from a trade by an earlier conviction is not a nurse, teacher or deputy in a new story.
+        if let action = person.licenseAction, action.revoked, let wanted = facts.occupation, let trade = StoryProfiler.trade(for: wanted), trade.title == action.trade { return false }
+        if let job = facts.occupation, t.occupations.isEmpty {
+            let mine = person.occupation.lowercased(), wanted = job.lowercased()
+            if !mine.contains(wanted) && !wanted.contains(mine) { return false }
+        }
+        return true
+    }
+
     /// Whether a record already on file (a returning defendant's) already says what the story says.
     static func recordNeedsMet(_ t: CaseTemplate, priors: [PriorConviction]) -> Bool {
         let needs = recordNeeds(t)
@@ -1745,6 +1979,54 @@ enum CaseGenerator {
         if needs.felony && !priors.contains(where: { $0.ncClass.isFelony }) { return false }
         if needs.anyPrior && priors.isEmpty { return false }
         return true
+    }
+
+    /// How long an active prior sentence kept the person in custody, in months, at its longest ("8–19 months active" is 19).
+    static func activeMonths(_ sentence: String) -> Int? {
+        if sentence.contains("Life") { return 600 }
+        guard sentence.contains("active"), let r = sentence.range(of: #"[0-9]+(?:–[0-9]+)? (?:months?|days?) active"#, options: .regularExpression) else {
+            return sentence.contains("active") ? 12 : nil
+        }
+        let part = String(sentence[r])
+        let numbers = part.components(separatedBy: CharacterSet.decimalDigits.inverted).compactMap { Int($0) }
+        let top = numbers.max() ?? 12
+        return part.contains("days") ? max(1, Int((Double(top) / 30).rounded(.up))) : top
+    }
+
+    /// A new defendant is not still serving an old sentence on the day of the arrest: every active prior ended at least a year before
+    /// the earliest day the new crime could have happened. One too recent is moved earlier, or was suspended instead.
+    static func releaseBeforeArrest(_ priors: inout [PriorConviction], byYear arrestYear: Int, earliest: Int, rng: inout SeededRNG) {
+        for i in priors.indices {
+            guard let months = activeMonths(priors[i].sentence) else { continue }
+            let limit = arrestYear - max(1, Int((Double(months) / 12).rounded(.up))) - 1
+            guard priors[i].year > limit else { continue }
+            if earliest <= limit {
+                priors[i].year = rng.int(earliest...limit)
+            } else {
+                let sentence = priors[i].sentence
+                priors[i].sentence = sentence.contains("Life") ? "Prayer for judgment continued"
+                    : sentence.replacingOccurrences(of: " active", with: sentence.contains("days") ? " suspended, 12 months probation" : " suspended, 24 months probation")
+            }
+        }
+        priors.sort { $0.year < $1.year }
+        // And nobody is convicted of something new while still in prison on an earlier sentence: a prior dated inside an earlier
+        // active term is moved to the year of release, or was a suspended sentence.
+        var freeFrom = 0
+        for i in priors.indices {
+            if priors[i].year < freeFrom {
+                let months = activeMonths(priors[i].sentence)
+                let years = months.map { max(1, Int((Double($0) / 12).rounded(.up))) } ?? 0
+                if freeFrom + years + 1 <= arrestYear {
+                    priors[i].year = freeFrom
+                } else if months != nil {
+                    let sentence = priors[i].sentence
+                    priors[i].sentence = sentence.contains("Life") ? "Prayer for judgment continued"
+                        : sentence.replacingOccurrences(of: " active", with: sentence.contains("days") ? " suspended, 12 months probation" : " suspended, 24 months probation")
+                }
+            }
+            if let months = activeMonths(priors[i].sentence) { freeFrom = max(freeFrom, priors[i].year + max(1, Int((Double(months) / 12).rounded(.up)))) }
+        }
+        priors.sort { $0.year < $1.year }
     }
 
     private static func randomPriors(age: Int, year: Int, county: County, rng: inout SeededRNG) -> [PriorConviction] {
@@ -1757,10 +2039,10 @@ enum CaseGenerator {
         else if roll < 0.92 { count = rng.int(6...10) }
         else { count = rng.int(11...18) }
         // A long record takes years to build: about one conviction a year since 17, at most.
-        count = min(count, max(1, age - 16))
-        guard count > 0 else { return [] }
+        count = min(count, max(1, age - 17))
+        guard count > 0, age >= 19 else { return [] }
 
-        let earliest = year - max(1, min(age - 17, 20))
+        let earliest = year - max(1, min(age - 18, 20))
         let latest = year - 1
         guard earliest <= latest else { return [] }
 
@@ -1779,6 +2061,9 @@ enum CaseGenerator {
             priors.append(PriorConviction(offense: seed.offense, ncClass: seed.ncClass, year: rng.int(earliest...latest),
                                           county: where_, sentence: rng.pick(seed.sentences)))
         }
+        // The same conviction is not on a sheet twice.
+        var seen = Set<String>()
+        priors = priors.filter { seen.insert("\($0.offense)|\($0.year)|\($0.county)|\($0.sentence)").inserted }
         return priors.sorted { $0.year < $1.year }
     }
 
