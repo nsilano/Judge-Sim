@@ -2105,6 +2105,31 @@ final class GameState: ObservableObject {
     }
 
     /// A case set for trial with no date yet; the judge chooses it.
+    /// The judge picked the trial day. Too soon for either side to be ready, and a motion to continue or an incident follows.
+    private func setTrialDay(_ c: CourtCase, picked: Date, callDate: Date, note: String, rng: inout SeededRNG) {
+            // The judge picks the day. Too soon, and the defense asks for more time.
+            var setCase = c
+            setCase.background?.arraigned = true
+            let days = CourtCalendar.calendar.dateComponents([.day], from: callDate, to: picked).day ?? 35
+            let defenseDays = CalendarCalls.prepWeeks(for: c).defense * 7
+            if days < Int(Double(defenseDays) * 0.6) && rng.chance(0.6) {
+                if c.templateKey.hasPrefix("story.") {
+                    setCase.incidents = (setCase.incidents ?? []) + [Incidents.unpreparedCounsel(setCase, had: max(1, days), needed: defenseDays,
+                        reason: "You set this \(c.charges.count)-count case for trial \(days) day\(days == 1 ? "" : "s") after the arraignment.")]
+                } else {
+                    setCase.continuanceMotion = ContinuanceMotions.make(for: setCase, preferring: .defense, rng: &rng)
+                }
+            }
+            // Too little time for the State's own lab work, records, or witnesses: it asks for more time.
+            let stateDays = CalendarCalls.prepWeeks(for: c).state * 7
+            if setCase.continuanceMotion == nil, days < Int(Double(stateDays) * 0.6), rng.chance(0.6) {
+                setCase.continuanceMotion = ContinuanceMotions.make(for: setCase, preferring: .prosecution, rng: &rng)
+            }
+            awaitCase(setCase, note: "\(note)", on: callDate)
+            if let id = awaiting.last?.id { setTrialDate(id, to: picked) }
+
+    }
+
     private func awaitCase(_ c: CourtCase, note: String, on date: Date, earliest: Date? = nil, reason: String? = nil,
                            continuances: Int = 0) {
         log(note.lowercased().contains("continued") ? .continued : .court, c, on: date,
@@ -2192,6 +2217,22 @@ final class GameState: ObservableObject {
                                    jailed: c.background?.isJailed == true, prominent: c.mediaAttention >= 2))
         }
         save()
+    }
+
+    /// Whether a trial day is already set for this docket (today's docket or a later one).
+    func hasTrialDate(docket: String) -> Bool {
+        let all = scheduled.map(\.entry) + (today?.entries ?? [])
+        return all.contains { entry in
+            if case .trial(let c) = entry.matter { return c.docket == docket }
+            return false
+        }
+    }
+
+    /// The clerk sets every case still waiting for a trial date on the first day with room, most urgent first, so no case sits
+    /// without a date: the judge picks the day when ruling, and the clerk covers the rest.
+    func clerkSetsWaitingTrials() {
+        guard !awaiting.isEmpty else { return }
+        acceptSuggestions(suggestedDates())
     }
 
     /// A trial set for a date goes back to the list of cases waiting for one.
@@ -2952,7 +2993,11 @@ final class GameState: ObservableObject {
                 if c.templateKey.hasPrefix("story.") {
                     var tried = c
                     tried.background?.arraigned = true
-                    setFor(tried, weeks: 2, note: "Plea rejected at the calendar call on \(heard); set for trial.")
+                    if let picked = dates[m.id] {
+                        setTrialDay(tried, picked: picked, callDate: call.date, note: "Plea rejected at the calendar call on \(heard).", rng: &rng)
+                    } else {
+                        setFor(tried, weeks: 2, note: "Plea rejected at the calendar call on \(heard); set for trial.")
+                    }
                 }
             case .continuance:
                 // The motion says which continuance it would be: the "third" means two came before.
@@ -2972,6 +3017,11 @@ final class GameState: ObservableObject {
                     // Denied: the trial date stands; with none yet, the case is ready now and waits for the judge to set one.
                     let note = "Motion to continue denied at the calendar call on \(heard); ready for trial."
                     if !keepDate(c, note: note, continuances: before, from: call.date) {
+                        if let picked = dates[m.id] {
+                            // No trial day is set yet: the judge picks one right now.
+                            setTrialDay(c, picked: picked, callDate: call.date, note: note, rng: &rng)
+                            continue
+                        }
                         awaitCase(c, note: note, on: call.date, continuances: before)
                     }
                 }
@@ -3129,26 +3179,7 @@ final class GameState: ObservableObject {
                               rng: &rng, schedule: m.kind == .bondModification ? backInPlace : (firstUp ? arraign : schedule), watch: watch)
             case .arraignment:
                 if choice == 0, let picked = dates[m.id] {
-                    // The judge picks the day. Too soon, and the defense asks for more time.
-                    var setCase = c
-                    setCase.background?.arraigned = true
-                    let days = CourtCalendar.calendar.dateComponents([.day], from: call.date, to: picked).day ?? 35
-                    let defenseDays = CalendarCalls.prepWeeks(for: c).defense * 7
-                    if days < Int(Double(defenseDays) * 0.6) && rng.chance(0.6) {
-                        if c.templateKey.hasPrefix("story.") {
-                            setCase.incidents = (setCase.incidents ?? []) + [Incidents.unpreparedCounsel(setCase, had: max(1, days), needed: defenseDays,
-                                reason: "You set this \(c.charges.count)-count case for trial \(days) day\(days == 1 ? "" : "s") after the arraignment.")]
-                        } else {
-                            setCase.continuanceMotion = ContinuanceMotions.make(for: setCase, preferring: .defense, rng: &rng)
-                        }
-                    }
-                    // Too little time for the State's own lab work, records, or witnesses: it asks for more time.
-                    let stateDays = CalendarCalls.prepWeeks(for: c).state * 7
-                    if setCase.continuanceMotion == nil, days < Int(Double(stateDays) * 0.6), rng.chance(0.6) {
-                        setCase.continuanceMotion = ContinuanceMotions.make(for: setCase, preferring: .prosecution, rng: &rng)
-                    }
-                    awaitCase(setCase, note: "Arraigned on \(heard); pleaded not guilty.", on: call.date)
-                    if let id = awaiting.last?.id { setTrialDate(id, to: picked) }
+                    setTrialDay(c, picked: picked, callDate: call.date, note: "Arraigned on \(heard); pleaded not guilty.", rng: &rng)
                 } else {
                     var arraigned = c
                     arraigned.background?.arraigned = true
@@ -3514,6 +3545,7 @@ final class GameState: ObservableObject {
         }
         pending.append(contentsOf: result.pending)
         scheduleCalendarCases(call, choices: choices, amounts: amounts, dates: dates, pleaTerms: pleaTerms)
+        clerkSetsWaitingTrials()
         stats.activeSentences += result.activeSentences
         stats.suspendedSentences += result.suspendedSentences
         stats.probationCompleted += result.probationCompleted
@@ -4715,6 +4747,7 @@ final class GameState: ObservableObject {
             }
         }
         syncProfileCustody(on: date)
+        clerkSetsWaitingTrials()
     }
 
     /// What the profile says about custody follows the person: someone sent to prison stops working and has a term in custody that

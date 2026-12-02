@@ -78,7 +78,7 @@ struct CourtCalendarView: View {
             VStack(spacing: 0) {
                 Picker("View", selection: $tab) {
                     Text("Calendar").tag(0)
-                    Text(game.awaiting.isEmpty ? "Awaiting" : "Awaiting (\(game.awaiting.count))").tag(1)
+                    if !game.awaiting.isEmpty { Text("Awaiting (\(game.awaiting.count))").tag(1) }
                     Text("My Schedule").tag(2)
                 }
                 .pickerStyle(.segmented)
@@ -86,7 +86,7 @@ struct CourtCalendarView: View {
                 .padding(.vertical, 8)
                 .background(Theme.surface)
                 switch tab {
-                case 1: AwaitingView()
+                case 1 where !game.awaiting.isEmpty: AwaitingView()
                 case 2: ScheduleView()
                 default: calendarBody
                 }
@@ -375,7 +375,7 @@ private struct DayDetailCard: View {
                      + "." + (load == .overbooked ? " Over your limit." : ""))
                     .font(.caption).foregroundStyle(load == .overbooked ? Theme.bad : .secondary)
                 if matters.isEmpty {
-                    Text("Nothing set for this day yet. Set cases from the Awaiting list.")
+                    Text("Nothing set for this day yet.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 ForEach(matters.filter { !$0.done }) { matter in
@@ -496,7 +496,6 @@ private struct MatterRow: View {
                     }
                     if matter.kind == .trial, case .scheduled(let id) = matter.source {
                         Menu {
-                            Button { Haptics.tap(); game.unschedule(id) } label: { Label("Back to the waiting list", systemImage: "tray.and.arrow.up") }
                             Button(role: .destructive) { confirmReassign = id } label: {
                                 Label("Reassign to another judge", systemImage: "person.2.badge.gearshape")
                             }

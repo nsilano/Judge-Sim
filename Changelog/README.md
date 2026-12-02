@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-03 Trial dates in the calendar call](2026-12-03-trial-dates-in-the-call.md) | Pick the trial day when you reject a plea or deny a continuance; no waiting list, the clerk sets anything left |
 | [2026-12-03 Bond negotiation](2026-12-03-bond-negotiation.md) | The defense counters close to the State on bond, and the State weighs the defendant's record and ties instead of asking the top every time |
 | [2026-12-03 Quick hearing cards](2026-12-03-quick-hearing-cards.md) | Hearings and calendar calls cut to a gist with a More detail tap; bond guide is one button that opens to this case |
 | [2026-12-02 Bond guide on the card](2026-12-02-bond-guide-on-the-card.md) | The bond range for this defendant appears on every bond ruling and is pinned in the Law Library during bond hearings |
