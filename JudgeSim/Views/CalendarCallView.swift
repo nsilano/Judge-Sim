@@ -108,6 +108,47 @@ private struct MatterCard: View {
     /// Trial days the judge has already picked for other matters in this call.
     var otherTrialDays: [Date] = []
 
+    /// The first sentence of an ask, without its "Why:" reasons; abbreviations such as "G.S." do not end it.
+    static func firstSentence(_ text: String) -> String {
+        var start = text.startIndex
+        while let r = text.range(of: ". ", range: start..<text.endIndex) {
+            let before = text[text.startIndex..<r.lowerBound].split(separator: " ").last ?? ""
+            if before.count > 3 || before.contains(where: \.isNumber) { return String(text[..<r.lowerBound]) + "." }
+            start = r.upperBound
+        }
+        return text
+    }
+
+    /// Everything the card leaves out: the full asks and their reasons, the alleged victim, and who is arguing.
+    @ViewBuilder private var moreDetail: some View {
+        let fullState = matter.stateAsk, fullDefense = matter.defenseAsk
+        let longer = Self.firstSentence(fullState) != fullState || Self.firstSentence(fullDefense) != fullDefense
+        let counsel = game.counselLine(for: matter)
+        if longer || matter.pendingCase != nil || counsel != nil {
+            DisclosureGroup("More detail") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if let c = matter.pendingCase, c.victimName != nil, let victim = VictimProfiles.make(c, county: game.county) {
+                        Label("Alleged victim: \(victim.name), \(victim.description)\(victim.deceased ? ", who died" : "")", systemImage: "person.crop.circle.badge.exclamationmark")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let c = matter.pendingCase, !c.prosecutor.isEmpty, !c.defenseAttorney.isEmpty {
+                        Text("\(c.prosecutor) for the State · \(c.defenseAttorney) for the defense").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    if let counsel { Text(counsel).font(.caption2).foregroundStyle(.secondary) }
+                    if Self.firstSentence(fullState) != fullState {
+                        Label(fullState, systemImage: "building.columns.fill").font(.caption).foregroundStyle(Theme.prosecution)
+                    }
+                    if Self.firstSentence(fullDefense) != fullDefense {
+                        Label(fullDefense, systemImage: "shield.fill").font(.caption).foregroundStyle(Theme.defense)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -123,45 +164,27 @@ private struct MatterCard: View {
                 if !matter.stateAsk.isEmpty { lines.append(SpeechReader.Line(text: "The State. " + matter.stateAsk, speaker: matter.pendingCase?.prosecutor ?? "State's lawyer")) }
                 if !matter.defenseAsk.isEmpty { lines.append(SpeechReader.Line(text: "The defense. " + matter.defenseAsk, speaker: matter.pendingCase?.defenseAttorney ?? "Defense lawyer")) }
                 return lines
-            }, title: "Read this matter aloud")
-            // The defendant's age is in the summary; the alleged victim's age and sex belong beside it.
-            if let c = matter.pendingCase, c.victimName != nil, let victim = VictimProfiles.make(c, county: game.county) {
-                Label("Alleged victim: \(victim.name), \(victim.description)\(victim.deceased ? ", who died" : "")",
-                      systemImage: "person.crop.circle.badge.exclamationmark")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let c = matter.pendingCase, !c.prosecutor.isEmpty, !c.defenseAttorney.isEmpty {
-                Text("\(c.prosecutor) for the State · \(c.defenseAttorney) for the defense")
-                    .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            if let line = game.counselLine(for: matter) {
-                Text(line).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            if let voice = matter.victimVoice {
-                Label(voice, systemImage: "person.2.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            })
+            // A hearing is a gist: what each side asks, in a line. The rest is one tap away.
             if !matter.stateAsk.isEmpty {
-                Label(matter.stateAsk, systemImage: "building.columns.fill")
+                Label(Self.firstSentence(matter.stateAsk), systemImage: "building.columns.fill")
                     .font(.caption)
                     .foregroundStyle(Theme.prosecution)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !matter.defenseAsk.isEmpty {
-                Label(matter.defenseAsk, systemImage: "shield.fill")
+                Label(Self.firstSentence(matter.defenseAsk), systemImage: "shield.fill")
                     .font(.caption)
                     .foregroundStyle(Theme.defense)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let note = matter.lawNote {
-                Text(note).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-            }
+            moreDetail
             if matter.amountRange != nil, let c = matter.pendingCase, let ref = BondGuide.reference(for: c) {
-                BondReferenceBox(reference: ref)
+                NavigationLink {
+                    BondGuideView(reference: ref)
+                } label: {
+                    Label("Bond guide", systemImage: "dollarsign.circle.fill").font(.subheadline.weight(.semibold))
+                }
             }
             ForEach(Array(matter.options.enumerated()).filter { !(matter.unavailableOptions ?? []).contains($0.offset) }, id: \.offset) { index, option in
                 ChoiceRow(title: option, selected: choice == index) { choice = index }
@@ -200,7 +223,7 @@ private struct MatterCard: View {
                 }
             } else if let c = matter.pendingCase {
                 NavigationLink {
-                    PendingCaseFile(courtCase: c)
+                    PendingCaseFile(courtCase: c, victimVoice: matter.victimVoice, lawNote: matter.lawNote)
                 } label: {
                     Label("Open the case file", systemImage: "folder.fill").font(.subheadline.weight(.semibold))
                 }
@@ -237,6 +260,8 @@ private struct MatterCard: View {
 /// record, and the evidence each side has listed, with each exhibit open to review.
 struct PendingCaseFile: View {
     let courtCase: CourtCase
+    var victimVoice: String? = nil
+    var lawNote: String? = nil
 
     var body: some View {
         let c = courtCase
@@ -258,6 +283,12 @@ struct PendingCaseFile: View {
                 .card()
                 SectionTitle(text: "What happened", icon: "doc.text.fill")
                 Text(c.summary).font(.callout).fixedSize(horizontal: false, vertical: true).card()
+                if let voice = victimVoice {
+                    Label(voice, systemImage: "person.2.fill").font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true).card()
+                }
+                if let note = lawNote {
+                    Text(note).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true).card()
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(c.defendant.name), \(c.defendant.age), \(c.defendant.occupation)").font(.subheadline.weight(.semibold))
                     if let bg = c.background { Text(bg.bondStatus).font(.callout) }
@@ -534,34 +565,5 @@ private struct PleaTermsEditor: View {
         .font(.subheadline)
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))
-    }
-}
-
-
-/// The bond guide for the case in front of the judge, shown beside the bond choices so the range is in view without leaving the card.
-private struct BondReferenceBox: View {
-    let reference: BondGuide.Reference
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label("Bond guide: \(reference.label)", systemImage: "dollarsign.circle.fill")
-                .font(.caption.weight(.semibold))
-            if reference.holdWithoutBond {
-                Text("Class A: usually held without bond (G.S. 15A-533). If released: secured with house arrest, schedule \(BondGuide.money(reference.schedule)).")
-                    .font(.caption)
-            } else {
-                Text("County schedule \(BondGuide.money(reference.schedule)). For this defendant, about \(BondGuide.text(reference.range)) secured"
-                     + (reference.reasons.isEmpty ? " (clean record, nothing missed)." : " (\(reference.reasons.joined(separator: ", "))).")
-                     + (reference.unsecured.map { " An unsecured bond of \(BondGuide.text($0)) is usual here." } ?? ""))
-                    .font(.caption)
-            }
-            NavigationLink {
-                BondGuideView()
-            } label: {
-                Text("Full bond guide").font(.caption.weight(.semibold))
-            }
-        }
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

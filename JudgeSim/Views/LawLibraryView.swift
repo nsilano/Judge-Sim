@@ -307,9 +307,27 @@ struct PunishmentChartView: View {
 
 /// What a bond usually looks like for each class of offense, from the county schedule the hearings use.
 struct BondGuideView: View {
+    /// The case being heard: its class, schedule and the range for this defendant go at the top.
+    var reference: BondGuide.Reference? = nil
+
     var body: some View {
         FixedWidthScroll {
             VStack(alignment: .leading, spacing: 16) {
+                if let ref = reference {
+                    SectionTitle(text: "Relevant to this case", icon: "scope")
+                    VStack(alignment: .leading, spacing: 6) {
+                        if ref.holdWithoutBond {
+                            Text("\(ref.label): usually held without bond (G.S. 15A-533). If released: secured with house arrest; schedule \(BondGuide.money(ref.schedule)).").font(.callout)
+                        } else {
+                            Text("County schedule for a \(ref.label): \(BondGuide.money(ref.schedule)).").font(.callout)
+                            Text("For this defendant: about \(BondGuide.text(ref.range)) secured" + (ref.reasons.isEmpty ? " (clean record, nothing missed)." : " (\(ref.reasons.joined(separator: ", "))).")).font(.callout.weight(.semibold))
+                            if let u = ref.unsecured { Text("An unsecured bond of \(BondGuide.text(u)) is usual here.").font(.callout) }
+                        }
+                    }
+                    .card(tint: Theme.gold)
+                    card(BondGuide.row(ref.cls))
+                    SectionTitle(text: "Every class", icon: "list.bullet")
+                }
                 Text("A starting point for setting conditions of release. The county's bond schedule (G.S. 15A-535) sets a figure for each class of offense; the court then weighs the record, missed court dates, danger to the community and what the defendant can pay (G.S. 15A-534). The ranges below are what the State and defense usually argue from, not limits: you may set any amount that fits the person and the charge.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
