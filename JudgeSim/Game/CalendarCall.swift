@@ -209,6 +209,8 @@ struct BondFacts: Codable, Hashable {
     var reason: String? = nil
     /// What the State asked for at the first appearance (optional for older saves).
     var stateAsk: Int? = nil
+    /// What the defense asked for, when it asked for money (optional for older saves).
+    var defenseAsk: Int? = nil
 
     var money: BailMoney { BailMoney(cash: canPost, feeRate: feeRate ?? 0.15, bondsman: bondsman ?? false, ceiling: ceiling ?? 250_000, reason: reason) }
 }
@@ -794,6 +796,12 @@ enum CalendarCalls {
         return "Asks for \(askText) secured" + (monitor ? " with house arrest" : "") + "; that is what a bondsman would write for \(last)." + because
     }
 
+    /// The first dollar figure in a line of text ("Asks for $62,500 secured..."), or nil when it names none.
+    static func firstDollarAmount(_ text: String) -> Int? {
+        guard let r = text.range(of: #"\$[0-9][0-9,]*"#, options: .regularExpression) else { return nil }
+        return Int(text[r].filter { $0.isNumber })
+    }
+
     /// The usual secured bond for a charge of this class, before record and missed court dates.
     static func bondBase(_ cls: NCClass?) -> Int {
         switch cls {
@@ -1007,7 +1015,8 @@ enum CalendarCalls {
                               pendingCase: c, bond: BondFacts(moderate: moderate, high: high, canPost: canPost, flightRisk: flightRisk, danger: danger,
                                                               feeRate: money.feeRate, bondsman: money.bondsman,
                                                               ceiling: money.ceiling, reason: money.reason,
-                                                              stateAsk: scale.wantsSecured || violentOffense ? high : moderate),
+                                                              stateAsk: scale.wantsSecured || violentOffense ? high : moderate,
+                                                              defenseAsk: Self.firstDollarAmount(defenseAsk)),
                               amountOptions: [2, 3, 4], amountRange: floor...max(500_000, high * 2, floor * 2), suggestedAmount: suggested,
                               suggestedAmounts: [2: moderate], unavailableOptions: unavailable,
                               victimVoice: voice?.text, victimWish: voice?.wish)

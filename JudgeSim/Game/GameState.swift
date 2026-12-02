@@ -1268,7 +1268,7 @@ final class GameState: ObservableObject {
                 if case .trial(let t) = entry.matter, t.id == r.caseID { return t.defendant.name } else { return nil }
             }.first
             if r.arrestText.contains("new charge") {
-                standing(.rearrestedOnRelease, "Arrested again while out on your bond" + (name.map { " — \($0)" } ?? ""), on: r.date)
+                standing(r.followedState == true ? .rearrestedUnderConditions : .rearrestedOnRelease, "Arrested again while out on your bond" + (name.map { " — \($0)" } ?? ""), on: r.date)
             }
             func jail(_ entry: inout DocketEntry) {
                 guard case .trial(var c) = entry.matter, c.id == r.caseID, var bg = c.background, !bg.isJailed else { return }
@@ -3367,13 +3367,21 @@ final class GameState: ObservableObject {
         let minor = !c.charges.contains { Corrections.soundsViolent($0.law.title) }
             && !c.charges.contains { [.A, .B1, .B2, .C, .D, .E, .F, .G].contains($0.law.ncClass ?? .I) }
         let who = "\(c.defendant.name), \(charge?.title.lowercased() ?? "the charges")"
+        // The ruling is weighed against what each side asked: at or above the State's figure, or monitored, the judge did what the State
+        // wanted; between the two asks, the judge split it; the defense gets no complaint when the bond is what it asked for.
+        let stateFigure = bond.stateAsk ?? bond.high
+        let defenseFigure = bond.defenseAsk
+        let followedState = amount > 0 && (monitored || amount >= Int(Double(stateFigure) * 0.85))
+        let betweenAsks = amount > 0 && amount < stateFigure && (defenseFigure.map { amount >= $0 } ?? false)
         if money.canMake(amount) {
             if violentFelony {
-                let rule: StandingRule = amount == 0 ? .releasedViolentNoMoney : (monitored ? .releasedViolentMonitored : .releasedViolentOnBond)
+                let rule: StandingRule = amount == 0 ? .releasedViolentNoMoney
+                    : (followedState ? .releasedViolentFollowingState : (monitored ? .releasedViolentMonitored : .releasedViolentOnBond))
                 standing(rule, "Released on \(kind.lowercased()) — \(who)", on: date)
             } else if amount == 0 {
                 standing(.releasedLowRisk, "Released on \(kind.lowercased()) — \(who)", on: date)
             }
+            if betweenAsks && !violentFelony { standing(.settledBetweenAsks, "Set the bond between the two asks — \(who)", on: date) }
             let viaBondsman = money.throughBondsman(amount)
             log(.bond, c, on: date, condition.hasPrefix("release to") ? "Bond hearing: released to" + condition.dropFirst("release to".count) + "." : "Bond hearing: released on \(condition).")
             if c.background?.isJailed == true {
@@ -3400,7 +3408,7 @@ final class GameState: ObservableObject {
                 pendingRearrests.append(PendingRearrest(caseID: c.id, date: cal.startOfDay(for: arrested),
                     status: "Released on \(condition), then arrested on a new charge on \(SentenceFormat.shortDate(arrested)); bond revoked.",
                     arrestText: "Arrested on a new charge while out on bond; bond revoked.", jailText: "Back in the jail, held on the revoked bond.",
-                    note: "Bond revoked after a new arrest while on release."))
+                    note: "Bond revoked after a new arrest while on release.", followedState: followedState))
                 schedule(held, rng.int(5...8), "On release since \(heard).", 0)
             } else if rng.chance(bond.flightRisk * watch) {
                 let weeksOut = rng.int(3...6)
@@ -3426,8 +3434,19 @@ final class GameState: ObservableObject {
             if violentFelony {
                 standing(.heldViolent, "Held on a bond they couldn't post — \(who)", on: date)
             } else if minor {
-                standing(.heldOnUnaffordableBond, "Held on a bond they couldn't post — \(who)", on: date)
+                // A bond at or below what the defense itself asked is not a complaint; one between the asks is a small one; only a bond
+                // at or above the State's figure that the defendant can't make counts as holding someone for being poor.
+                if let d = defenseFigure, amount <= d {
+                    // The defense got what it asked for.
+                } else if bond.flightRisk >= 0.3 || bond.danger >= 0.2 {
+                    // A real flight or safety risk justifies a bond the defendant can't make.
+                } else if amount >= stateFigure {
+                    standing(.heldOnUnaffordableBond, "Held on a bond they couldn't post — \(who)", on: date)
+                } else {
+                    standing(.heldOnCompromiseBond, "Bond set below the State's ask, still more than they could post — \(who)", on: date)
+                }
             }
+            if betweenAsks && !violentFelony { standing(.settledBetweenAsks, "Set the bond between the two asks — \(who)", on: date) }
             bg.bondStatus = "Held on \(condition) set on \(heard); unable to post it. In custody for \(bg.custodyDays) day\(bg.custodyDays == 1 ? "" : "s")."
             held.background = bg
             // A defendant already held keeps the original custody date; the review only changes the bond.
