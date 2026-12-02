@@ -84,7 +84,8 @@ struct CalendarCallView: View {
                 }
             }
             .sheet(isPresented: $showLibrary) {
-                LawLibraryView(highlightIDs: call.matters.compactMap(\.lawID) + ["pjc", "dispositions", "crv"], showsDoneButton: true)
+                LawLibraryView(highlightIDs: call.matters.compactMap(\.lawID) + ["pjc", "dispositions", "crv"], showsDoneButton: true,
+                               highlightBondGuide: call.isBondSession || call.matters.contains { $0.amountRange != nil })
             }
             .confirmationDialog("Leave the calendar call?", isPresented: $confirmLeave, titleVisibility: .visible) {
                 Button("Leave; resume later") { dismiss() }
@@ -158,6 +159,9 @@ private struct MatterCard: View {
             }
             if let note = matter.lawNote {
                 Text(note).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            if matter.amountRange != nil, let c = matter.pendingCase, let ref = BondGuide.reference(for: c) {
+                BondReferenceBox(reference: ref)
             }
             ForEach(Array(matter.options.enumerated()).filter { !(matter.unavailableOptions ?? []).contains($0.offset) }, id: \.offset) { index, option in
                 ChoiceRow(title: option, selected: choice == index) { choice = index }
@@ -530,5 +534,34 @@ private struct PleaTermsEditor: View {
         .font(.subheadline)
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))
+    }
+}
+
+
+/// The bond guide for the case in front of the judge, shown beside the bond choices so the range is in view without leaving the card.
+private struct BondReferenceBox: View {
+    let reference: BondGuide.Reference
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label("Bond guide: \(reference.label)", systemImage: "dollarsign.circle.fill")
+                .font(.caption.weight(.semibold))
+            if reference.holdWithoutBond {
+                Text("Class A: usually held without bond (G.S. 15A-533). If released: secured with house arrest, schedule \(BondGuide.money(reference.schedule)).")
+                    .font(.caption)
+            } else {
+                Text("County schedule \(BondGuide.money(reference.schedule)). For this defendant, about \(BondGuide.text(reference.range)) secured"
+                     + (reference.reasons.isEmpty ? " (clean record, nothing missed)." : " (\(reference.reasons.joined(separator: ", "))).")
+                     + (reference.unsecured.map { " An unsecured bond of \(BondGuide.text($0)) is usual here." } ?? ""))
+                    .font(.caption)
+            }
+            NavigationLink {
+                BondGuideView()
+            } label: {
+                Text("Full bond guide").font(.caption.weight(.semibold))
+            }
+        }
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
