@@ -1,0 +1,4 @@
+# 2026-12-03 Bond negotiation
+
+- The defense now counters close to the State on bond. When the State's figure is above $5,000 and the client can't reach it, the defense asks for about half to two-thirds of the State's number (with a note of what the client can post and a monitor as the safety answer) instead of asking only for what the client has. When the State asks to hold without bond under Iryna's Law, the defense counters in the same range.
+- The State no longer asks the top of the range every time. It reads the defendant and the case: an old record, a record unlike this charge, steady work and local ties and no record lower the ask; earlier convictions for the same kind of offense, an earlier violent conviction, no job or ties and a seriously hurt victim raise it, by up to 30% either way. The main reasons appear in the State's ask under "More detail".

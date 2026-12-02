@@ -757,6 +757,11 @@ enum CalendarCalls {
                 return rng.pick(["Can't pay anything. Asks for a written promise to appear.", "Asks for release to \(keeper), since \(last) can't pay anything.", "Has nothing to post. Asks for release on a written promise.", "Can't afford any bond; asks for release to a responsible person, \(keeper).", "Asks the court not to hold \(last) over money \(last) doesn't have.", "Has no money to post. Asks for a written promise to appear and will accept conditions.", "Asks for release on a promise, since \(last) can't put up anything.", "Asks for release to \(keeper) and a written promise; \(last) has nothing to post.", "Can't afford even a small secured bond; asks the court to release on a promise to appear.", "Asks the court not to keep \(last) in jail just for being poor, and offers a written promise to appear.", "Has no way to post any amount; asks for release on conditions instead of money."])
                     + because
             }
+            // On a serious charge the defense counters close to the State, not at zero: a lawyer who asks for nothing loses the middle.
+            if state > 5_000 {
+                let counter = roundBond(Double(state) * Double.random(in: 0.5...0.65, using: &rng))
+                return "Asks for $\(counter.formatted()) secured with house arrest; \(last) has nothing to post, and a monitor answers the safety concern." + because
+            }
             return "Asks for house arrest with a monitor and no money bond; \(last) can't pay anything." + because
         }
         if money.cash >= state {
@@ -773,7 +778,13 @@ enum CalendarCalls {
                 : "Asks for $\(figure.formatted()) secured, which \(last) can make through a bondsman."
             return rng.pick([cashLine, "Asks the court to cut the State's $\(state.formatted()) to $\(figure.formatted()) secured."]) + because
         }
-        // The client can't reach the State's figure: ask for what can be posted, argue why it is enough.
+        // The client can't reach the State's figure. On a serious charge the defense counters in the middle of what the State
+        // asks and what the client can post, so the two sides negotiate; on a small bond it asks for what can be posted.
+        if state > 5_000 {
+            let counter = max(roundBond(Double(state) * Double.random(in: 0.5...0.65, using: &rng)), roundBond(Double(max(reach, 500)) * 0.9))
+            let means = money.cash > 0 ? "\(last) has about $\(money.cash.formatted()) to post" : "\(last) has little to post"
+            return "Asks for $\(min(counter, state).formatted()) secured" + (monitor ? " with house arrest" : "") + "; \(means), and a monitor answers the safety concern." + because
+        }
         let ask = roundBond(Double(max(reach, 500)) * Double.random(in: 0.8...1.0, using: &rng))
         let askText = "$\(min(ask, max(money.cash, reach)).formatted())"
         if !money.bondsman {
@@ -879,6 +890,31 @@ enum CalendarCalls {
                     factor *= min(1.2, t.ratio)
                 }
             }
+            // The State reads this defendant and this case, not only the schedule: how old and how like this charge the record is,
+            // whether earlier cases were violent, and what ties the defendant has. It asks for less when the facts are mild and more
+            // when they are not, so it does not ask the top of the range every time.
+            var weighs: [String] = []
+            let earlierViolent = d.priors.contains { $0.ncClass.isFelony && Corrections.soundsViolent($0.offense) }
+            var caseFactor = 1.0
+            let year = Calendar.current.component(.year, from: c.sessionDate)
+            if !d.priors.isEmpty {
+                let newest = d.priors.map(\.year).max() ?? year
+                if year - newest >= 8 { caseFactor *= 0.8; weighs.append("the record is old, nothing in \(year - newest) years") }
+                let alike = d.priors.filter { p in c.charges.contains { BondsmanUnderwriting.sameKind(p.offense, $0.law.title) } }.count
+                if alike > 0 { caseFactor *= 1.12; weighs.append("\(alike) earlier conviction\(alike == 1 ? "" : "s") for the same kind of offense") }
+                else if !earlierViolent && felonies == 0 { caseFactor *= 0.88; weighs.append("none of the record is like this charge") }
+                if earlierViolent { caseFactor *= 1.1; weighs.append("an earlier violent conviction") }
+            } else {
+                caseFactor *= 0.85
+            }
+            if employed && local && ftas == 0 { caseFactor *= 0.9; weighs.append("steady work and local ties") }
+            else if !employed && !local { caseFactor *= 1.1; weighs.append("no job and no local ties") }
+            if violent, c.evidence.contains(where: { e in e.side == .prosecution && ["hospital", "surgery", "surgical", "serious injury", "emergency"].contains { e.title.lowercased().contains($0) } }) {
+                caseFactor *= 1.1; weighs.append("the victim was seriously hurt")
+            }
+            caseFactor = min(1.3, max(0.7, caseFactor))
+            factor *= caseFactor
+            if !weighs.isEmpty { spoken += " The State also notes: " + weighs.prefix(2).joined(separator: "; ") + "." }
             if abs(factor - 1) > 0.03 {
                 let old = scale.secured
                 let adjusted = roundBond(Double(old) * factor)
@@ -932,8 +968,9 @@ enum CalendarCalls {
             if danger >= 0.15 || felonies > 0 || [NCClass.A, .B1, .B2, .C].contains(worst ?? .misd1) {
                 stateAsk = "Hold without bond (Iryna's Law). Why: a violent felony, and \(d.lastName)'s \(priorViolent ? "earlier violent conviction" : felonies > 0 ? "record" : "charge")."
             }
-            let figure = max(min(money.reach, scale.secured, max(money.cash, money.reach / 2)), 1_000)
-            defenseAsk = (priorViolent || money.reach == 0 ? "Asks for house arrest with a monitor." : "Asks for $\(figure.formatted()) secured with a monitor.")
+            // The defense counters in the middle of what the State would accept short of a hold, not at what the client can pay.
+            let counter = max(roundBond(Double(scale.secured) * Double.random(in: 0.5...0.65, using: &rng)), 1_000)
+            defenseAsk = (priorViolent ? "Asks for $\(counter.formatted()) secured with house arrest and a monitor." : "Asks for $\(counter.formatted()) secured with a monitor.")
                 + " Release on a monitor answers the safety concern the State raises, and \(d.lastName) " + (ftas == 0 ? "has never missed court." : "has come back to court before.")
         }
         var summary = "\(d.name), \(d.age), arrested this week on \(law?.title.lowercased() ?? "a felony"). \(record). \(money.short(against: scale.wantsSecured || violentOffense ? scale.secured : nil))"
