@@ -55,6 +55,7 @@ enum BondGuide {
     /// The guide applied to the case in front of the judge: this charge's class and schedule, and the range that fits this
     /// defendant's record and missed court dates, with the reasons.
     struct Reference {
+        let cls: NCClass
         let label: String
         let schedule: Int
         let holdWithoutBond: Bool
@@ -86,7 +87,7 @@ enum BondGuide {
             let lo = CalendarCalls.roundBond(b * 0.2), hi = CalendarCalls.roundBond(b * 0.8)
             unsecured = lo...max(lo, hi)
         }
-        return Reference(label: cls.isFelony ? "Class \(cls.rawValue) felony" : "Class \(cls.rawValue) misdemeanor", schedule: CalendarCalls.bondBase(cls),
+        return Reference(cls: cls, label: cls.isFelony ? "Class \(cls.rawValue) felony" : "Class \(cls.rawValue) misdemeanor", schedule: CalendarCalls.bondBase(cls),
                          holdWithoutBond: cls == .A, range: low...max(low, high), unsecured: unsecured, reasons: reasons)
     }
 }
