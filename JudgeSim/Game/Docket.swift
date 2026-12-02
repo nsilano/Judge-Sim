@@ -150,6 +150,8 @@ struct PendingRearrest: Identifiable, Codable {
     var note: String
     /// The doubled bond after a missed court date (nil when the bond was revoked outright).
     var bond: Int? = nil
+    /// The judge set the conditions the State asked for or tighter (optional for older saves).
+    var followedState: Bool? = nil
 }
 
 /// A case off the calendar while something takes its time: a capacity evaluation, or treatment to restore capacity.

@@ -203,7 +203,9 @@ enum CaseGenerator {
         let originalsUsed = StoryCases.audited.filter { context.allowMurder || !isMurder($0) }.allSatisfy { (useCounts[$0.key] ?? 0) >= 1 }
         // Now and then, about one draw in twenty, a story that has been heard before may come back told another way even
         // early on; it stays rare until the whole bank is used up.
-        let earlyRetelling = rng.chance(0.05)
+        // At the very start of a career the odds are higher (about one in three), so a restart does not read the same even when the
+        // same story comes up: its alternate tellings are different words.
+        let earlyRetelling = rng.chance(useCounts.values.reduce(0, +) < 60 ? 0.3 : 0.05)
         func tellingCount(_ key: String) -> Int { originalsUsed || earlyRetelling ? (context.tellingCounts?[key] ?? useCounts[key] ?? 0) : 0 }
         // A follow-up to an earlier case: one of the kinds named, fitted to the person.
         if let keys = context.forcedTemplateKeys {
@@ -318,10 +320,13 @@ enum CaseGenerator {
                 var pool = !others.isEmpty && rng.chance(0.8) ? others : candidates
                 // Early in a career a random slice of the bank is on offer, so a restart doesn't open with the same
                 // cases: the director only chooses among the slice.
-                if useCounts.values.reduce(0, +) < 150 && pool.count > 60 {
-                    pool = rng.pick(pool, count: max(60, pool.count * 2 / 5))
+                let totalHeard = useCounts.values.reduce(0, +)
+                if totalHeard < 150 && pool.count > 60 {
+                    pool = rng.pick(pool, count: max(40, pool.count / 4))
                 }
-                var story = context.director?.pick(from: pool, using: &rng) ?? rng.pick(pool)
+                // The director's weights favor the same few best-fitting stories every time; with nothing yet on the career's record
+                // there is nothing to fit, so the first stories are a plain random draw.
+                var story = totalHeard < 40 ? rng.pick(pool) : (context.director?.pick(from: pool, using: &rng) ?? rng.pick(pool))
                 // Embezzlement comes up about a third as often as other cases: there are many of them.
                 if isEmbezzlement(story) && rng.chance(0.65) {
                     let alternatives = candidates.filter { !isEmbezzlement($0) && !isMurder($0) }

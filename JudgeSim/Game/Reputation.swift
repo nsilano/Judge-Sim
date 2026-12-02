@@ -209,6 +209,8 @@ enum StandingRule {
     // Bond
     case releasedViolentNoMoney, releasedViolentOnBond, releasedViolentMonitored, heldViolent, heldWithoutBond
     case releasedLowRisk, heldOnUnaffordableBond
+    // Bond rulings weighed against what each side asked
+    case releasedViolentFollowingState, heldOnCompromiseBond, settledBetweenAsks, rearrestedUnderConditions
     // People this court let go
     case rearrestedOnRelease, reoffendedAfterRuling, rearrestedAfterEarlyRelease
     // The jail
@@ -231,9 +233,13 @@ enum StandingRule {
         case .releasedViolentOnBond:       return (-2, 1, 0, -3, .release)
         case .releasedViolentMonitored:    return (-1, 1, 0, -1, .release)
         case .heldViolent:                 return (1, 0, 0, 1, .release)
-        case .heldWithoutBond:             return (1, -1, 0, 2, .release)
+        case .heldWithoutBond:             return (1, -0.5, 0, 2, .release)
         case .releasedLowRisk:             return (0, 1, 0.5, 0, .fairness)
         case .heldOnUnaffordableBond:      return (0, -2, -1, 0, .harshness)
+        case .releasedViolentFollowingState: return (-0.5, 0.5, 0, -0.5, .release)
+        case .heldOnCompromiseBond:        return (0, -0.5, 0, 0, .harshness)
+        case .settledBetweenAsks:          return (0.25, 0.5, 0.25, 0.25, .fairness)
+        case .rearrestedUnderConditions:   return (-0.5, 0, 0, -1.5, .rearrest)
         case .rearrestedOnRelease:         return (-2, 0, -1, -4, .rearrest)
         case .reoffendedAfterRuling:       return (-1, 0, 0, -3, .rearrest)
         case .rearrestedAfterEarlyRelease: return (-2, 0, -1, -5, .rearrest)
@@ -270,10 +276,10 @@ enum StandingRule {
     /// What kind of decision this is, for the career journal the story director reads.
     var journalKind: JournalEntry.Kind {
         switch self {
-        case .releasedViolentNoMoney, .releasedViolentOnBond, .releasedViolentMonitored, .releasedLowRisk: return .bondRelease
-        case .heldViolent, .heldOnUnaffordableBond: return .bondHeld
+        case .releasedViolentNoMoney, .releasedViolentOnBond, .releasedViolentMonitored, .releasedLowRisk, .releasedViolentFollowingState, .settledBetweenAsks: return .bondRelease
+        case .heldViolent, .heldOnUnaffordableBond, .heldOnCompromiseBond: return .bondHeld
         case .heldWithoutBond: return .heldWithoutBond
-        case .rearrestedOnRelease, .reoffendedAfterRuling, .rearrestedAfterEarlyRelease: return .reoffense
+        case .rearrestedOnRelease, .reoffendedAfterRuling, .rearrestedAfterEarlyRelease, .rearrestedUnderConditions: return .reoffense
         case .jailNotice, .sheriffReleased, .jailOverCapacityDay, .jailRecovered: return .jail
         case .earlyReleaseViolent, .earlyReleaseNonviolent: return .earlyRelease
         case .lenientViolentSentence, .mercyNonviolent, .harshNonviolent, .toughViolent, .byTheBook, .probationViolent: return .sentence
