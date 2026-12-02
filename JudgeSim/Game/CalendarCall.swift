@@ -1185,7 +1185,7 @@ enum CalendarCalls {
                               summary: "\(d.name) pleads not guilty to \(counts) count\(counts == 1 ? "" : "s") (\(c.charges.first?.law.title.lowercased() ?? "the indictment")). \(jailed ? "In custody." : "Out on bond.")",
                               stateAsk: "Ready in about \(stateWeeks) week\(stateWeeks == 1 ? "" : "s").",
                               defenseAsk: "Wants \(defenseWeeks) week\(defenseWeeks == 1 ? "" : "s") for discovery.",
-                              options: ["Set the trial date now", "Put it on the waiting list; set the date later"],
+                              options: ["Set the trial date now"],
                               pendingCase: c)
     }
 

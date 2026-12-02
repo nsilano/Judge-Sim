@@ -16,6 +16,8 @@ struct CalendarCallView: View {
     /// An arraignment set for trial now needs the day picked before the calendar can close.
     private func needsDate(_ m: CalendarMatter) -> Bool {
         ((m.kind == .arraignment || m.kind == .continuance) && choices[m.id] == 0)
+            || (m.kind == .quickPlea && choices[m.id] == 3 && m.pendingCase?.templateKey.hasPrefix("story.") == true)
+            || (m.kind == .continuance && choices[m.id] == 1 && !game.hasTrialDate(docket: m.docket))
             || (m.kind == .counselWithdrawal && (choices[m.id] == 0 || choices[m.id] == 1))
     }
 
@@ -194,6 +196,16 @@ private struct MatterCard: View {
             }
             if matter.kind == .quickPlea && choice == 0 {
                 PleaTermsEditor(terms: $terms)
+            }
+            if matter.kind == .quickPlea && choice == 3, let c = matter.pendingCase, c.templateKey.hasPrefix("story.") {
+                let prep = CalendarCalls.prepWeeks(for: c)
+                Text("Pick the trial day. The State needs about \(prep.state) week\(prep.state == 1 ? "" : "s") to be ready and the defense about \(prep.defense) week\(prep.defense == 1 ? "" : "s"); too soon and one side will ask for more time.")
+                    .font(.caption).foregroundStyle(.secondary)
+                DayPickerList(kind: .trial, count: 30, pendingDays: otherTrialDays, choice: $date)
+            }
+            if matter.kind == .continuance && choice == 1, !game.hasTrialDate(docket: matter.docket) {
+                Text("No trial day is set yet. Pick one now.").font(.caption).foregroundStyle(.secondary)
+                DayPickerList(kind: .trial, count: 30, pendingDays: otherTrialDays, choice: $date)
             }
             if matter.kind == .arraignment && choice == 0 {
                 Text("Pick the trial day. Each side has said how much time it wants; too soon and the defense will ask for more time.")
