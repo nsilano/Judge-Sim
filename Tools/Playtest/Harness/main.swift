@@ -1470,6 +1470,12 @@ if args.count > 2 && args[1] == "profiles" {
     MainActor.assumeIsolated { profileSweep(reps: Int(args.count > 3 ? args[3] : "") ?? 4, out: args[2]) }
     exit(0)
 }
+if args.count > 1 && args[1] == "bondguide" {
+    MainActor.assumeIsolated {
+        for r in BondGuide.rows { print("\(r.label): schedule \(BondGuide.money(r.schedule)); clean \(BondGuide.text(r.clean)); violent \(BondGuide.text(r.violent)); record \(BondGuide.text(r.withRecord)); unsecured \(r.unsecured.map(BondGuide.text) ?? "-"); e.g. \(r.examples.joined(separator: ", "))") }
+    }
+    exit(0)
+}
 if args.count > 1 && args[1] == "pronouns" {
     // Builds every written story and follow-up several times (names are random, so sexes vary) and prints each plain
     // he/she/him/his/her line whose sex does not match the defendant or victim this build drew.

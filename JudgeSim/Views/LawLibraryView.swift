@@ -20,6 +20,12 @@ struct LawLibraryView: View {
                                 .font(.body.weight(.semibold))
                         }
                         NavigationLink {
+                            BondGuideView()
+                        } label: {
+                            Label("Bond Guide: Ranges by Severity", systemImage: "dollarsign.circle.fill")
+                                .font(.body.weight(.semibold))
+                        }
+                        NavigationLink {
                             CountyDirectoryView()
                         } label: {
                             Label("Hollis County Directory", systemImage: "map.fill")
@@ -281,6 +287,76 @@ struct PunishmentChartView: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+}
+
+
+/// What a bond usually looks like for each class of offense, from the county schedule the hearings use.
+struct BondGuideView: View {
+    var body: some View {
+        FixedWidthScroll {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("A starting point for setting conditions of release. The county's bond schedule (G.S. 15A-535) sets a figure for each class of offense; the court then weighs the record, missed court dates, danger to the community and what the defendant can pay (G.S. 15A-534). The ranges below are what the State and defense usually argue from, not limits: you may set any amount that fits the person and the charge.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("How the figure moves", systemImage: "slider.horizontal.3").font(.headline)
+                    Text("• About 25% more for each prior felony (up to six)")
+                    Text("• About 10% more for each prior misdemeanor (up to five)")
+                    Text("• About 50% more for each missed court date (up to three)")
+                    Text("• About 25% more for a violent charge against a person")
+                    Text("• A clean-record, non-violent misdemeanor is usually an unsecured bond or a written promise to appear")
+                    Text("• Impaired driving has no class of its own and is set like a Class 1 misdemeanor")
+                    Text("• Class A felonies and murder are held without bond (G.S. 15A-533); if released at all, secured with house arrest")
+                }
+                .font(.callout)
+
+                SectionTitle(text: "Felonies", icon: "scalemass")
+                ForEach(BondGuide.felonyClasses.map(BondGuide.row)) { card($0) }
+                SectionTitle(text: "Misdemeanors", icon: "scalemass")
+                ForEach(BondGuide.misdemeanorClasses.map(BondGuide.row)) { card($0) }
+
+                HStack {
+                    LawLink(lawID: "priorRecord")
+                }
+            }
+            .padding()
+        }
+        .background(Theme.background)
+        .navigationTitle("Bond Guide")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func card(_ r: BondGuideRow) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(r.label).font(.headline)
+                Spacer()
+                Text("Schedule \(BondGuide.money(r.schedule))").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            if r.cls == .A {
+                Text("Hold without bond (G.S. 15A-533). If released: secured, with house arrest, up to $1,000,000.").font(.callout)
+            } else {
+                line("Clean record, nothing missed", BondGuide.text(r.clean) + " secured")
+                line("Violent charge, no record", BondGuide.text(r.violent) + " secured")
+                line("Two prior felonies and a missed court date", BondGuide.text(r.withRecord) + " secured")
+                if let u = r.unsecured { line("Non-violent, no record", BondGuide.text(u) + " unsecured") }
+                if r.cls.severity <= NCClass.E.severity { Text("Usually secured with house arrest when the charge is violent or the record is long.").font(.caption).foregroundStyle(.secondary) }
+            }
+            if !r.examples.isEmpty {
+                Text("Examples: " + r.examples.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .card()
+    }
+
+    private func line(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).font(.callout)
+            Spacer()
+            Text(value).font(.callout.weight(.semibold))
         }
     }
 }

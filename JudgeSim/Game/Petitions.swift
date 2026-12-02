@@ -46,6 +46,24 @@ enum Petitions {
         return (true, "The conviction is a nonviolent \(target.ncClass.isFelony ? "Class \(target.ncClass.rawValue) felony" : "misdemeanor"), and \(year - target.year) years have passed without another conviction.")
     }
 
+    /// What the State says against a petition that cannot be granted: always the real reason, in the State's usual words.
+    private static func objections(reason: String) -> [String] {
+        let r = reason.lowercased()
+        var out = ["Objects: \(reason)"]
+        if r.contains("early") || r.contains("years without") {
+            out += ["Objects: a waiting period has not run.", "Objects: the statutory period has not passed."]
+        } else if r.contains("violent or listed") {
+            out += ["Objects: the statute doesn't allow it for this offense.", "Objects: the conviction is of a type the statute excludes."]
+        } else if r.contains("class h and i") {
+            out += ["Objects: the statute doesn't allow it for a felony of this class."]
+        } else if r.contains("one conviction") || r.contains("other convictions") {
+            out += ["Objects: other convictions are on the record."]
+        } else if r.contains("no conviction") {
+            out += ["No position."]
+        }
+        return out
+    }
+
     static func expunctionMatter(personID: UUID, name: String, age: Int, occupation: String, priors: [PriorConviction], year: Int,
                                  newPerson: Bool, docketSequence: Int, rng: inout SeededRNG) -> CalendarMatter? {
         guard let target = priors.max(by: { $0.year < $1.year }) else { return nil }
@@ -57,7 +75,7 @@ enum Petitions {
         let record = others == 0 ? "No other convictions." : "\(others) other conviction\(others == 1 ? "" : "s")."
         let stateAsk: String = eligible
             ? rng.pick(["No position.", "No objection.", "No objection to the petition.", "The State does not oppose.", "No position; the record is clean.", "The State has reviewed the file and has no objection.", "Doesn't oppose.", "The State takes no position on this petition."])
-            : Variety.pick(["Objects: \(reason)", "Objects: doesn't meet the statute.", "No position.", "Objects: a waiting period has not run.", "Objects: the statute doesn't allow it for this offense.", "Objects: later convictions are on the record.", "Objects: the petitioner has a pending charge.", "Objects: the statutory period has not passed.", "Objects: a prior expungement was already granted.", "Objects: the conviction is of a type the statute excludes.", "Objects: the petition doesn't include the required affidavits.", "Objects: the petitioner has not paid all fines and costs."], rng: &rng)
+            : Variety.pick(objections(reason: reason), rng: &rng)
         return CalendarMatter(
             kind: .expunction, personID: personID, personName: name, personAge: age, occupation: occupation,
             docket: "\(year % 100) CRS \(String(format: "%06d", docketSequence)) (expunction)",
