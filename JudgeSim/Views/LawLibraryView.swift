@@ -4,6 +4,8 @@ struct LawLibraryView: View {
     /// Laws to pin at the top, e.g. those relevant to the case being heard.
     var highlightIDs: [String] = []
     var showsDoneButton = false
+    /// Pin the bond guide at the top: the judge is setting conditions of release.
+    var highlightBondGuide = false
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -29,6 +31,17 @@ struct LawLibraryView: View {
                             CountyDirectoryView()
                         } label: {
                             Label("Hollis County Directory", systemImage: "map.fill")
+                                .font(.body.weight(.semibold))
+                        }
+                    }
+                }
+
+                if query.isEmpty && highlightBondGuide {
+                    Section("Relevant to this hearing") {
+                        NavigationLink {
+                            BondGuideView()
+                        } label: {
+                            Label("Bond Guide: Ranges by Severity", systemImage: "dollarsign.circle.fill")
                                 .font(.body.weight(.semibold))
                         }
                     }

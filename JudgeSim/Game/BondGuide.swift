@@ -51,4 +51,42 @@ enum BondGuide {
 
     static func money(_ n: Int) -> String { "$" + n.formatted() }
     static func text(_ r: ClosedRange<Int>) -> String { r.lowerBound == r.upperBound ? money(r.lowerBound) : "\(money(r.lowerBound))–\(money(r.upperBound))" }
+
+    /// The guide applied to the case in front of the judge: this charge's class and schedule, and the range that fits this
+    /// defendant's record and missed court dates, with the reasons.
+    struct Reference {
+        let label: String
+        let schedule: Int
+        let holdWithoutBond: Bool
+        let range: ClosedRange<Int>
+        let unsecured: ClosedRange<Int>?
+        let reasons: [String]
+    }
+
+    static func reference(for c: CourtCase) -> Reference? {
+        guard let cls = c.charges.compactMap({ $0.law.ncClass }).min(by: { $0.severity < $1.severity }) ?? Optional(NCClass.misd1) else { return nil }
+        let d = c.defendant
+        let felonies = d.priors.filter { $0.ncClass.isFelony }.count
+        let misdemeanors = max(0, d.priors.count - felonies)
+        let ftas = CalendarCalls.missedCourtDates(c)
+        let violent = c.category == .violent || c.category == .robbery
+        var base = Double(CalendarCalls.bondBase(cls))
+        if violent && cls.severity > NCClass.I.severity { base = max(base, 2_500) }
+        let factor = (1.0 + 0.25 * Double(min(felonies, 6)) + 0.1 * Double(min(misdemeanors, 5)) + 0.5 * Double(min(ftas, 3))) * (violent ? 1.25 : 1.0)
+        let low = CalendarCalls.roundBond(min(1_000_000, base * factor * 0.85))
+        let high = CalendarCalls.roundBond(min(1_000_000, base * factor * 1.2))
+        var reasons: [String] = []
+        if violent { reasons.append("violent charge") }
+        if felonies > 0 { reasons.append("\(felonies) prior felon\(felonies == 1 ? "y" : "ies")") }
+        if misdemeanors > 0 { reasons.append("\(misdemeanors) prior misdemeanor\(misdemeanors == 1 ? "" : "s")") }
+        if ftas > 0 { reasons.append("\(ftas) missed court date\(ftas == 1 ? "" : "s")") }
+        var unsecured: ClosedRange<Int>?
+        if !cls.isFelony && !violent && felonies == 0 && misdemeanors == 0 && ftas == 0 {
+            let b = Double(min(CalendarCalls.bondBase(cls), 15_000))
+            let lo = CalendarCalls.roundBond(b * 0.2), hi = CalendarCalls.roundBond(b * 0.8)
+            unsecured = lo...max(lo, hi)
+        }
+        return Reference(label: cls.isFelony ? "Class \(cls.rawValue) felony" : "Class \(cls.rawValue) misdemeanor", schedule: CalendarCalls.bondBase(cls),
+                         holdWithoutBond: cls == .A, range: low...max(low, high), unsecured: unsecured, reasons: reasons)
+    }
 }

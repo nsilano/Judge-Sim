@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-02 Bond guide on the card](2026-12-02-bond-guide-on-the-card.md) | The bond range for this defendant appears on every bond ruling and is pinned in the Law Library during bond hearings |
 | [2026-12-02 Bond guide and petition objections](2026-12-02-bond-guide-and-petition-objections.md) | Bond ranges by severity in the Law Library; expunction objections match the real reason |
 | [2026-12-02 Profiles, consequences and consistency](2026-12-02-profiles-consequences-and-consistency.md) | Convictions can cost licenses and jobs; defendant and victim profiles built from the story and kept consistent for the whole career; jail and prison in the work history |
 | [2026-12-01 Voices, settings gear and violation hearings](2026-12-01-voices-settings-and-violation-hearings.md) | Faster read-aloud with better voices, one settings gear on every main screen, every probation violation its own hearing |
