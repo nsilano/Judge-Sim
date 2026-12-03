@@ -37,7 +37,7 @@ enum StoryProfiler {
         LicensedTrade(title: "pharmacist", authority: "the N.C. Board of Pharmacy", keywords: ["pharmacist", "pharmacy technician", "pharmacy tech"], trust: true, healthcare: true),
         LicensedTrade(title: "dental professional", authority: "the N.C. Board of Dental Examiners", keywords: ["dentist", "hygienist", "dental assistant", "dental hygien"], dutyOfCare: true, healthcare: true),
         LicensedTrade(title: "lawyer", authority: "the North Carolina State Bar", keywords: ["lawyer", "attorney"], trust: true),
-        LicensedTrade(title: "teacher", authority: "the N.C. Department of Public Instruction", keywords: ["teacher", "teacher's aide", "school aide", "coach", "professor", "instructor"], dutyOfCare: true),
+        LicensedTrade(title: "teacher", authority: "the N.C. Department of Public Instruction", keywords: ["teacher", "teacher's aide", "school aide", "professor"], dutyOfCare: true),
         LicensedTrade(title: "child care worker", authority: "the N.C. Division of Child Development", keywords: ["day care", "daycare", "child care", "babysitter"], dutyOfCare: true),
         LicensedTrade(title: "real estate agent", authority: "the N.C. Real Estate Commission", keywords: ["real estate", "realtor", "property manager"], trust: true),
         LicensedTrade(title: "financial professional", authority: "the N.C. Department of Insurance", keywords: ["financial advisor", "insurance", "mortgage", "broker", "underwriter", "accountant", "cpa", "bookkeeper", "tax"], trust: true),

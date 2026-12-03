@@ -2350,6 +2350,9 @@ enum Judgment {
         let ada = c.prosecutor
         let da = rng.chance(c.mediaAttention >= 2 ? 0.7 : 0.3) ? "District Attorney \(county.districtAttorney)" : ada
         let dl = c.defendant.lastName
+        let dhe = NameBank.gender(of: c.defendant.name) == .female ? "she" : "he"
+        let dhim = NameBank.gender(of: c.defendant.name) == .female ? "her" : "him"
+        let life = sentence.lowercased().contains("life")
         // A real job the defendant still holds, and one a conviction doesn't end on its own.
         let job = c.defendant.profile?.jobs.first { job in
             let text = (job.title + " " + job.employer).lowercased()
@@ -2423,6 +2426,11 @@ enum Judgment {
             lines.append("\(defenseName): \"My client still maintains their innocence. This plea was about certainty, not guilt.\"")
         } else {
             switch (active, severity) {
+            case (true, _) where life:
+                lines.append("\(defenseName): " + rng.pick([
+                    "\"A life sentence is the end of a person's story. We'll be filing notice of appeal today.\"",
+                    "\"No one should hear that sentence and be satisfied. We will review every issue for appeal.\"",
+                    "\"This is the hardest outcome a client can face. We'll be appealing.\""]))
             case (true, 1):
                 lines.append("\(defenseName): " + rng.pick([
                     "\"This sentence is far more than this case called for, and we'll be reviewing every option.\"",
@@ -2444,10 +2452,10 @@ enum Judgment {
                     "\"The court saw a person, not just a file. We're grateful.\"",
                     job.map { "\"\(dl) gets to keep the job at \($0.employer). That matters more than people think.\"" } ?? "\"Probation is hard. \(dl) knows that, and knows what's at stake.\"",
                     "\"This gives \(dl) a way forward that a prison cell never would.\"",
-                    "\"The court gave \(dl) structure instead of a cell, and \(dl) knows what happens if that structure is ignored.\"",
+                    "\"The court gave \(dl) structure instead of a cell, and \(dhe) knows what happens if that structure is ignored.\"",
                     "\"We appreciate that the judge looked at the whole case, and \(dl) understands every condition that comes with it.\"",
                     "\"\(dl) goes home today, and the work of earning that starts tomorrow.\"",
-                    "\"Probation is not nothing. \(dl) will be checked on, and \(dl) knows it.\""]))
+                    "\"Probation is not nothing. \(dl) will be checked on, and \(dhe) knows it.\""]))
             }
         }
 
@@ -2468,10 +2476,10 @@ enum Judgment {
                                  "\"The judge didn't hear what we heard that night.\"", "\"We trusted the system to listen to us. I don't know what to say now.\"", "\"All this time, and we still don't have an answer.\"", "\"I don't understand how that's possible after everything we told them.\"", "\"Somebody out there knows what happened, and we'll keep hoping they speak up.\"", "\"We'll be thinking about this long after everyone else has moved on.\"", "\"We did everything we were asked to do, and it still wasn't enough.\""])
             case (true, true, .wantsLeniency):
                 line = rng.pick(["\"We didn't want this. Prison won't fix anything.\"", "\"We asked for mercy. I hope \(dl) gets help in there.\"",
-                                 "\"I told the court what I wanted. I'm sorry it came to this.\"", "\"I hope there's real help for \(dl) where \(dl) is going.\"", "\"I wanted \(dl) to get help, not just time. I hope that part happens.\"", "\"This isn't what we asked for, but I hope \(dl) comes out better than \(dl) went in.\"", "\"None of us wanted prison. I hope there's something in there that helps.\"", "\"We'll be thinking of \(dl) even now.\"", "\"I asked for mercy, and the judge made a decision. I'll respect that.\"", "\"All we ever wanted was for \(dl) to stop and get help. I hope that's what happens.\""])
+                                 "\"I told the court what I wanted. I'm sorry it came to this.\"", "\"I hope there's real help for \(dl) where \(dhe) is going.\"", "\"I wanted \(dl) to get help, not just time. I hope that part happens.\"", "\"This isn't what we asked for, but I hope \(dl) comes out better than \(dhe) went in.\"", "\"None of us wanted prison. I hope there's something in there that helps.\"", "\"We'll be thinking of \(dl) even now.\"", "\"I asked for mercy, and the judge made a decision. I'll respect that.\"", "\"All we ever wanted was for \(dl) to stop and get help. I hope that's what happens.\""])
             case (true, false, .wantsLeniency):
                 line = rng.pick(["\"We asked for mercy, and the judge listened. That's what we wanted.\"", "\"This is the right outcome. Everybody gets a second chance.\"",
-                                 "\"The judge heard what we said. We're grateful for that.\"", "\"I hope \(dl) takes this chance and does something with it.\"", "\"This gives \(dl) a real chance, and we're glad.\"", "\"We're thankful. I hope \(dl) makes the most of it.\"", "\"We didn't want jail, and the judge understood that.\"", "\"The judge gave \(dl) room to do right, and I hope \(dl) takes it.\"", "\"This is a fair outcome, and I hope everyone can heal from here.\"", "\"We got what we asked for, and I hope it works.\""])
+                                 "\"The judge heard what we said. We're grateful for that.\"", "\"I hope \(dl) takes this chance and does something with it.\"", "\"This gives \(dl) a real chance, and we're glad.\"", "\"We're thankful. I hope \(dl) makes the most of it.\"", "\"We didn't want jail, and the judge understood that.\"", "\"The judge gave \(dl) room to do right, and I hope \(dhe) takes it.\"", "\"This is a fair outcome, and I hope everyone can heal from here.\"", "\"We got what we asked for, and I hope it works.\""])
             case (true, true, .wantsMaximum):
                 line = severity > 0
                     ? rng.pick(["\"Finally someone listened to us.\"", died ? "\"It won't bring back what we lost, but the judge got it right.\"" : "\"The judge got it right. Now we can stop looking over our shoulders.\""])
@@ -2518,7 +2526,8 @@ enum Judgment {
                                  + (support.contains("mother") ? ["\"I'm taking my baby home.\""] : [])
                                  + (support.contains("employer") ? ["\"There's a place for \(dl) on Monday morning.\""] : []))
             case (true, true):
-                words = severity > 0 && years
+                words = life ? rng.pick(["\"There is nothing to wait for now. I don't know how to say that out loud.\"", "\"We will never see \(dl) outside again. That's what the judge just said.\"", "\"It's the end of it. I can't even make my mind understand it.\""])
+                    : severity > 0 && years
                     ? rng.pick(["\"Years? For this? I don't understand.\"", (c.defendant.profile?.childCount ?? 0) > 0 && c.defendant.profile?.familyIsVictim != true ? "\"The kids won't know their parent when this is over.\"" : "\"Years. I'll be old when this is over.\"", "\"We'll be there every visiting day. Every one.\""])
                     : rng.pick(["\"We'll be waiting when it's over.\"", "\"It's hard. But it could have been worse, and we know it.\"", "\"It's less than we feared, and we're going to hold on to that.\"", "\"We'll get through this part, and we'll be here when it's done.\"", "\"We'll make sure \(dl) knows we haven't gone anywhere.\"", "\"It's a hard day, but there's an end to it.\"", "\"We'll write every week. That's something we can do.\"", "\"The time will pass. We'll just keep showing up.\""])
             case (true, false) where timeServed:
@@ -2528,8 +2537,8 @@ enum Judgment {
                 words = rng.pick([support.contains("employer") ? "\"We'll hold \(dl)'s place as long as the court allows.\"" : "\"Now the work starts. We'll make sure every appointment gets kept.\"",
                                   "\"We're just grateful the court gave \(dl) a chance to make this right.\"",
                                   "\"We didn't expect this outcome, and we'll do everything the court asks to deserve it.\"",
-                                  "\"It's a long road, but at least \(dl) is walking it with the family beside \(dl).\"",
-                                  "\"We'll be at every appointment, and \(dl) knows we're watching out for \(dl).\"",
+                                  "\"It's a long road, but at least \(dl) is walking it with the family beside \(dhim).\"",
+                                  "\"We'll be at every appointment, and \(dl) knows we're watching out for \(dhim).\"",
                                   job.map { _ in "\"Keeping that job is everything. The judge understood.\"" } ?? "\"This is the last time. It has to be.\""])
             }
             lines.append("\(who): \(words)")

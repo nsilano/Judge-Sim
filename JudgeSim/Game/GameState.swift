@@ -1264,26 +1264,32 @@ final class GameState: ObservableObject {
         guard !due.isEmpty else { return }
         pendingRearrests.removeAll { $0.date <= cal.startOfDay(for: date) }
         for r in due {
-            let name = (scheduled.map(\.entry) + awaiting.map(\.entry)).lazy.compactMap { entry -> String? in
-                if case .trial(let t) = entry.matter, t.id == r.caseID { return t.defendant.name } else { return nil }
-            }.first
+            // The arrest counts only if the case is still open: someone whose case has been disposed of is no longer out on this bond.
+            var found: CourtCase?
+            func look(_ c: CourtCase) { if c.id == r.caseID, found == nil { found = c } }
+            for entry in scheduled.map(\.entry) + awaiting.map(\.entry) + (today?.entries ?? []) { if case .trial(let t) = entry.matter { look(t) } }
+            arraignQueue.forEach { look($0.courtCase) }
+            heldCases.forEach { look($0.courtCase) }
+            guard let existing = found else { continue }
+            let name = existing.defendant.name
             if r.arrestText.contains("new charge") {
-                standing(r.followedState == true ? .rearrestedUnderConditions : .rearrestedOnRelease, "Arrested again while out on your bond" + (name.map { " — \($0)" } ?? ""), on: r.date)
+                standing(r.followedState == true ? .rearrestedUnderConditions : .rearrestedOnRelease, "Arrested again while out on your bond — \(name)", on: r.date)
+                if let headline = r.newsHeadline, let body = r.newsBody {
+                    post(NewsItem(date: r.date, kind: .arrest, headline: headline, body: body, docket: existing.docket, prominence: 2))
+                }
             }
-            func jail(_ entry: inout DocketEntry) {
-                guard case .trial(var c) = entry.matter, c.id == r.caseID, var bg = c.background, !bg.isJailed else { return }
-                // Someone who can make the doubled bond posts it and is out again the same day.
+            /// Puts the defendant back in the jail on this case, or out again the same day on a doubled bond they can make. Returns the note for the docket, or nil when nothing applies.
+            func rejail(_ c: inout CourtCase) -> String? {
+                guard c.id == r.caseID, var bg = c.background, !bg.isJailed else { return nil }
                 if let bond = r.bond, let cash = bg.canPost,
                    BailMoney(cash: cash, feeRate: bg.bondsmanRate ?? 0.15, bondsman: bg.bondsmanWilling ?? false, ceiling: bg.bondsmanCeiling ?? 250_000).canMake(bond) {
                     let dbl = r.status.contains("Bond doubled") ? "doubled " : ""
                     bg.bondStatus = r.status + " Posted the \(dbl)bond the same day."
                     c.background = bg
-                    entry.matter = .trial(c)
-                    entry.note = ((entry.note ?? "") + " " + r.note + " Posted the \(dbl)bond.").trimmingCharacters(in: .whitespaces)
                     log(.arrest, c, on: r.date, r.arrestText)
                     log(.jailIn, c, on: r.date, r.jailText)
                     log(.jailOut, c, on: r.date, "Posted the \(dbl)$\(bond.formatted()) bond and left the jail.")
-                    return
+                    return r.note + " Posted the \(dbl)bond."
                 }
                 bg.onRelease = false
                 bg.heldOnCourtBond = true
@@ -1291,13 +1297,20 @@ final class GameState: ObservableObject {
                 bg.bondStatus = r.status + " In custody since then."
                 c.background = bg
                 c.sessionDate = r.date
-                entry.matter = .trial(c)
-                entry.note = ((entry.note ?? "") + " " + r.note).trimmingCharacters(in: .whitespaces)
                 log(.arrest, c, on: r.date, r.arrestText)
                 log(.jailIn, c, on: r.date, r.jailText)
+                return r.note
+            }
+            func jail(_ entry: inout DocketEntry) {
+                guard case .trial(var c) = entry.matter, let note = rejail(&c) else { return }
+                entry.matter = .trial(c)
+                entry.note = ((entry.note ?? "") + " " + note).trimmingCharacters(in: .whitespaces)
             }
             for i in scheduled.indices { jail(&scheduled[i].entry) }
             for i in awaiting.indices { jail(&awaiting[i].entry) }
+            if var day = today { for i in day.entries.indices { jail(&day.entries[i]) }; today = day }
+            for i in arraignQueue.indices { _ = rejail(&arraignQueue[i].courtCase) }
+            for i in heldCases.indices { _ = rejail(&heldCases[i].courtCase) }
         }
     }
 
@@ -3399,16 +3412,15 @@ final class GameState: ObservableObject {
             if rng.chance(bond.danger * watch) {
                 let weeksOut = rng.int(1...3)
                 let arrested = cal.date(byAdding: .day, value: 7 * weeksOut, to: date) ?? date
-                pending.append(PendingEvent(due: arrested, news: NewsItem(
-                    date: arrested, kind: .arrest, headline: NewsDesk.rearrestHeadline(c.defendant.name, rng: &rng),
-                    body: "\(c.defendant.name), released on \(condition) by Judge \(lastName(judgeName ?? "")), was arrested again this week, according to the \(county?.sheriffsOffice ?? "Sheriff's Office"). The new charge is pending in district court.",
-                    docket: c.docket, prominence: 2)))
+                let rearrestHeadline = NewsDesk.rearrestHeadline(c.defendant.name, rng: &rng)
+                let rearrestBody = "\(c.defendant.name), released on \(condition) by Judge \(lastName(judgeName ?? "")), was arrested again this week, according to the \(county?.sheriffsOffice ?? "Sheriff's Office"). The new charge is pending in district court."
                 recordFallout(c, kind: "rearrest", condition: condition, on: arrested)
                 // Out until the new arrest; the case goes on as usual meanwhile.
                 pendingRearrests.append(PendingRearrest(caseID: c.id, date: cal.startOfDay(for: arrested),
                     status: "Released on \(condition), then arrested on a new charge on \(SentenceFormat.shortDate(arrested)); bond revoked.",
                     arrestText: "Arrested on a new charge while out on bond; bond revoked.", jailText: "Back in the jail, held on the revoked bond.",
-                    note: "Bond revoked after a new arrest while on release.", followedState: followedState))
+                    note: "Bond revoked after a new arrest while on release.", followedState: followedState,
+                    newsHeadline: rearrestHeadline, newsBody: rearrestBody))
                 schedule(held, rng.int(5...8), "On release since \(heard).", 0)
             } else if rng.chance(bond.flightRisk * watch) {
                 let weeksOut = rng.int(3...6)
@@ -3556,6 +3568,16 @@ final class GameState: ObservableObject {
                 // A CRV ordered at the calendar call is now the commitment in effect.
                 if !wasHeld && people[index].status == .incarcerated { people[index].custodyDocket = people[index].appearances.last?.docket }
             }
+        }
+        // A plea is a conviction: the person's file keeps the profile this case showed, and a licensed trade answers to its board.
+        for m in call.matters where m.kind == .quickPlea && choices[m.id] != 3 {
+            guard let index = people.firstIndex(where: { $0.id == m.personID }), let c = m.pendingCase else { continue }
+            if people[index].profile == nil, let profile = c.defendant.profile {
+                people[index].profile = profile
+                people[index].profileVersion = (people[index].profileVersion ?? 0) + 1
+            }
+            let entered = choices[m.id] != 1
+            applyProfessionalConsequences(personIndex: index, courtCase: c, felony: m.isFelony, entered: entered)
         }
         for newcomer in result.newPeople where newcomer.status == .incarcerated {
             if let index = people.firstIndex(where: { $0.id == newcomer.id }) {
@@ -4820,7 +4842,7 @@ final class GameState: ObservableObject {
                 if !profile.jobs.contains(where: { $0.current && $0.title != "In custody" }) {
                     profile.jobs.insert(Job(title: "Unemployed", employer: "since release from custody", years: "\(end)–present", current: true), at: 0)
                     DefendantProfiles.reconcileIncome(&profile)
-                    if DefendantProfile.isWork(person.occupation) { people[index].occupation = "Unemployed former " + person.occupation.lowercased() }
+                    if DefendantProfile.isWork(person.occupation) { people[index].occupation = "Unemployed former " + person.occupation.lowercasedPhrase }
                 }
                 profile.jobs = DefendantProfiles.clearOfCustody(profile.jobs)
                 people[index].profile = profile
@@ -5207,22 +5229,27 @@ final class GameState: ObservableObject {
     /// work suspends it for a year, and a conditional discharge or a prayer for judgment (no conviction entered) leaves it alone. The
     /// person loses the job and, when it is revoked, is barred from that work. The board's action is on the timeline and in the paper.
     private func applyProfessionalConsequences(personIndex index: Int, courtCase: CourtCase, outcome: CaseOutcome) {
+        guard outcome.convicted else { return }
+        let entered = !outcome.judgments.contains { $0.title.hasPrefix("Prayer for judgment") || $0.title.hasPrefix("Conditional discharge") }
+        let felony = outcome.newPriors.contains { $0.ncClass.isFelony }
+        applyProfessionalConsequences(personIndex: index, courtCase: courtCase, felony: felony, entered: entered)
+    }
+
+    /// The same consequences for a conviction by plea at a calendar call (a plea is a conviction; a prayer for judgment is not one).
+    private func applyProfessionalConsequences(personIndex index: Int, courtCase: CourtCase, felony: Bool, entered: Bool) {
         let person = people[index]
         // Someone out of work isn't working the trade; the board has nothing to take from this job.
         guard !person.occupation.lowercased().hasPrefix("unemployed"), !person.occupation.lowercased().hasPrefix("retired") else { return }
-        guard outcome.convicted, person.licenseAction == nil,
-              let trade = StoryProfiler.trade(for: person.occupation) else { return }
-        let entered = !outcome.judgments.contains { $0.title.hasPrefix("Prayer for judgment") || $0.title.hasPrefix("Conditional discharge") }
-        let felony = outcome.newPriors.contains { $0.ncClass.isFelony }
+        guard person.licenseAction == nil, let trade = StoryProfiler.trade(for: person.occupation) else { return }
         let impaired = courtCase.charges.contains { CaseOrigin.impairedLaws.contains($0.law.id) }
         guard let result = StoryProfiler.consequence(trade: trade, category: courtCase.category, felony: felony, convictionEntered: entered, impaired: impaired) else { return }
         let until = result.revoked ? nil : CourtCalendar.calendar.date(byAdding: .month, value: result.months, to: currentDate)
         people[index].licenseAction = LicenseAction(trade: trade.title, authority: trade.authority, revoked: result.revoked, date: currentDate, until: until, occupation: person.occupation)
-        if result.revoked && !person.occupation.lowercased().hasPrefix("former") { people[index].occupation = "Former " + person.occupation.lowercased() }
+        if result.revoked && !person.occupation.lowercased().hasPrefix("former") { people[index].occupation = "Former " + person.occupation.lowercasedPhrase }
         if var stored = people[index].profile { DefendantProfiles.applyLicense(&stored, person: people[index]); people[index].profile = stored; people[index].profileVersion = (people[index].profileVersion ?? 0) + 1 }
         let name = person.name
         let line = result.revoked
-            ? "\(trade.authority.prefix(1).uppercased() + trade.authority.dropFirst()) revoked \(name)'s \(trade.title) credential, and \(name) may not work as a \(trade.title) in North Carolina."
+            ? "\(trade.authority.prefix(1).uppercased() + trade.authority.dropFirst()) revoked \(name)'s \(trade.title) credential, so \(NameBank.gender(of: name) == .female ? "she" : "he") may not work as a \(trade.title) in North Carolina."
             : "\(trade.authority.prefix(1).uppercased() + trade.authority.dropFirst()) suspended \(name)'s \(trade.title) credential for \(result.months) months."
         log(.court, courtCase, on: currentDate, "Professional consequences: " + line)
         post(NewsItem(date: currentDate, kind: .community,
@@ -5301,6 +5328,13 @@ final class GameState: ObservableObject {
         var cases = entries.compactMap { entry -> CourtCase? in
             if case .trial(let c) = entry.matter { return c } else { return nil }
         }
+        // A defendant whose case is on a calendar call (today's or a later one), or set for a bond motion, is still in the jail:
+        // the roster doesn't lose anyone because a hearing is coming up.
+        for entry in entries {
+            if case .calendar(let call) = entry.matter { cases += call.matters.compactMap(\.pendingCase) }
+        }
+        if let call = currentCalendar { cases += call.matters.compactMap(\.pendingCase) }
+        if let tried = currentCase { cases.append(tried) }
         cases += arraignQueue.map(\.courtCase)
         cases += heldCases.map(\.courtCase)
         for c in cases {

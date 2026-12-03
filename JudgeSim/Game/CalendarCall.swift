@@ -996,11 +996,16 @@ enum CalendarCalls {
             unavailable = (unavailable ?? []).union([0, 1, 2])
             let missedWord = SentenceFormat.shortDate(missed)
             summary = "Back on your order for arrest: \(d.name) missed court on \(missedWord) (\(law?.title.lowercased() ?? "the charges")) and was picked up \(SentenceFormat.shortDate(served)). \(record). \(money.short(against: suggested))"
-            stateAsk = "$\(suggested.formatted()) secured. Why: \(d.lastName) missed court, so G.S. 15A-534(d1) requires a secured bond of at least double the last secured bond, or $1,000, whichever is more: $\(minimum.formatted()) here."
+            stateAsk = "$\(suggested.formatted()) secured. Why: \(d.lastName) missed court, and the charge and record point to about that figure; G.S. 15A-534(d1) sets a floor of at least double the last secured bond, or $1,000, whichever is more: $\(minimum.formatted()) here."
             defenseAsk = Variety.pick(["\(d.lastName) says the notice went to an old address; asks for the $\(minimum.formatted()) minimum.",
                                    "\(d.lastName) mixed up the date; asks for the $\(minimum.formatted()) minimum.",
                                    "\(d.lastName) had no ride that morning; asks for the $\(minimum.formatted()) minimum.",
                                    "\(d.lastName) was at work and afraid of losing the job; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was at the hospital with a family member; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) never got the text reminder; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was working a double shift; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) went to the wrong courthouse; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was in a car accident on the way to court; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) had no childcare that morning; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was sick and couldn't get out of bed; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) thought the case had been continued; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName)'s ride never showed up; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) had a family emergency out of town; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) had the wrong time written down; asks for the $\(minimum.formatted()) minimum."], rng: &rng)
+            // The defense counters near the State's figure on a serious charge, not at the legal floor.
+            if suggested > 5_000 {
+                let counter = max(minimum, roundBond(Double(suggested) * Double.random(in: 0.55...0.7, using: &rng)))
+                defenseAsk = defenseAsk.replacingOccurrences(of: "asks for the $\(minimum.formatted()) minimum", with: "asks for $\(counter.formatted()), well under the State's figure")
+            }
             lawNote = (lawNote.map { $0 + " " } ?? "")
                 + "Missed court: the law requires a secured bond of at least $\(minimum.formatted()) (G.S. 15A-534(d1)). A missed court date alone doesn't allow holding without bond."
         }
