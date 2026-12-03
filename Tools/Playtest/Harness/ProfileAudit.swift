@@ -269,10 +269,10 @@ struct ProfileSnapshot {
         }
         profileSnapshots[p.id] = ProfileSnapshot(name: p.name, birthYear: p.birthYear, education: profile.education, pastJobs: past.union(profileSnapshots[p.id]?.pastJobs ?? []).filter { key in profile.jobs.contains { key.hasPrefix("\($0.title)|\($0.employer)|") } }, kids: max(profile.childCount, profileSnapshots[p.id]?.kids ?? 0), priors: priors, cleared: p.clearedPriors ?? 0)
         // The record, the status and the work agree.
-        if p.status == .incarcerated, profile.currentJob != nil, (p.appearances.last { a in let t = a.outcome.lowercased(); return t.contains("active") || t.contains("prison") || t.contains("revoked") }.map { a in let t = a.outcome.lowercased(); return (t.contains("month") || t.contains("prison")) && !t.contains("days active") } ?? false), !(profile.jobs.first?.title == "In custody") { out.append("\(p.name) is in custody but the profile shows a current job: \(profile.currentJob!.title) (last: \(p.appearances.last.map { "\($0.docket) \($0.outcome.prefix(90))" } ?? "-"); jobs: " + profile.jobs.prefix(3).map { "\($0.title) \($0.years)" }.joined(separator: " | ") + ")") }
+        if p.status == .incarcerated, profile.currentJob != nil, (p.appearances.last { a in let t = a.outcome.lowercased(); return t.contains("active") || t.contains("prison") || t.contains("revoked") || t.contains("crv") || t.contains("imprisonment") }.map { a in let t = a.outcome.lowercased(); return (t.contains("month") || t.contains("prison")) && !t.contains("days active") } ?? false), !(profile.jobs.first?.title == "In custody") { out.append("\(p.name) is in custody but the profile shows a current job: \(profile.currentJob!.title) (last: \(p.appearances.last.map { "\($0.docket) \($0.outcome.prefix(90))" } ?? "-"); jobs: " + profile.jobs.prefix(3).map { "\($0.title) \($0.years)" }.joined(separator: " | ") + ")") }
         if p.status != .incarcerated, profile.jobs.contains(where: { $0.title == "In custody" && $0.current }) { out.append("\(p.name) is free but the profile says in custody now") }
         if let action = p.licenseAction {
-            if action.revoked && !p.occupation.lowercased().contains("former") { out.append("\(p.name): \(action.trade) revoked but the occupation is still \(p.occupation)") }
+            if action.revoked && !p.occupation.lowercased().contains("former") && StoryProfiler.trade(for: p.occupation)?.title == action.trade { out.append("\(p.name): \(action.trade) revoked but the occupation is still \(p.occupation)") }
             if action.revoked, profile.jobs.contains(where: { $0.current && $0.title != "Unemployed" && $0.title != "In custody" && StoryProfiler.trade(for: $0.title)?.title == action.trade }) {
                 out.append("\(p.name): works as \(action.trade) after the credential was revoked")
             }
@@ -284,6 +284,22 @@ struct ProfileSnapshot {
         }
         let year = cal.component(.year, from: now)
         if p.birthYear > year - 14 { out.append("\(p.name): born \(p.birthYear)") }
+    }
+    return out
+}
+
+/// Everyone the court is holding in the jail on a bond they couldn't post is on the sheriff's roster, whatever hearing they are waiting on.
+@MainActor func rosterAudit(game: GameState) -> [String] {
+    var out: [String] = []
+    var cases: [CourtCase] = []
+    for entry in (game.today?.entries ?? []) + game.scheduled.map(\.entry) + game.awaiting.map(\.entry) {
+        if case .trial(let c) = entry.matter { cases.append(c) }
+        if case .calendar(let call) = entry.matter { cases += call.matters.compactMap(\.pendingCase) }
+    }
+    let onRoster = Set(game.jailRoster().map(\.personID))
+    for c in cases {
+        guard let bg = c.background, bg.isJailed, bg.heldOnCourtBond == true, game.person(c.defendant.personID)?.status != .incarcerated else { continue }
+        if !onRoster.contains(c.defendant.personID) { out.append("\(c.defendant.name) is held in the jail on \(c.docket) but is missing from the jail roster") }
     }
     return out
 }

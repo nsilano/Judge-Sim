@@ -732,6 +732,7 @@ func checkText(_ text: String, where place: String) {
     }
     cases.forEach { note($0.defendant.name, $0.defendant.personID) }
     for f in careerProfileAudit(game: game, now: now) where profileFlagsSeen.insert(f).inserted { flag(f) }
+    for f in rosterAudit(game: game) where profileFlagsSeen.insert(f).inserted { flag(f) }
     for c in cases { for f in profileAudit(c, county: game.county, now: now) where profileFlagsSeen.insert(c.docket + f).inserted { flag("\(c.docket) [\(c.templateKey)\(c.defendant.isReturning ? ", returning" : "")]: \(f)") } }
     for c in cases { for f in futureYearFindings(c, now: now) { flag("\(c.docket): \(f) | session \(short(c.sessionDate)), now \(short(now)), \(game.investigations.contains { $0.courtCase.docket == c.docket } ? "open investigation" : game.bondQueue.contains { $0.courtCase.docket == c.docket } ? "bond queue" : "docketed")") } }
     for c in cases {

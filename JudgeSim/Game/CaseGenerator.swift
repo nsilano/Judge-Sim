@@ -680,7 +680,7 @@ enum CaseGenerator {
                 seenPriors.insert("\(q.offense)|\(q.year)|\(q.county)|\(q.sentence)")
             }
             seenPriors.removeAll()
-            defendant.priors = defendant.priors.filter { (keepDWIs && $0.offense == "Driving While Impaired") || seenPriors.insert("\($0.offense)|\($0.year)|\($0.county)|\($0.sentence)").inserted }
+            defendant.priors = defendant.priors.filter { (keepDWIs && $0.offense == "Driving While Impaired") || seenPriors.insert("\($0.offense)|\($0.year)").inserted }
         }
         var values: [String: String] = [
             "D": defendant.name,
@@ -1030,7 +1030,7 @@ enum CaseGenerator {
                     for prefix in ["weekend ", "part-time ", "Part-time ", "Weekend "] where title.hasPrefix(prefix) { title = String(title.dropFirst(prefix.count)) }
                     profiledDefendant.occupation = title.capitalizedFirst
                 } else {
-                    profiledDefendant.occupation = "Unemployed former " + occ
+                    profiledDefendant.occupation = "Unemployed former " + profiledDefendant.occupation.lowercasedPhrase
                 }
             }
         }
@@ -2053,8 +2053,11 @@ enum CaseGenerator {
 
         var priors: [PriorConviction] = []
         for _ in 0..<count {
-            let seed = rng.pick(GenericPools.priorSeeds)
+            var seed = rng.pick(GenericPools.priorSeeds)
             if let last = priors.last, rng.chance(0.15) {
+                // Two convictions entered in the same session are two different offenses, not one listed twice.
+                var tries = 0
+                while seed.offense == last.offense && tries < 8 { seed = rng.pick(GenericPools.priorSeeds); tries += 1 }
                 // Two convictions entered in the same session of court.
                 let key = last.sessionKey ?? UUID().uuidString
                 priors[priors.count - 1].sessionKey = key
@@ -2068,7 +2071,7 @@ enum CaseGenerator {
         }
         // The same conviction is not on a sheet twice.
         var seen = Set<String>()
-        priors = priors.filter { seen.insert("\($0.offense)|\($0.year)|\($0.county)|\($0.sentence)").inserted }
+        priors = priors.filter { seen.insert("\($0.offense)|\($0.year)").inserted }
         return priors.sorted { $0.year < $1.year }
     }
 

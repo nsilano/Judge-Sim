@@ -152,6 +152,9 @@ struct PendingRearrest: Identifiable, Codable {
     var bond: Int? = nil
     /// The judge set the conditions the State asked for or tighter (optional for older saves).
     var followedState: Bool? = nil
+    /// The paper's story about the new arrest, printed only when the case is still open and the arrest shows in the file (optional for older saves).
+    var newsHeadline: String? = nil
+    var newsBody: String? = nil
 }
 
 /// A case off the calendar while something takes its time: a capacity evaluation, or treatment to restore capacity.
