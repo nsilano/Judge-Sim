@@ -314,10 +314,56 @@ enum CaseGenerator {
                 return g == "stalkingFamily" ? !recentGroups.contains(g) : !nearGroups.contains(g)
             }
             if !varied.isEmpty { candidates = varied }
+            // Homicides are about one case in nine: when one is due, the least-heard homicide comes (told another way once
+            // every one has been heard), and every other draw is a different kind of case.
+            var murderDue = false
+            if context.allowMurder, context.returning == nil, rng.chance(0.25) {
+                let murders = all.filter(isMurder)
+                if let least = murders.map({ useCounts[$0.key] ?? 0 }).min() {
+                    let fresh = murders.filter { (useCounts[$0.key] ?? 0) == least && !context.recentTemplateKeys.contains($0.key) }
+                    if !fresh.isEmpty { candidates = fresh; murderDue = true }
+                }
+            }
+            // One genre at a time is not allowed to run: the draw first picks a kind of crime (weighted toward vehicle,
+            // robbery, drug and weapon cases, and away from whatever has come up lately), then a story of that kind.
+            if !murderDue {
+                let pool = candidates.filter { !isMurder($0) }
+                if !pool.isEmpty { candidates = pool }
+                func genre(_ key: String) -> LawCategory? { (StoryCases.all.first { $0.key == key } ?? CaseTemplates.all.first { $0.key == key })?.category }
+                let recent = context.recentTemplateKeys.suffix(14).compactMap(genre)
+                let kinds = Array(Set(candidates.map(\.category)))
+                if kinds.count > 1 {
+                    let base: [LawCategory: Double] = [.traffic: 2.4, .robbery: 1.6, .drugs: 1.5, .publicOrder: 1.3, .violent: 1.4,
+                                                       .family: 1.2, .cyber: 1.1, .property: 0.8, .whiteCollar: 0.8]
+                    let weights = kinds.map { kind -> Double in
+                        let lately = recent.filter { $0 == kind }.count
+                        var w = (base[kind] ?? 1.0) / pow(1 + Double(lately), 2)
+                        if recent.suffix(2).contains(kind) { w *= 0.05 }
+                        return max(0.01, w)
+                    }
+                    var roll = Double.random(in: 0..<weights.reduce(0, +), using: &rng)
+                    var chosen = kinds[0]
+                    for (kind, weight) in zip(kinds, weights) { roll -= weight; if roll <= 0 { chosen = kind; break } }
+                    candidates = candidates.filter { $0.category == chosen }
+                }
+                // Then a main offense, each offense counted once however many stories it has, so the commonest charges
+                // (misdemeanor larceny, false pretenses) don't crowd out the rest, and not one that ran in the last few cases.
+                let recentLaws = context.recentTemplateKeys.suffix(20).compactMap(lawGroup)
+                let laws = Array(Set(candidates.map { lawGroup($0.key) ?? $0.primaryLaw }))
+                if laws.count > 1 {
+                    let weights = laws.map { law -> Double in
+                        let stories = Double(candidates.filter { (lawGroup($0.key) ?? $0.primaryLaw) == law }.count)
+                        let lately = Double(recentLaws.filter { $0 == law }.count)
+                        return max(0.01, stories.squareRoot() / pow(1 + lately, 2.5))
+                    }
+                    var roll = Double.random(in: 0..<weights.reduce(0, +), using: &rng)
+                    var chosenLaw = laws[0]
+                    for (law, weight) in zip(laws, weights) { roll -= weight; if roll <= 0 { chosenLaw = law; break } }
+                    candidates = candidates.filter { (lawGroup($0.key) ?? $0.primaryLaw) == chosenLaw }
+                }
+            }
             if !candidates.isEmpty {
-                // Murder trials come up now and then, not every week: most draws go to another kind of case.
-                let others = candidates.filter { !isMurder($0) }
-                var pool = !others.isEmpty && rng.chance(0.8) ? others : candidates
+                var pool = candidates
                 // Early in a career a random slice of the bank is on offer, so a restart doesn't open with the same
                 // cases: the director only chooses among the slice.
                 let totalHeard = useCounts.values.reduce(0, +)
@@ -332,7 +378,7 @@ enum CaseGenerator {
                     let alternatives = candidates.filter { !isEmbezzlement($0) && !isMurder($0) }
                     if !alternatives.isEmpty { story = rng.pick(alternatives) }
                 }
-                return build(StoryVariants.telling(of: story, heard: tellingCount(story.key)), seed: seed, band: .close, context: storyContext, rng: &rng)
+                return build(StoryVariants.telling(of: story, heard: murderDue ? (useCounts[story.key] ?? 0) : tellingCount(story.key)), seed: seed, band: .close, context: storyContext, rng: &rng)
             }
         }
         // A written case is heard once per career, and only with a new defendant, whose history it describes.
@@ -470,7 +516,7 @@ enum CaseGenerator {
                 if ["teacher", "nurse", "pharmacist", "lawyer", "attorney", "engineer", "accountant", "manager", "dentist", "financial", "contractor", "paramedic", "pastor", "professor"].contains(where: job.contains) { age = max(age, 25) }
                 if job.contains("rideshare") { age = max(age, 21) }
             }
-            var occupation = t.occupations.isEmpty ? (storyFacts.occupation ?? rng.pick(NameBank.occupations)) : rng.pick(t.occupations)
+            var occupation = t.occupations.isEmpty ? (storyFacts.occupation ?? NameBank.occupation(age: age, using: &rng)) : rng.pick(t.occupations)
             // A case set at the defendant's workplace has a defendant who works there.
             if t.occupations.isEmpty, t.story?.employer != nil, !DefendantProfile.isWork(occupation) || occupation.lowercased().contains("student") {
                 occupation = rng.pick(NameBank.occupations.filter { DefendantProfile.isWork($0) && !$0.lowercased().contains("student") && !$0.lowercased().contains("retired") })
@@ -562,6 +608,11 @@ enum CaseGenerator {
                                               "Raised in {HOOD}.", "Moved to {HOOD} as a teenager and stayed.", "Born and raised in {HOOD}.", "Has called {HOOD} home since childhood.", "Moved to {HOOD} for work and has stayed ever since.", "Has spent nearly all of adult life in {HOOD}.", "Settled in {HOOD} in early adulthood after growing up in a neighboring county.", "Has lived in {HOOD} on and off for years.", "Came to {HOOD} as a child and finished school there."], rng: &rng)
             } ?? BackgroundLines.pick(age: age, occupation: occupation, used: context.usedBackgrounds, towns: county.towns, rng: &rng)
             let background = TextFiller(values: ["HOOD": rng.pick(county.towns)])(backgroundLine)
+            // An age set after the job was drawn (a record needs adulthood) still has to fit the job.
+            if t.occupations.isEmpty, storyFacts.occupation == nil,
+               (occupation.lowercased().contains("high school") && age >= 19) || NameBank.minimumAge(for: occupation) > age {
+                occupation = NameBank.occupation(age: age, using: &rng)
+            }
             defendant = Defendant(personID: UUID(), name: name, age: age, occupation: occupation.capitalizedFirst,
                                   background: background, priors: priors, probation: nil, history: [])
         }
@@ -799,6 +850,15 @@ enum CaseGenerator {
             let threshold = max(3, t.threshold + addOn.thresholdDelta)
             charges.append(Charge(count: charges.count + 1, lawID: addOn.lawID, lesserLawID: nil,
                                   specification: fill(addOn.specification), threshold: threshold, lesserThreshold: threshold))
+        }
+        // Nearly every indictment has a second count: about one case in twenty is a single charge.
+        if charges.count == 1, !rng.chance(0.04),
+           let companion = CompanionCharges.pick(for: charges[0].lawID, category: t.category, hasVictim: t.hasVictim,
+                                                 text: t.summaries.joined(separator: " ") + " " + t.specification),
+           companion.lawID != charges[0].lawID {
+            let threshold = max(1, primaryThreshold + companion.delta)
+            charges.append(Charge(count: 2, lawID: companion.lawID, lesserLawID: nil, specification: fill(companion.specification),
+                                  threshold: threshold, lesserThreshold: threshold))
         }
         let isFelonyCase = charges.contains { $0.law.ncClass?.isFelony ?? false }
         let court: CourtKind = isFelonyCase ? .felony : .misdemeanorAppeal

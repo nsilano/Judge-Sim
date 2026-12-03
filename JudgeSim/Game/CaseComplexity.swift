@@ -104,7 +104,8 @@ enum CaseComplexity {
     static func isLawEnforcement(_ occupation: String) -> Bool {
         let o = occupation.lowercased()
         return ["police", "officer", "deputy", "trooper", "sheriff", "detective", "sergeant", "lieutenant", "corporal", "agent"].contains { o.contains($0) }
-            && !o.contains("probation") && !o.contains("loan") && !o.contains("compliance")
+            && !o.contains("probation") && !o.contains("loan") && !o.contains("compliance") && !o.contains("call center") && !o.contains("real estate")
+            && !o.contains("insurance") && !o.contains("travel") && !o.contains("sales") && !o.contains("customer service") && !o.contains("security")
     }
 
     static func pickAddOns(for t: CaseTemplate, hasFelonyPrior: Bool, existing: Set<String>, lawEnforcement: Bool = false,

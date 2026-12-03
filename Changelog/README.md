@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-04 Case variety, more charges, more jobs](2026-12-04-variety-charges-and-jobs.md) | Nearly every case has two or more counts, the director spreads genres and adds vehicle and homicide cases, about 190 jobs, a tidy resume tab, victim ages everywhere, and a full jail no longer slows cases |
 | [2026-12-03 Jail roster, rearrests and consistency](2026-12-03-roster-rearrests-and-consistency.md) | Nobody drops off the jail roster, rearrests only count when visible, pleas trigger credential loss, and fewer repeated or mismatched details |
 | [2026-12-03 Fairer bond standing and random openings](2026-12-03-bond-standing-and-random-openings.md) | Bond rulings weighed against both sides' asks, victim statements use pronouns, and new careers open with different cases |
 | [2026-12-03 Trial dates in the calendar call](2026-12-03-trial-dates-in-the-call.md) | Pick the trial day when you reject a plea or deny a continuance; no waiting list, the clerk sets anything left |

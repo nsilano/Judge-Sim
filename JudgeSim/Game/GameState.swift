@@ -1618,7 +1618,7 @@ final class GameState: ObservableObject {
                                  monthlyObligation: rng.int(1...4) * 40, violationRisk: 0.25, crvCount: rng.chance(0.2) ? 1 : 0,
                                  treatmentNeed: rng.chance(0.5) ? .substance : TreatmentNeed.none,
                                  origin: "Sentenced by \(judge) in \(otherCounty); supervision transferred to \(county.name) when the probationer moved here.")
-        let person = PersonRecord(id: UUID(), name: name, birthYear: year - age, occupation: rng.pick(NameBank.occupations).capitalizedFirst,
+        let person = PersonRecord(id: UUID(), name: name, birthYear: year - age, occupation: NameBank.occupation(age: age, using: &rng).capitalizedFirst,
                                   background: "Moved to \(rng.pick(county.towns)) after being placed on probation in \(otherCounty).", priors: priors,
                                   status: .probation, probation: term, propensity: rng.chance(0.5) ? 0.35 : 0.2)
         people.append(person)
@@ -1863,7 +1863,10 @@ final class GameState: ObservableObject {
                     // judge accepts frees that story to be told again, with new people and perhaps another telling.
                     let smallCase = !(c.charges.first?.law.ncClass?.isFelony ?? true)
                     let offersPlea = c.templateKey.hasPrefix("story.") && pleaFits(c) && rng.chance(smallCase ? 0.6 : 0.28)
-                    var matter = c.templateKey.hasPrefix("story.") && !offersPlea ? CalendarCalls.arraignmentMatter(for: c) : CalendarCalls.pleaMatter(for: c)
+                    // A case the State can't support gets a motion to dismiss, not a plea.
+                    let weakCase = CaseSoundness.of(c) == .weak && rng.chance(0.75)
+                    var matter = weakCase ? CalendarCalls.dismissalMatter(for: c)
+                        : (c.templateKey.hasPrefix("story.") && !offersPlea ? CalendarCalls.arraignmentMatter(for: c) : CalendarCalls.pleaMatter(for: c))
                     if matter.kind == .quickPlea, let status = c.background?.bondStatus { matter.summary += " " + status }
                     if matter.kind == .quickPlea, let law = c.charges.first?.law, let record = sentencingHistory(for: law) { matter.summary += " " + record }
                     call.matters.append(matter)
@@ -2010,6 +2013,8 @@ final class GameState: ObservableObject {
         investigations.forEach { add($0.courtCase) }
         bondQueue.forEach { add($0.courtCase) }
         heldCases.forEach { add($0.courtCase) }
+        // Someone wanted on an order for arrest is still that person: no new defendant takes the name.
+        for order in arrestOrders where !order.served { names.insert(order.personName); if let held = order.heldCase { add(held) } }
         retrials.forEach { add($0) }
         if let call = currentCalendar { for m in call.matters { names.insert(m.personName); if let c = m.pendingCase { add(c) } } }
         return names.union(namesIssued)
@@ -2230,6 +2235,17 @@ final class GameState: ObservableObject {
                                    jailed: c.background?.isJailed == true, prominent: c.mediaAttention >= 2))
         }
         save()
+    }
+
+    /// The charge is dismissed: the case ends with no conviction, the defendant is free, and the paper reports it.
+    private func dismissCase(_ c: CourtCase, on date: Date, why: String) {
+        log(.court, c, on: date, why)
+        history.insert(CaseRecord(docket: c.docket, caption: c.caption, headline: c.headline, category: c.category, date: date,
+                                  defendantID: c.defendant.personID, outcome: "Dismissed: the State's evidence did not reach the charge.",
+                                  judgments: [], returningDefendant: c.defendant.isReturning, kind: "hearing"), at: 0)
+        post(NewsItem(date: date, kind: .community, headline: "Charge against \(c.defendant.name) dismissed",
+                      body: "Judge \(lastName(judgeName ?? "")) dismissed the \(c.charges.first?.law.title.lowercased() ?? "charge") against \(c.defendant.name) in \(c.docket), finding the State's evidence did not support it.",
+                      docket: c.docket, prominence: 1))
     }
 
     /// Whether a trial day is already set for this docket (today's docket or a later one).
@@ -2669,9 +2685,9 @@ final class GameState: ObservableObject {
         let arrivals = calendarWeekNumber <= 2 ? 0.85 : 0.75 * max(0.3, caseloadRamp)
         if trialsInPipeline < pipelineTarget * 4, rng.chance(intakeFactor),
            (underTarget && rng.chance(arrivals)) || (!underTarget && rng.chance(overflow)) {
-            let murderWaiting = (awaiting.map(\.entry) + scheduled.map(\.entry)).contains { entry in
+            let murderWaiting = (awaiting.map(\.entry) + scheduled.map(\.entry)).filter { entry in
                 if case .trial(let c) = entry.matter { return Self.isMurder(c) } else { return false }
-            }
+            }.count >= 2
             // Now and then someone the court knows from an earlier case (a witness, a victim) is the one charged.
             let knownPool = residents.filter { !$0.deceased && $0.occupation == nil }
             let knownDefendant = rng.chance(0.06) && !knownPool.isEmpty ? knownPool[rng.int(0...(knownPool.count - 1))] : nil
@@ -3001,6 +3017,18 @@ final class GameState: ObservableObject {
                 // The plea ends this written case without a trial; the story can be told again with new people.
                 pleaCredits[c.templateKey, default: 0] += 1
                 log(.court, c, on: call.date, "Pleaded guilty at the calendar call; judgment entered: " + (choice == 0 ? "suspended sentence, " + (pleaTerms[m.id] ?? m.suggestedTerms ?? PleaTerms()).summary : (m.options.indices.contains(choice) ? m.options[choice] : "sentence imposed")) + ".")
+            case .dismissalMotion:
+                if choice == 0 {
+                    dismissCase(c, on: call.date, why: "Motion to dismiss granted at the calendar call on \(heard): the State's evidence did not reach the charge.")
+                    standing(.dismissedWeakCase, "Dismissed a case the State couldn't prove — \(c.defendant.name)", on: call.date)
+                } else {
+                    standing(.deniedWeakDismissal, "Denied dismissal of a case the State couldn't prove — \(c.defendant.name)", on: call.date)
+                    if c.templateKey.hasPrefix("story.") {
+                        var tried = c
+                        tried.background?.arraigned = true
+                        setFor(tried, weeks: 4, note: "Motion to dismiss denied at the calendar call on \(heard); set for trial.")
+                    }
+                }
             case .quickPlea where choice == 3:
                 // Only written cases are tried before you; a rejected calendar-call plea goes to another session.
                 if c.templateKey.hasPrefix("story.") {
@@ -3105,6 +3133,15 @@ final class GameState: ObservableObject {
                 }
             case .firstAppearance, .bondModification:
                 guard let bond = m.bond else { continue }
+                // Probable cause: on a case the State can't support, the judge may find none and dismiss.
+                if m.kind == .firstAppearance, m.options.indices.contains(choice), m.options[choice].hasPrefix("Find no probable cause") {
+                    dismissCase(c, on: call.date, why: "Bond hearing: no probable cause found; the charge was dismissed and the defendant released.")
+                    standing(.dismissedWeakCase, "Found no probable cause on a case the State couldn't support — \(c.defendant.name)", on: call.date)
+                    continue
+                }
+                if m.kind == .firstAppearance, choice >= 3, CaseSoundness.of(c) == .weak {
+                    standing(.probableCauseOnWeakCase, "Set a bond on a case the State couldn't support — \(c.defendant.name)", on: call.date)
+                }
                 // A bond hearing saved before every bond type took an amount had four options: promise, a fixed
                 // unsecured bond, secured, secured with house arrest.
                 var choice = choice
@@ -3385,7 +3422,20 @@ final class GameState: ObservableObject {
         let stateFigure = bond.stateAsk ?? bond.high
         let defenseFigure = bond.defenseAsk
         let followedState = amount > 0 && (monitored || amount >= Int(Double(stateFigure) * 0.85))
-        let betweenAsks = amount > 0 && amount < stateFigure && (defenseFigure.map { amount >= $0 } ?? false)
+        // Where the bond sits between what the two sides asked decides who gains and who loses: the middle is neutral, the State's
+        // figure pleases the State and costs with the defense bar, the defense's figure does the opposite. A small gap between the asks
+        // means little was at stake, so the swing shrinks with it.
+        var bondPositionRule: (StandingRule, String)?
+        if let d = defenseFigure, stateFigure != d {
+            let lo = Double(min(d, stateFigure)), hi = Double(max(d, stateFigure))
+            let position = (Double(amount) - lo) / (hi - lo)
+            let s = max(-1.25, min(1.25, (position - 0.5) * 2)) * (stateFigure > d ? 1 : -1)
+            let weight = min(1.0, (hi - lo) / max(1.0, 0.3 * hi))
+            if abs(s) >= 0.15, weight * abs(s) >= 0.1 {
+                bondPositionRule = (.bondPosition(s * weight),
+                                    s > 0 ? "Set the bond closer to the State's ask — \(who)" : "Set the bond closer to the defense's ask — \(who)")
+            }
+        }
         if money.canMake(amount) {
             if violentFelony {
                 let rule: StandingRule = amount == 0 ? .releasedViolentNoMoney
@@ -3394,7 +3444,7 @@ final class GameState: ObservableObject {
             } else if amount == 0 {
                 standing(.releasedLowRisk, "Released on \(kind.lowercased()) — \(who)", on: date)
             }
-            if betweenAsks && !violentFelony { standing(.settledBetweenAsks, "Set the bond between the two asks — \(who)", on: date) }
+            if let (rule, why) = bondPositionRule { standing(rule, why, on: date) }
             let viaBondsman = money.throughBondsman(amount)
             log(.bond, c, on: date, condition.hasPrefix("release to") ? "Bond hearing: released to" + condition.dropFirst("release to".count) + "." : "Bond hearing: released on \(condition).")
             if c.background?.isJailed == true {
@@ -3454,11 +3504,9 @@ final class GameState: ObservableObject {
                     // A real flight or safety risk justifies a bond the defendant can't make.
                 } else if amount >= stateFigure {
                     standing(.heldOnUnaffordableBond, "Held on a bond they couldn't post — \(who)", on: date)
-                } else {
-                    standing(.heldOnCompromiseBond, "Bond set below the State's ask, still more than they could post — \(who)", on: date)
                 }
             }
-            if betweenAsks && !violentFelony { standing(.settledBetweenAsks, "Set the bond between the two asks — \(who)", on: date) }
+            if let (rule, why) = bondPositionRule { standing(rule, why, on: date) }
             bg.bondStatus = "Held on \(condition) set on \(heard); unable to post it. In custody for \(bg.custodyDays) day\(bg.custodyDays == 1 ? "" : "s")."
             held.background = bg
             // A defendant already held keeps the original custody date; the review only changes the bond.
@@ -3952,7 +4000,8 @@ final class GameState: ObservableObject {
             let avoid = names
             let name = NameBank.person(using: &rng, excluding: &names, avoiding: avoid)
             namesIssued.insert(name)
-            return (UUID(), name, rng.int(age), rng.pick(NameBank.occupations).capitalizedFirst)
+            let years = rng.int(age)
+            return (UUID(), name, years, NameBank.occupation(age: years, using: &rng).capitalizedFirst)
         }
         func docket() -> String {
             docketSequence += rng.int(20...200)

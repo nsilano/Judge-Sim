@@ -1406,7 +1406,9 @@ extension DefendantProfiles {
         // A home that was only the scene of one story ("at the beach for a weekend") is not where the person lives.
         if ["another state", "another county", "at the beach", "miles from", "until the lockout", "where the chase", "where this happened", "off Shiloh", "crash site"].contains(where: profile.residence.contains) {
             let town = person.background.regexRange(of: #"(?:in|to|of) ([A-Z][a-z]+(?: [A-Z][a-z]+)*)"#, options: .regularExpression).map { String(person.background[$0]).components(separatedBy: " ").dropFirst().joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: ".")) }
-            profile.residence = town.map { "Rents a home in \($0)." } ?? "Rents a home in Hollis County."
+            // Only a town of the county counts: "out of Wilmington" in the person's past is not where they live now.
+            let local = town.flatMap { t in County.standardTowns.first(where: { t.contains($0) }) }
+            profile.residence = local.map { "Rents a home in \($0)." } ?? "Rents a home in Hollis County."
         }
         applyLicense(&profile, person: person)
         // The most recent commitment to prison or jail in this court.

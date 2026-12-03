@@ -210,7 +210,11 @@ enum StandingRule {
     case releasedViolentNoMoney, releasedViolentOnBond, releasedViolentMonitored, heldViolent, heldWithoutBond
     case releasedLowRisk, heldOnUnaffordableBond
     // Bond rulings weighed against what each side asked
-    case releasedViolentFollowingState, heldOnCompromiseBond, settledBetweenAsks, rearrestedUnderConditions
+    case releasedViolentFollowingState, rearrestedUnderConditions
+    /// Where the judge set the bond between the defense's ask and the State's: -1 is the defense's figure, +1 the State's, 0 the middle.
+    case bondPosition(Double)
+    // A case the State cannot support
+    case dismissedWeakCase, probableCauseOnWeakCase, deniedWeakDismissal
     // People this court let go
     case rearrestedOnRelease, reoffendedAfterRuling, rearrestedAfterEarlyRelease
     // The jail
@@ -237,8 +241,10 @@ enum StandingRule {
         case .releasedLowRisk:             return (0, 1, 0.5, 0, .fairness)
         case .heldOnUnaffordableBond:      return (0, -2, -1, 0, .harshness)
         case .releasedViolentFollowingState: return (-0.5, 0.5, 0, -0.5, .release)
-        case .heldOnCompromiseBond:        return (0, -0.5, 0, 0, .harshness)
-        case .settledBetweenAsks:          return (0.25, 0.5, 0.25, 0.25, .fairness)
+        case .dismissedWeakCase:           return (-0.5, 1.5, 0.5, 0.25, .fairness)
+        case .probableCauseOnWeakCase:     return (0.25, -1, -0.25, 0, .harshness)
+        case .deniedWeakDismissal:         return (0.5, -1.5, -0.5, 0, .harshness)
+        case .bondPosition(let s):         return (1.5 * s, -1.5 * s, 0, 0, s > 0 ? .harshness : .fairness)
         case .rearrestedUnderConditions:   return (-0.5, 0, 0, -1.5, .rearrest)
         case .rearrestedOnRelease:         return (-2, 0, -1, -4, .rearrest)
         case .reoffendedAfterRuling:       return (-1, 0, 0, -3, .rearrest)
@@ -276,8 +282,8 @@ enum StandingRule {
     /// What kind of decision this is, for the career journal the story director reads.
     var journalKind: JournalEntry.Kind {
         switch self {
-        case .releasedViolentNoMoney, .releasedViolentOnBond, .releasedViolentMonitored, .releasedLowRisk, .releasedViolentFollowingState, .settledBetweenAsks: return .bondRelease
-        case .heldViolent, .heldOnUnaffordableBond, .heldOnCompromiseBond: return .bondHeld
+        case .releasedViolentNoMoney, .releasedViolentOnBond, .releasedViolentMonitored, .releasedLowRisk, .releasedViolentFollowingState, .bondPosition: return .bondRelease
+        case .heldViolent, .heldOnUnaffordableBond: return .bondHeld
         case .heldWithoutBond: return .heldWithoutBond
         case .rearrestedOnRelease, .reoffendedAfterRuling, .rearrestedAfterEarlyRelease, .rearrestedUnderConditions: return .reoffense
         case .jailNotice, .sheriffReleased, .jailOverCapacityDay, .jailRecovered: return .jail
