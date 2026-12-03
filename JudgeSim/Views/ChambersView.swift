@@ -141,6 +141,7 @@ struct ChambersView: View {
                     if let notice = game.corrections?.openNotice { sheriffCard(notice) }
                     docketCard
                     if !game.history.isEmpty || !game.reputation.isEmpty { standingCard(game.liveSurvey) }
+                    if !game.history.isEmpty { rulingOutcomesLink }
                     if game.history.contains(where: { $0.resolvedKind == "trial" }), let county = game.county { courthouseMoodCard(county) }
 
                     if let county = game.county {
@@ -403,6 +404,21 @@ struct ChambersView: View {
                 Text(verbatim: "\(survey.overall)/100").font(.caption.weight(.semibold)).foregroundStyle(Theme.gold)
             }
         }
+        .card()
+    }
+
+    /// A link to where each kind of ruling led: bonds, pleas, sentences, probation, appeals and the jail.
+    private var rulingOutcomesLink: some View {
+        NavigationLink {
+            RulingOutcomesView()
+        } label: {
+            HStack {
+                SectionTitle(text: "Where your rulings went", icon: "arrow.triangle.branch")
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .buttonStyle(.plain)
         .card()
     }
 

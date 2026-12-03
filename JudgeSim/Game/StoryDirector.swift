@@ -162,10 +162,11 @@ struct DirectorSnapshot {
         if s >= 1.8 { why.append("a common offense") } else if s <= 0.55 { why.append("a rare, serious case") }
 
         // Genre: never the same kind again and again, and favor what hasn't come up in a while.
-        let sameGenre = drawn.prefix(8).filter { genre($0) == myGenre }.count
-        if sameGenre > 0 { s *= pow(0.5, Double(sameGenre)); why.append("\(sameGenre) \(myGenre.dropFirst(6)) lately") }
+        let sameGenre = drawn.prefix(10).filter { genre($0) == myGenre }.count
+        if sameGenre > 0 { s *= pow(0.3, Double(sameGenre)); why.append("\(sameGenre) \(myGenre.dropFirst(6)) lately") }
+        if let last = drawn.first, genre(last) == myGenre { s *= 0.1 }
         else if !drawn.prefix(12).contains(where: { genre($0) == myGenre }) { s *= 1.5; why.append("fresh genre") }
-        for theme in tags where theme.hasPrefix("theme:") && drawn.prefix(5).contains(where: { $0.contains(theme) }) { s *= 0.8 }
+        for theme in tags where theme.hasPrefix("theme:") && drawn.prefix(6).contains(where: { $0.contains(theme) }) { s *= 0.5 }
 
         // Weight: a heavy case isn't followed by another; a long run of light ones makes room for a heavy one.
         let heavy = tags.contains("weight:heavy"), light = tags.contains("weight:light")
@@ -174,10 +175,7 @@ struct DirectorSnapshot {
         if heavy && drawn.count >= 5 && !drawn.prefix(5).contains(where: { $0.contains("weight:heavy") }) { s *= 1.4; why.append("time for a heavy case") }
         if heavy && week < 4 { s *= 0.4; why.append("easing in") }
 
-        // The jail and the backlog: a full jail and a long list want quick cases, not more murders.
-        let load = beds > 0 ? Double(jail) / Double(beds) : 0
-        if load >= 0.85 { if light { s *= 1.6; why.append("jail \(Int(load * 100))% full") } else if heavy { s *= 0.7 } }
-        else if load < 0.4 && week > 6 && heavy { s *= 1.2 }
+        // The jail's capacity is the player's problem: it never changes which cases arrive.
         if Double(awaiting) > pipelineTarget * 1.5 && light { s *= 1.3; why.append("long wait list") }
 
         // The verdicts the player has been giving: a run of acquittals brings a case the public wants decided; a run of

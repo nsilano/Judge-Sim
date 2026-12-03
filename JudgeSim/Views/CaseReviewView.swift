@@ -308,16 +308,29 @@ struct DefendantProfileView: View {
                 if profile.jobs.isEmpty {
                     Label("No work history", systemImage: "briefcase").font(.callout).foregroundStyle(.secondary)
                 }
-                ForEach(Array(profile.jobs.enumerated()), id: \.offset) { _, job in
-                    HStack(alignment: .firstTextBaseline) {
-                        Image(systemName: job.title == "In custody" ? "lock.fill" : (job.current ? "briefcase.fill" : "briefcase"))
-                            .foregroundStyle(job.current ? Theme.gold : .secondary)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(job.title).font(.callout.weight(.semibold))
-                            Text("\(job.employer) · \(job.years)").font(.caption).foregroundStyle(.secondary)
+                // A tidy resume: the job and employer on the left, the years in their own column on the right, one rule between jobs.
+                VStack(spacing: 0) {
+                    ForEach(Array(profile.jobs.enumerated()), id: \.offset) { index, job in
+                        if index > 0 { Divider().padding(.leading, 34) }
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: job.title == "In custody" ? "lock.fill" : (job.current ? "briefcase.fill" : "briefcase"))
+                                .foregroundStyle(job.current ? Theme.gold : .secondary)
+                                .frame(width: 22, alignment: .center)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(job.title).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                                Text(job.employer).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 8)
+                            Text(job.years)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(job.current ? Theme.gold : .secondary)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 120, alignment: .trailing)
                         }
+                        .padding(.vertical, 8)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             case .education:
                 // One line per school or credential, most recent last.
                 ForEach(Array(educationLines.enumerated()), id: \.offset) { _, line in

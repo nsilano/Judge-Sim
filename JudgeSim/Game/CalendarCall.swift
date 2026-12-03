@@ -37,11 +37,12 @@ struct PleaTerms: Codable, Hashable {
 struct CalendarMatter: Identifiable, Codable, Hashable {
     enum Kind: String, Codable {
         case quickPlea, failureToAppear, continuance, bondModification, capacity, pvAdmission, earlyTermination, searchWarrant, motionForRelief, firstAppearance, arraignment, contempt
-        case expunction, bondForfeiture, drivingPrivilege, treatmentReview, treatmentGraduation, counselWithdrawal, ethics, pleaColloquy, jurySelection
+        case expunction, bondForfeiture, drivingPrivilege, treatmentReview, treatmentGraduation, counselWithdrawal, ethics, pleaColloquy, jurySelection, dismissalMotion
 
         var label: String {
             switch self {
             case .quickPlea: return "Plea"
+            case .dismissalMotion: return "Motion to dismiss"
             case .failureToAppear: return "Failure to appear"
             case .continuance: return "Motion to continue"
             case .bondModification: return "Bond motion"
@@ -68,6 +69,7 @@ struct CalendarMatter: Identifiable, Codable, Hashable {
         var icon: String {
             switch self {
             case .quickPlea: return "signature"
+            case .dismissalMotion: return "xmark.seal.fill"
             case .failureToAppear: return "person.fill.xmark"
             case .continuance: return "calendar.badge.clock"
             case .bondModification: return "dollarsign.circle"
@@ -981,6 +983,15 @@ enum CalendarCalls {
             defenseAsk = (priorViolent ? "Asks for $\(counter.formatted()) secured with house arrest and a monitor." : "Asks for $\(counter.formatted()) secured with a monitor.")
                 + " Release on a monitor answers the safety concern the State raises, and \(d.lastName) " + (ftas == 0 ? "has never missed court." : "has come back to court before.")
         }
+        // A case the State can't support: the defense argues no probable cause, and the judge may find none and dismiss.
+        let soundness = CaseSoundness.of(c)
+        if soundness == .weak {
+            options.append("Find no probable cause: release \(d.lastName) and dismiss the charge")
+            defenseAsk = "Moves for a finding of no probable cause and dismissal. \(CaseSoundness.evidence(c).prefix(1).uppercased() + CaseSoundness.evidence(c).dropFirst()) \(CaseSoundness.be(c)) all the State has. If the court finds probable cause: " + defenseAsk.prefix(1).lowercased() + defenseAsk.dropFirst()
+            stateAsk += " The arrest rests on \(CaseSoundness.evidence(c))."
+        } else if soundness == .thin {
+            defenseAsk += " The State's evidence is thin: \(CaseSoundness.evidence(c))."
+        }
         var summary = "\(d.name), \(d.age), arrested this week on \(law?.title.lowercased() ?? "a felony"). \(record). \(money.short(against: scale.wantsSecured || violentOffense ? scale.secured : nil))"
         var flightRisk = flight
         var floor = 500
@@ -1189,6 +1200,22 @@ enum CalendarCalls {
         return (s, d)
     }
 
+    /// The defense moves to dismiss a case the State can't prove: its evidence is well short of what the charge requires.
+    static func dismissalMatter(for c: CourtCase) -> CalendarMatter {
+        let d = c.defendant
+        var rng = SeededRNG(seed: c.seed ^ 0xD15_015)
+        let charge = c.charges.first?.law.title.lowercased() ?? "the charge"
+        let evidence = CaseSoundness.evidence(c)
+        let concedes = rng.chance(0.3)
+        return CalendarMatter(kind: .dismissalMotion, personID: d.personID, personName: d.name, personAge: d.age, occupation: d.occupation,
+                              docket: c.docket,
+                              summary: "\(d.name), \(d.age), moves to dismiss the \(charge) charge for insufficient evidence. The State's case is \(evidence).",
+                              stateAsk: concedes ? "The State does not oppose dismissal. Its evidence does not reach the charge." : "Opposes. The State says \(evidence) \(CaseSoundness.be(c)) enough to go forward.",
+                              defenseAsk: "Moves to dismiss. \(evidence.prefix(1).uppercased() + evidence.dropFirst()) \(CaseSoundness.be(c)) all the State has, and \(CaseSoundness.be(c) == "are" ? "they do" : "it does") not prove the charge.",
+                              options: ["Grant the motion; dismiss the charge", "Deny the motion; the case goes on to a plea or trial"],
+                              pendingCase: c)
+    }
+
     static func arraignmentMatter(for c: CourtCase) -> CalendarMatter {
         let d = c.defendant
         let jailed = c.background?.isJailed ?? false
@@ -1268,7 +1295,7 @@ enum CalendarCalls {
             let age = rng.int(19...60)
             let law = LawLibrary.law(Variety.pick(placeholderLaws, rng: &rng))
             let d = docket(true)
-            let occupation = rng.pick(NameBank.occupations)
+            let occupation = NameBank.occupation(age: age, using: &rng)
             switch kind {
             case .failureToAppear:
                 matters.append(CalendarMatter(
@@ -1684,7 +1711,7 @@ struct CalendarRuling: Codable, Hashable, Identifiable {
     var group: Group {
         switch kind {
         case .firstAppearance, .bondModification, .failureToAppear, .bondForfeiture: return .bond
-        case .quickPlea, .arraignment: return .pleas
+        case .quickPlea, .arraignment, .dismissalMotion: return .pleas
         case .pvAdmission, .earlyTermination, .treatmentReview, .treatmentGraduation: return .probation
         default: return .other
         }

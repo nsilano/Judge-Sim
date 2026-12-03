@@ -12,7 +12,8 @@ struct CastMember: Codable, Hashable {
 struct County: Codable, Hashable {
     var name = "Hollis County"
     var seat = "Port Hollis"
-    var towns = ["Port Hollis", "Wexley", "Cane Creek", "Dunmore Mills", "Bayard"]
+    static let standardTowns = ["Port Hollis", "Wexley", "Cane Creek", "Dunmore Mills", "Bayard"]
+    var towns = County.standardTowns
     var newspaper = "The Port Hollis Ledger"
     var courthouse = "Hollis County Courthouse"
     var policeDepartment = "Port Hollis Police Department"

@@ -825,7 +825,7 @@ if args.count > 1 && args[1] == "scan" {
         }
         let terms = profile.jobs.filter { $0.title == "In custody" }.compactMap(span)
         for job in profile.jobs where job.title != "In custody" {
-            if let (a, b) = span(job), terms.contains(where: { a < $0.1 && b > $0.0 }) { out.append("\(job.title) \(job.years) overlaps a term in custody"); break }
+            if let (a, b) = span(job), terms.contains(where: { a < $0.1 && b > $0.0 }) { out.append("\(job.title) \(job.years) overlaps a term in custody [" + profile.jobs.map { "\($0.title) \($0.years)" }.joined(separator: "; ") + "]"); break }
         }
     }
     // Nobody is still serving an old sentence on the day of a new arrest.
@@ -1040,6 +1040,7 @@ if args.count > 1 && args[1] == "scan" {
 }
 
 @MainActor func finish() {
+    directorStats()
     // What the story director drew and why, newest last, with the genre mix.
     let drawn = game.journalEntries.filter { $0.kind == .caseDrawn }
     var mix: [String: Int] = [:]
@@ -1469,6 +1470,31 @@ if args.count > 1 && args[1] == "records" {
 if args.count > 2 && args[1] == "profiles" {
     // Builds every written and generic case several times and audits the defendant's and victim's whole profile.
     MainActor.assumeIsolated { profileSweep(reps: Int(args.count > 3 ? args[3] : "") ?? 4, out: args[2]) }
+    exit(0)
+}
+if args.count > 1 && args[1] == "strength" {
+    MainActor.assumeIsolated {
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        var buckets: [String: [Int: Int]] = [:]
+        for (i, t) in (CaseTemplates.all + StoryCases.all).enumerated() {
+            for rep in 0..<3 {
+                var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 5000 + i * 7 + rep, recentTemplateKeys: [])
+                ctx.reservedNames = game.namesInPlay()
+                var trng = SeededRNG(seed: UInt64(i) &* 7919 &+ UInt64(rep) &* 104729 &+ 5)
+                let band: CaseGenerator.Band = [.strong, .close, .weak][rep % 3]
+                let c = CaseGenerator.build(t, seed: UInt64(i + rep * 1000) &+ 3, band: band, context: ctx, rng: &trng)
+                guard let worst = c.charges.max(by: { $0.threshold < $1.threshold }) else { continue }
+                let gap = Judgment.stateStrength(c) - worst.threshold
+                buckets["\(band)", default: [:]][max(-8, min(8, gap)), default: 0] += 1
+            }
+        }
+        for (b, m) in buckets.sorted(by: { $0.key < $1.key }) { print(b, m.sorted(by: { $0.key < $1.key }).map { "\($0.key):\($0.value)" }.joined(separator: " ")) }
+    }
+    exit(0)
+}
+if args.count > 2 && args[1] == "audit" {
+    MainActor.assumeIsolated { caseAudit(reps: Int(args.count > 3 ? args[3] : "") ?? 3, out: args[2]) }
     exit(0)
 }
 if args.count > 1 && args[1] == "bondguide" {

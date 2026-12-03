@@ -224,11 +224,67 @@ enum NameBank {
         "Eastgate", "the Flats", "Hollis Heights", "Riverbend", "the Iron District", "Southport", "Cedar Hill", "Marrow Park"
     ]
 
-    static let occupations = [
-        "warehouse worker", "nursing assistant", "rideshare driver", "line cook", "unemployed", "college student",
-        "electrician's apprentice", "retail manager", "barber", "delivery driver", "software tester", "home health aide",
-        "construction laborer", "dental hygienist", "bartender", "school bus driver"
+    static let occupations: [String] = [
+        // warehouse, factory and plant work
+        "warehouse worker", "forklift operator", "pallet factory worker", "furniture factory worker", "textile mill operator", "cabinet maker",
+        "poultry plant worker", "pork processing worker", "plastics plant operator", "sawmill operator", "lumber yard worker", "printing press operator",
+        "machinist", "welder", "pipe fitter", "sheet metal worker", "tool and die maker", "packaging line worker", "bottling plant worker", "paper mill worker",
+        // building trades
+        "electrician's apprentice", "construction laborer", "roofer", "drywall hanger", "painter", "concrete finisher", "bricklayer", "stonemason",
+        "flooring installer", "window installer", "gutter installer", "siding installer", "fence builder", "septic tank installer", "well driller",
+        "HVAC installer", "plumber's helper", "demolition worker", "scaffold erector", "mobile home installer", "solar panel installer", "cell tower climber",
+        "crane operator", "excavator operator", "heavy equipment operator", "highway maintenance worker", "county road crew worker", "water plant operator",
+        // driving and transportation
+        "rideshare driver", "delivery driver", "school bus driver", "long-haul truck driver", "tow truck driver", "garbage truck driver", "pizza delivery driver",
+        "taxi driver", "propane delivery driver", "mail carrier", "courier", "forklift driver at a distribution center", "railroad track worker", "limousine driver",
+        // cars and machines
+        "tire technician", "oil change technician", "auto body painter", "diesel mechanic", "auto parts counter worker", "car wash attendant",
+        "used car salesperson", "appliance repair technician", "boat mechanic", "small engine mechanic", "locksmith", "upholsterer",
+        // food and hospitality
+        "line cook", "bartender", "restaurant server", "dishwasher", "short-order cook", "baker", "butcher", "deli worker", "coffee shop barista",
+        "food truck cook", "pizza cook", "hotel housekeeper", "hotel front desk clerk", "cafeteria worker", "caterer's assistant", "campground attendant",
+        // retail and service counters
+        "retail manager", "cashier", "grocery stocker", "dollar store clerk", "convenience store clerk", "gas station attendant", "feed store clerk",
+        "cell phone store salesperson", "pharmacy technician", "laundromat attendant", "dry cleaner", "tailor", "florist", "pawn shop clerk",
+        "hardware store clerk", "furniture store salesperson", "customer service representative", "call center agent", "bank teller", "loan processor",
+        "insurance claims clerk", "bookkeeper", "payroll clerk", "office assistant", "medical records clerk", "front desk receptionist",
+        // outdoors, farms and the coast
+        "landscaper", "tree trimmer", "lawn care worker", "farmhand", "tobacco farmworker", "sweet potato packer", "hog farm worker", "egg farm worker",
+        "commercial fisherman", "shrimp boat deckhand", "marina dockhand", "golf course groundskeeper", "pest control technician", "pool cleaner",
+        // care, health and personal services
+        "nursing assistant", "home health aide", "dental assistant", "dental hygienist", "phlebotomist", "emergency medical technician", "hospital orderly",
+        "veterinary assistant", "kennel worker", "day care worker", "massage therapist", "barber", "hair stylist", "nail technician", "tattoo artist",
+        "personal trainer", "fitness center desk worker", "funeral home assistant", "church secretary", "janitor", "school custodian", "security guard",
+        // trades of the new economy and odd jobs
+        "software tester", "freelance web designer", "photographer", "disc jockey", "church organist", "movie theater projectionist", "amusement park ride operator",
+        "bowling alley attendant", "newspaper delivery contractor", "radio station board operator", "bouncer", "stagehand", "sign painter",
+        // not working
+        "unemployed", "college student", "community college student", "high school student", "stay-at-home parent"
     ]
+
+    /// The youngest anyone can be and hold a job: commercial licenses start at twenty-one, bars and clubs won't hire under twenty-one,
+    /// and the jobs that need a certificate or a program come a year or two after school.
+    static func minimumAge(for occupation: String) -> Int {
+        let l = occupation.lowercased()
+        if ["truck driver", "tow truck", "garbage truck", "propane", "limousine", "taxi", "school bus", "rideshare", "bouncer", "bartender", "crane operator", "heavy equipment", "well driller"].contains(where: l.contains) { return 21 }
+        if ["emergency medical", "dental hygienist", "pharmacy technician", "phlebotomist", "massage", "locksmith", "water plant", "pest control", "tattoo", "hair stylist", "nail technician", "barber", "tool and die", "pipe fitter"].contains(where: l.contains) { return 20 }
+        if ["manager", "excavator", "machinist", "welder", "loan processor", "insurance claims", "bookkeeper", "payroll", "church secretary", "foreman"].contains(where: l.contains) { return 22 }
+        if ["stay-at-home"].contains(where: l.contains) { return 22 }
+        if l.contains("high school student") { return 0 }
+        return 18
+    }
+
+    /// A job that fits the age: a student early, a skilled trade later.
+    static func occupation(age: Int, using rng: inout SeededRNG) -> String {
+        let fitting = occupations.filter { job in
+            let l = job.lowercased()
+            if l.contains("high school student") { return age <= 18 }
+            if l.contains("community college") { return age <= 40 }
+            if l.contains("college student") { return age <= 28 }
+            return minimumAge(for: job) <= age
+        }
+        return rng.pick(fitting.isEmpty ? occupations : fitting)
+    }
 
     static let backgrounds = [
         "Grew up in {HOOD}; the first in the family to finish high school.",

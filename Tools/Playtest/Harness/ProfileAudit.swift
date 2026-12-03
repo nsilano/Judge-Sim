@@ -128,7 +128,7 @@ import Foundation
         // Family against the age.
         if p.childCount > 0 && d.age < 18 { out.append("a \(d.age)-year-old with \(p.childCount) children") }
         if p.childCount >= 4 && d.age < 23 { out.append("\(p.childCount) children at \(d.age)") }
-        if p.family.contains("Widowed") && d.age < 24 && !p.familyIsVictim { out.append("widowed at \(d.age)") }
+        if p.family.contains("Widowed") && d.age < 24 && !p.familyIsVictim && !d.isReturning { out.append("widowed at \(d.age)") }
         if (p.married || p.family.contains("Divorced") || p.family.contains("Separated")) && d.age < 18 { out.append("\(p.status) at \(d.age)") }
         if p.income.contains("$"), let m = p.income.regexRange(of: #"\$([0-9,]+)"#, options: .regularExpression) {
             let amount = Int(p.income[m].filter { $0.isNumber }) ?? 0
@@ -165,7 +165,7 @@ import Foundation
     if let age = v.age {
         if age < 0 || age > 105 { out.append("victim age \(age)") }
         let job = v.occupation.lowercased()
-        if age < 6 && !(job.contains("not yet") || job.contains("not stated") || job.contains("child")) { out.append("a \(age)-year-old victim whose work is \(v.occupation)") }
+        if age < 6 && !(job.contains("not yet") || job.contains("not stated") || job.contains("child") || job.contains("toddler") || job.contains("infant") || job.contains("baby") || job.contains("month-old")) { out.append("a \(age)-year-old victim whose work is \(v.occupation)") }
         if age >= 6 && age < 18 && !(job.contains("student") || job.contains("school") || job.contains("not stated")) && !job.contains("part-time") { out.append("a \(age)-year-old victim whose work is \(v.occupation)") }
         if age < 16 && v.family.contains("child") && (v.family.hasPrefix("Married") || v.family.hasPrefix("Divorced") || v.family.hasPrefix("Widowed")) { out.append("a \(age)-year-old victim with a family line: \(v.family)") }
         if age >= 18 && (job.contains("not yet in school") || job.hasPrefix("student at a hollis county school")) { out.append("an adult victim (\(age)) listed as \(v.occupation)") }

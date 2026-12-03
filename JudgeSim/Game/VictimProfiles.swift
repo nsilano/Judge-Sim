@@ -65,12 +65,60 @@ enum VictimProfiles {
         let sessionYear = CourtCalendar.calendar.component(.year, from: c.sessionDate)
         let remembered = VictimMemory.known[name]
         // An age the written facts give ("Name, 58"), or a fitting one.
-        let age = statedAge(summary, name: name, last: last) ?? told?.age ?? ageInWords(told?.occupation) ?? describedAge(inTheFile.joined(separator: " ")) ?? remembered.map { max(0, sessionYear - $0.birthYear) } ?? {
+        let ageFirst = statedAge(summary, name: name, last: last) ?? told?.age ?? ageInWords(told?.occupation) ?? describedAge(inTheFile.joined(separator: " ")) ?? remembered.map { max(0, sessionYear - $0.birthYear) } ?? {
+            // No age is stated: the victim's age comes from what the case says about them, so it never clashes with the story.
+            let toldJob = (told?.occupation ?? statedOccupation(summary, name: name, last: last))?.lowercased()
+            if let job = toldJob {
+                if job.contains("month-old") { return 0 }
+                if c.charges.contains(where: { ["felonyChildAbuse", "childAbuseMisd"].contains($0.lawID) }), !["nursing home", "resident", "retired", "dementia"].contains(where: job.contains), ageInWords(job) == nil { return rng.int(3...15) }
+                if let years = ageInWords(job) { return years }
+                if ["toddler", "infant", "baby", "preschool"].contains(where: job.contains) { return rng.int(1...5) }
+                if ["child", "kindergarten", "elementary", "grade"].contains(where: job.contains) && !job.contains("child care") && !job.contains("childcare") { return rng.int(6...12) }
+                if ["nursing home", "resident", "dementia", "retired", "hospice", "widow"].contains(where: job.contains) { return rng.int(72...92) }
+                if job.contains("high school") || job.contains("middle school") { return rng.int(14...17) }
+                if job.contains("student") && !job.contains("college") && !job.contains("graduate") && !job.contains("nursing") { return rng.int(15...17) }
+                if job.contains("college") || job.contains("student") { return rng.int(19...23) }
+                return rng.int(23...66)
+            }
+            // A parent or a child of the defendant is a generation apart.
+            let tie = (told?.relationship ?? "").lowercased()
+            if tie.contains("defendant's grandmother") || tie.contains("defendant's grandfather") { return c.defendant.age + rng.int(40...50) }
+            if tie.contains("defendant's mother") || tie.contains("defendant's father") || tie.contains("defendant's parent") || tie.contains("stepmother") || tie.contains("stepfather") {
+                return c.defendant.age + rng.int(20...32)
+            }
+            if tie.contains("defendant's son") || tie.contains("defendant's daughter") || tie.contains("defendant's child") {
+                return max(1, c.defendant.age - rng.int(22...32))
+            }
             if c.charges.contains(where: { ["felonyChildAbuse", "childAbuseMisd"].contains($0.lawID) }) { return rng.int(3...15) }
+            let story = lower + " " + inTheFile.joined(separator: " ").lowercased()
+            func has(_ words: [String]) -> Bool { words.contains(where: story.contains) }
+            if has(["elderly", "nursing home", "older adult", "assisted living", "grandmother", "grandfather", "widow", "widower", "retired", "pension"]) { return rng.int(68...91) }
+            // A spouse or partner is an adult, whatever else the file says about the family's children.
+            let adultTie = has(["wife", "husband", "spouse", "girlfriend", "boyfriend", "partner", "married", "ex-", "fiancé", "fiance"])
+            if !adultTie && has(["toddler", "infant", "baby", "preschool", "daycare", "day care"]) { return rng.int(1...5) }
+            if !adultTie && has(["kindergarten", "elementary", "second-grader", "third-grader", "fourth-grader", "fifth-grader", "school bus", "ten-year", "eleven-year"]) { return rng.int(6...11) }
+            if !adultTie && has(["middle school", "seventh", "eighth-grader", "high school", "teenage", "teen ", "sixteen", "fifteen", "prom", "varsity"]) { return rng.int(13...17) }
+            if !adultTie && has(["college", "dorm", "sophomore", "freshman", "campus", "university"]) { return rng.int(18...23) }
+            if has(["newlywed", "first apartment", "new mother", "new father"]) { return rng.int(22...33) }
             switch c.category {
             case .whiteCollar: return rng.int(44...86)
+            case .traffic: return rng.int(20...68)
             default: return rng.int(19...74)
             }
+        }()
+        // Whatever the age came from, a parent is older than the defendant and a child is younger, by a generation.
+        let kin = (told?.relationship ?? "").lowercased()
+        let jobText = (told?.occupation ?? statedOccupation(summary, name: name, last: last) ?? "").lowercased()
+        let age: Int = {
+            // The job the file gives settles the age band: a toddler is small, a resident of a nursing home old, a bus driver an adult.
+            if ["toddler", "infant", "baby", "month-old"].contains(where: jobText.contains) { return min(ageFirst, 4) }
+            if ["nursing home", "dementia", "resident", "hospice"].contains(where: jobText.contains) && ageFirst < 65 { return 65 + abs(ageFirst) % 25 }
+            let childWords = ["student", "toddler", "child", "kindergarten", "school", "year-old", "boy", "girl", "teen", "fan", "visitor", "passenger", "rider", "camper", "swimmer", "player"]
+            if !jobText.isEmpty, ageFirst < 18, !childWords.contains(where: jobText.contains) { return 19 + abs(ageFirst) % 20 }
+            if kin.contains("defendant's grandmother") || kin.contains("defendant's grandfather") { return max(ageFirst, c.defendant.age + 38) }
+            if kin.contains("defendant's mother") || kin.contains("defendant's father") || kin.contains("defendant's parent") { return max(ageFirst, c.defendant.age + 18) }
+            if kin.contains("defendant's son") || kin.contains("defendant's daughter") || kin.contains("defendant's child") { return min(ageFirst, max(1, c.defendant.age - 18)) }
+            return ageFirst
         }()
 
         let occupation: String
@@ -138,7 +186,7 @@ enum VictimProfiles {
         if let stated = told?.harm { harm = stated + harm.filter { $0.hasPrefix("Restitution") } }
 
         // Children have no record.
-        let record: String = told?.record ?? remembered?.record ?? (age < 18 || rng.chance(0.8)
+        let record: String = age < 18 ? "No criminal record." : told?.record ?? remembered?.record ?? (rng.chance(0.8)
             ? "No criminal record."
             : rng.pick(["One misdemeanor conviction (worthless check), more than ten years ago.",
                         "A dismissed simple assault charge from a decade ago.",
@@ -157,7 +205,7 @@ enum VictimProfiles {
         let written = c.templateKey.hasPrefix("story.")
         let ageKnown = statedAge(summary, name: name, last: last) ?? told?.age ?? describedAge(inTheFile.joined(separator: " "))
         let jobKnown = told?.occupation ?? statedOccupation(summary, name: name, last: last)
-        let shownAge: Int? = written && ageKnown == nil ? nil : age
+        let shownAge: Int? = age
         let shownJob = written && jobKnown == nil ? (ageKnown.map { $0 < 18 } == true ? occupation : "Not stated in the case file") : occupation
         // The first look fixes the person; a case that states the age corrects it.
         if let a = shownAge, ageKnown != nil || remembered == nil {
@@ -205,6 +253,8 @@ enum VictimProfiles {
                   let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
                   let range = Range(match.range(at: 1), in: text) else { continue }
             let job = String(text[range])
+            // "a seventeen-year-old" is an age, not a job.
+            if job.contains("year-old") || job.contains("month-old") { continue }
             // Relationships and descriptions aren't jobs.
             let notJobs = ["friend", "neighbor", "widow", "retired couple", "guest", "regular", "stranger", "former", "mother", "father", "man", "woman", "boy", "girl", "child"]
             if notJobs.contains(where: { job.hasPrefix($0) }) { continue }
