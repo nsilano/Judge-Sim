@@ -428,11 +428,19 @@ final class GameState: ObservableObject {
         let reversed = decided.filter(\.wasReversed).count
         var lines = ["Judge \(last) heard \(trials) trial\(trials == 1 ? "" : "s") and \(hearings) violation hearing\(hearings == 1 ? "" : "s") in \(oldYear)."]
         let active = stats.activeSentences - base.activeSentences, suspended = stats.suspendedSentences - base.suspendedSentences
-        if active + suspended > 0 { lines.append("\(active) active sentence\(active == 1 ? "" : "s") and \(suspended) suspended.") }
+        // Convictions and acquittals, from the year's verdicts: the sentences are only the convictions.
+        let yearVerdicts = journal.entries(seed: seedBase).filter { $0.kind == .verdict && cal.component(.year, from: $0.date) == oldYear }
+        let convictions = yearVerdicts.filter { $0.flags.contains("convicted") }.count
+        let notConvicted = yearVerdicts.count - convictions
+        if !yearVerdicts.isEmpty {
+            lines.append("\(convictions) conviction\(convictions == 1 ? "" : "s") (\(active) active sentence\(active == 1 ? "" : "s") and \(suspended) suspended) and \(notConvicted) acquittal\(notConvicted == 1 ? "" : "s") or dismissal\(notConvicted == 1 ? "" : "s").")
+        } else if active + suspended > 0 { lines.append("\(active) active sentence\(active == 1 ? "" : "s") and \(suspended) suspended.") }
         if !decided.isEmpty { lines.append("The Court of Appeals decided \(decided.count) appeal\(decided.count == 1 ? "" : "s") from the court and reversed \(reversed).") }
         let released = stats.releasedFromPrison - base.releasedFromPrison
         let finished = stats.probationCompleted - base.probationCompleted
-        let revoked = stats.probationRevoked - base.probationRevoked
+        // Revocations are counted from the year's violation hearings as well as the running tally.
+        let revokedAtHearings = inYear.filter { $0.resolvedKind == "hearing" && $0.judgments.contains { $0.lowercased().contains("revoked") } }.count
+        let revoked = max(stats.probationRevoked - base.probationRevoked, revokedAtHearings)
         if released > 0 { lines.append("\(released) \(released == 1 ? "person" : "people") sentenced here came home from prison.") }
         if finished + revoked > 0 { lines.append("\(finished) finished probation; \(revoked) had it revoked.") }
         if returning > 0 { lines.append("\(returning) defendant\(returning == 1 ? " was" : "s were") back in the courtroom a second time.") }
@@ -894,6 +902,16 @@ final class GameState: ObservableObject {
     private func resolveInvestigations(on date: Date) {
         guard let county, let judgeName else { return }
         let cal = CourtCalendar.calendar
+        // Someone serving a sentence can't be picked up on a new warrant: the arrest waits for the release.
+        for i in investigations.indices where cal.startOfDay(for: investigations[i].arrest) <= cal.startOfDay(for: date) {
+            let item = investigations[i]
+            if let p = person(item.courtCase.defendant.personID), p.status == .incarcerated, p.custodyDocket != nil,
+               p.custodyDocket != item.courtCase.docket, let release = p.releaseDate, release > date.addingTimeInterval(86_400 * 2) {
+                let arrest = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: release)) ?? release
+                investigations[i].arrest = arrest
+                investigations[i].ready = max(investigations[i].ready, cal.date(byAdding: .day, value: 49, to: arrest) ?? arrest)
+            }
+        }
         let due = investigations.filter { cal.startOfDay(for: $0.arrest) <= cal.startOfDay(for: date) }
         guard !due.isEmpty else { return }
         investigations.removeAll { item in due.contains { $0.id == item.id } }
@@ -936,7 +954,7 @@ final class GameState: ObservableObject {
             held.courtCase = c
             bondQueue.append(held)
             var prng = SeededRNG(seed: c.seed ^ 0x9407_B47E)
-            startProbationHold(for: c, on: date, rng: &prng)
+            startProbationHold(for: c, on: min(date, item.arrest), rng: &prng)
         }
     }
 
@@ -3915,8 +3933,12 @@ final class GameState: ObservableObject {
         guard let c = pool.isEmpty ? nil : rng.pick(pool) else { return nil }
         let counsel = c.defenseAttorney.components(separatedBy: ", ").first ?? c.defenseAttorney, d = c.defendant
         let retained = c.defenseAttorney.contains("retained")
+        // How long the lawyer has had the case: complaints about silence can't reach back before the arrest.
+        let sinceArrest = c.investigation?.facts.map { CourtCalendar.calendar.dateComponents([.day], from: $0.arrest, to: date).day ?? 90 } ?? 90
+        let silent = sinceArrest >= 60 ? "in two months" : (sinceArrest >= 28 ? "in over a month" : "since the arraignment")
+        let unpaid = sinceArrest >= 120 ? "in four months" : (sinceArrest >= 60 ? "in two months" : "since being retained")
         let grounds: [(String, Bool, String)] = [
-            (retained ? "\(counsel) says \(d.lastName) hasn't paid the fee in four months and has stopped returning calls." : "\(counsel) is carrying \(rng.int(140...190)) open felony files and says this one can't be prepared properly in time.", false,
+            (retained ? "\(counsel) says \(d.lastName) hasn't paid the fee \(unpaid) and has stopped returning calls." : "\(counsel) is carrying \(rng.int(140...190)) open felony files and says this one can't be prepared properly in time.", false,
              "A heavy caseload is for the court to weigh; it isn't a conflict that requires withdrawal."),
             ("\(counsel) has accepted a job with the District Attorney's office starting next month.", true,
              "A defense lawyer joining the prosecutor's office has a conflict; withdrawal is required."),
@@ -3924,7 +3946,7 @@ final class GameState: ObservableObject {
              "A complete breakdown in communication, with a pending grievance, is good cause for new counsel."),
             ("\(counsel) represented one of the State's witnesses in an earlier case and only just learned it.", true,
              "Prior representation of a State witness is a conflict of interest; withdrawal should be allowed."),
-            ("\(d.name) says \(counsel) hasn't met with them in two months; \(counsel) says \(d.lastName) won't take calls.", false,
+            ("\(d.name) says \(counsel) hasn't met with them \(silent); \(counsel) says \(d.lastName) won't take calls.", false,
              "A disagreement over contact or strategy isn't good cause for new appointed counsel by itself."),
             ("\(counsel) is being appointed as a magistrate next month and will not be in private practice by the trial date.", true,
              "A lawyer who will leave practice before the trial date cannot see the case through; withdrawal and a replacement are warranted."),
@@ -5179,6 +5201,21 @@ final class GameState: ObservableObject {
         let previous = caseLog.last { $0.docket == docket && cal.isDate($0.date, inSameDayAs: date) }?.date
         let when = LogEvent.timed(kind, on: date, after: previous, seed: caseLog.count &+ text.count)
         caseLog.append(LogEvent(date: when, personID: personID, name: name, docket: docket, kind: kind, text: text))
+        if caseLog.count > 15_000 { trimCaseLog() }
+    }
+
+    /// The log keeps the timelines of cases still open: the oldest entries to go belong to cases already decided.
+    private func trimCaseLog() {
+        let decided = Set(history.map(\.docket))
+        var excess = caseLog.count - 13_000
+        var kept: [LogEvent] = []
+        kept.reserveCapacity(caseLog.count)
+        for event in caseLog {
+            if excess > 0, event.docket.isEmpty || decided.contains(event.docket) { excess -= 1; continue }
+            kept.append(event)
+        }
+        caseLog = kept
+        // Only if every old case is still open does the oldest history have to go.
         if caseLog.count > 15_000 { caseLog.removeFirst(caseLog.count - 15_000) }
     }
 

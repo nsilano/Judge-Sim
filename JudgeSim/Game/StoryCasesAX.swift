@@ -900,7 +900,7 @@ extension StoryCases {
         spec: "Possessed a utility trailer valued at $1,900 belonging to {V}, knowing it to be stolen, on {DATE}.",
         ages: 18...60,
         victim: true,
-        summary: "{D} towed a stolen utility trailer worth $1,900 to a scrap yard with the plates removed on {DATE}. The trailer was kept in a driveway with its tongue pointed to the street. It vanished overnight, {D.he} sold the frame the next day, and {V} found the listing that same day.",
+        summary: "A utility trailer worth $1,900 vanished overnight on {DATE} from the driveway where {V} kept it, its tongue pointed to the street. {D} towed it to a scrap yard that afternoon with the plates removed and sold the frame. The next morning {V} found the yard's online listing with a photo of the trailer.",
         state: [E(.document, 3, "Scrap Slip", "{D} sold the trailer's frame."), E(.document, 2, "Registration", "The trailer is registered to {V}.")],
         defense: [E(.statement, 1, "Bought", "{DL} says {D.he} bought it.")],
         role: "Trailer owner",

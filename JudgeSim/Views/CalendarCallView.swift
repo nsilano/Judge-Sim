@@ -195,7 +195,7 @@ private struct MatterCard: View {
                 BondAmountPicker(amount: $amount, range: range)
             }
             if matter.kind == .quickPlea && choice == 0 {
-                PleaTermsEditor(terms: $terms)
+                PleaTermsEditor(terms: $terms, matter: matter)
             }
             if matter.kind == .quickPlea && choice == 3, let c = matter.pendingCase, c.templateKey.hasPrefix("story.") {
                 let prep = CalendarCalls.prepWeeks(for: c)
@@ -556,10 +556,45 @@ private struct NewCounselDatePicker: View {
 /// The judge's own terms for a plea that ends in probation: any length, any mix of conditions.
 private struct PleaTermsEditor: View {
     @Binding var terms: PleaTerms
+    let matter: CalendarMatter
+
+    /// How likely these terms are to be appealed, read from the offense and the case, not from how many terms there are.
+    private var risk: PleaAppealRisk.Assessment {
+        PleaAppealRisk.assess(terms, agreed: matter.suggestedTerms, law: matter.lawID.map { LawLibrary.law($0) },
+                              category: matter.pendingCase?.category, hasVictim: matter.pendingCase?.victimName != nil, isFelony: matter.isFelony,
+                              priors: matter.pendingCase?.defendant.priors ?? matter.priors, courtCase: matter.pendingCase)
+    }
+
+    /// Green when safe, through yellow, to red as the risk climbs.
+    private func tint(_ value: Double) -> Color { Color(hue: 0.33 * (1 - min(1, max(0, value))), saturation: 0.75, brightness: 0.85) }
+
+    private var riskMeter: some View {
+        let r = risk
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Label("Appeal risk", systemImage: "scalemass.fill").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Text(r.label).font(.caption.weight(.bold)).foregroundStyle(tint(r.value))
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.25))
+                    Capsule().fill(tint(r.value)).frame(width: max(8, geo.size.width * r.value))
+                }
+            }
+            .frame(height: 8)
+            .animation(.easeOut(duration: 0.25), value: r.value)
+            Text(r.reason ?? "These terms fit the offense and the case.")
+                .font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Appeal risk \(r.label). \(r.reason ?? "These terms fit the offense and the case.")")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Probation terms").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            riskMeter
             Stepper("Probation: \(terms.months) months", value: $terms.months, in: 6...36, step: 6)
             Toggle("Supervised", isOn: $terms.supervised)
             Stepper("Community service: \(terms.communityHours == 0 ? "none" : "\(terms.communityHours) hours")", value: $terms.communityHours, in: 0...300, step: 25)

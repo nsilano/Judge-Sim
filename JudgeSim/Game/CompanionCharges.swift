@@ -96,7 +96,7 @@ enum CompanionCharges {
 
     /// The companion count for a case whose only charge is `law`: the first fitting option, or nil when the story's own
     /// facts support no second count (such a case stays a single charge rather than inventing one).
-    static func pick(for law: String, category: LawCategory, hasVictim: Bool, text: String, felon: Bool = false) -> Pick? {
+    static func pick(for law: String, category: LawCategory, hasVictim: Bool, text: String, felon: Bool = false, variety: Int = 0) -> Pick? {
         let t = text.lowercased()
         var options: [Pick] = []
         let gun = gunWords.contains(where: t.contains)
@@ -136,6 +136,10 @@ enum CompanionCharges {
             }
         }
         if ["recklessDriving", "dwi", "animalCruelty", "falseReport", "communicatingThreats", "habitualDWI", "hitAndRun"].contains(law) { options.append(ignoredCommands) }
-        return options.first { $0.lawID != law && fits($0, law: law, text: t, hasVictim: hasVictim) }
+        // The natural pairing most of the time, any other count the facts support the rest, so the same two charges don't always travel together.
+        var seen = Set<String>()
+        let fitting = options.filter { $0.lawID != law && fits($0, law: law, text: t, hasVictim: hasVictim) && seen.insert($0.lawID).inserted }
+        guard !fitting.isEmpty else { return nil }
+        return variety % 100 < 55 ? fitting[0] : fitting[(variety / 100) % fitting.count]
     }
 }

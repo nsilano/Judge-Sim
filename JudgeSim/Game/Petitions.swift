@@ -182,8 +182,8 @@ enum Petitions {
         case .expunction:
             let granted = choice == 0
             if granted && !p.eligible {
-                events.append(later(20...50, "DA asks judge to undo \(name)'s expunction",
-                                    "The district attorney's office has asked Judge \(judgeLast) to set aside the expunction order entered for \(name) (\(m.docket)) at a recent calendar call, saying the petition didn't qualify: \(p.reason.prefix(1).lowercased() + p.reason.dropFirst()) \(last)'s lawyer says the order should stand."))
+                events.append(later(20...50, "DA appeals judge's expunction order for \(name)",
+                                    "The district attorney's office has appealed Judge \(judgeLast)'s expunction order for \(name) (\(m.docket)), entered at a recent calendar call, saying the petition didn't qualify: \(p.reason.prefix(1).lowercased() + p.reason.dropFirst()) \(last)'s lawyer says the order should stand."))
             }
             let priorID = p.priorID
             return Ruling(update: { person in

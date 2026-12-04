@@ -1114,7 +1114,9 @@ enum Judgment {
         if unit.isFelony {
             return "\(choice.minimum) to \(maximum(for: unit, choice: choice)) months"
         }
-        return "\(choice.minimum) day\(choice.minimum == 1 ? "" : "s")"
+        // A misdemeanor term is at least a day: a sentence of zero days is no sentence.
+        let days = max(1, choice.minimum)
+        return "\(days) day\(days == 1 ? "" : "s")"
     }
 
     static func judgmentLines(for unit: SentencingUnit, choice: SentenceChoice) -> [String] {
@@ -1527,6 +1529,13 @@ enum Judgment {
         if special == .none && !life && (!suspendedTerms.isEmpty || !afterActiveTerms.isEmpty) && r.conditions.specialProbationDays > 0 {
             let credit = max(0, c.background?.custodyDays ?? 0)
             splitServed = max(0, r.conditions.specialProbationDays - credit)
+            if credit > 0 {
+                let ordered = r.conditions.specialProbationDays
+                let note = splitServed == 0
+                    ? "The \(ordered)-day jail term ordered as a condition of special probation is satisfied by the \(credit) day\(credit == 1 ? "" : "s") already served in pretrial confinement (G.S. 15-196.1); the defendant is released onto probation."
+                    : "\(credit) day\(credit == 1 ? "" : "s") of pretrial confinement are credited against the \(ordered)-day jail term ordered as a condition of special probation (G.S. 15-196.1); \(splitServed) remain to be served."
+                judgments.append(JudgmentEntry(title: "Credit toward special probation", lines: [note]))
+            }
             if splitServed > 0, let splitEnd = Calendar.current.date(byAdding: .day, value: splitServed, to: date), splitEnd > releaseOn {
                 releaseOn = splitEnd
             }
@@ -2042,7 +2051,7 @@ enum Judgment {
             }
         }
         let reactions = makeReactions(c, county: county, convicted: convicted, dismissed: dismissed, active: goingIn, timeServed: timeServed,
-                                      years: life || custodyMonths >= 12, onProbation: newProbation != nil, plea: plea ? r.pleaKind : nil, severity: severity, sentence: newsSentence, rng: &rng)
+                                      years: life || custodyMonths >= 12, onProbation: newProbation != nil, lifeSentence: life, plea: plea ? r.pleaKind : nil, severity: severity, sentence: newsSentence, rng: &rng)
         var news = makeNews(c, county: county, judgeLast: judgeLast, date: date, convicted: convicted, dismissed: dismissed,
                             plea: plea ? r.pleaKind : nil, pleaLaw: plea ? sentencingUnits.first?.law : nil,
                             sentence: newsSentence, active: goingIn, timeServed: timeServed, reactions: reactions,
@@ -2345,14 +2354,14 @@ enum Judgment {
     // MARK: Press
 
     private static func makeReactions(_ c: CourtCase, county: County, convicted: Bool, dismissed: Bool, active: Bool,
-                                      timeServed: Bool = false, years: Bool = true, onProbation: Bool = true, plea: PleaKind?, severity: Int, sentence: String, rng: inout SeededRNG) -> [String] {
+                                      timeServed: Bool = false, years: Bool = true, onProbation: Bool = true, lifeSentence: Bool = false, plea: PleaKind?, severity: Int, sentence: String, rng: inout SeededRNG) -> [String] {
         let defenseName = c.defenseAttorney.components(separatedBy: ",").first ?? c.defenseAttorney
         let ada = c.prosecutor
         let da = rng.chance(c.mediaAttention >= 2 ? 0.7 : 0.3) ? "District Attorney \(county.districtAttorney)" : ada
         let dl = c.defendant.lastName
         let dhe = NameBank.gender(of: c.defendant.name) == .female ? "she" : "he"
         let dhim = NameBank.gender(of: c.defendant.name) == .female ? "her" : "him"
-        let life = sentence.lowercased().contains("life")
+        let life = lifeSentence || sentence.lowercased().contains("life")
         // A real job the defendant still holds, and one a conviction doesn't end on its own.
         let job = c.defendant.profile?.jobs.first { job in
             let text = (job.title + " " + job.employer).lowercased()
@@ -2472,7 +2481,7 @@ enum Judgment {
                 line = rng.pick(["\"We never wanted this case. Maybe now everyone can heal.\"", "\"We just want to be left alone now.\"", "\"We're relieved it's over. We never wanted anyone's life ruined.\"", "\"I hope everybody can get some rest now.\"", "\"We told them what we wanted. I'm glad the court listened.\"", "\"All we wanted was for this to be over, and now it is.\"", "\"We're not angry. We just want to move on.\"", "\"Nobody won here, but at least it's finished.\""])
             case (false, _, _):
                 line = rng.pick(["\"So that's it? That's justice?\"", "\"We'll be living with this. \(dl) gets to walk away.\"",
-                                 "\"We sat through every day of this. I don't know what else we could have done.\"",
+                                 "\"We told the court what happened. I don't know what else we could have done.\"",
                                  "\"The judge didn't hear what we heard that night.\"", "\"We trusted the system to listen to us. I don't know what to say now.\"", "\"All this time, and we still don't have an answer.\"", "\"I don't understand how that's possible after everything we told them.\"", "\"Somebody out there knows what happened, and we'll keep hoping they speak up.\"", "\"We'll be thinking about this long after everyone else has moved on.\"", "\"We did everything we were asked to do, and it still wasn't enough.\""])
             case (true, true, .wantsLeniency):
                 line = rng.pick(["\"We didn't want this. Prison won't fix anything.\"", "\"We asked for mercy. I hope \(dl) gets help in there.\"",
@@ -2616,7 +2625,7 @@ enum Judgment {
         case (.sympathetic, false):
             body += " " + rng.pick(["Supporters cheered outside the courthouse.", "Supporters hugged on the courthouse steps.", "Supporters wiped away tears and thanked the judge on their way out.", "A cheer went up in the hallway when word spread.", "Friends and family embraced in the lobby.", "People who had packed the gallery for days applauded softly in the corridor.", "Several supporters were still smiling on the courthouse lawn an hour later.", "A line of well-wishers formed in the hallway to shake the defendant's hand."])
         case (.divided, _):
-            body += " " + rng.pick(["Reaction outside the courthouse was split.", "Two groups gathered on opposite sides of the courthouse steps.", "Opinions in the hallway afterward were as divided as the evidence.", "Observers left in clusters, arguing quietly about what the ruling meant.", "In the hallway, people took sides within minutes of the ruling.", "Residents leaving the courthouse offered very different views of what had just happened.", "The gallery split down the middle, and tension followed people out into the corridor.", "Neither side seemed satisfied, and each had its say on the steps.", "Some left nodding and others shaking their heads."])
+            body += " " + rng.pick(["Reaction outside the courthouse was split.", "Two groups gathered on opposite sides of the courthouse steps."] + (convicted ? [] : ["Opinions in the hallway afterward were as divided as the evidence."]) + [ "Observers left in clusters, arguing quietly about what the ruling meant.", "In the hallway, people took sides within minutes of the ruling.", "Residents leaving the courthouse offered very different views of what had just happened.", "The gallery split down the middle, and tension followed people out into the corridor.", "Neither side seemed satisfied, and each had its say on the steps.", "Some left nodding and others shaking their heads."])
         default:
             break
         }

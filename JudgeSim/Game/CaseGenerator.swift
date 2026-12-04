@@ -484,7 +484,7 @@ enum CaseGenerator {
                 && !person.occupation.lowercased().hasPrefix("former") && !person.occupation.lowercased().contains("retired")
             // A student grows up: a "high school student" of twenty is in college or at work.
             let years = person.age(on: context.date)
-            var occupationNow = lostBadge ? "Former " + person.occupation.lowercased() : person.occupation
+            var occupationNow = lostBadge ? "Former " + person.occupation.lowercasedPhrase : person.occupation
             if occupationNow.lowercased().hasPrefix("high school"), years >= 19 {
                 occupationNow = years <= 22 && person.styleRoll % 2 == 0 ? "College student" : ["Warehouse worker", "Retail associate", "Line cook", "Delivery driver"][person.styleRoll % 4]
             }
@@ -871,7 +871,7 @@ enum CaseGenerator {
         // Nearly every indictment has a second count: about one case in twenty is a single charge.
         if charges.count == 1, !rng.chance(0.015),
            let companion = CompanionCharges.pick(for: charges[0].lawID, category: t.category, hasVictim: t.hasVictim,
-                                                 text: t.summaries.joined(separator: " ") + " " + t.specification, felon: defendant.priors.contains { $0.ncClass.isFelony }),
+                                                 text: t.summaries.joined(separator: " ") + " " + t.specification, felon: defendant.priors.contains { $0.ncClass.isFelony }, variety: rng.int(0...999)),
            companion.lawID != charges[0].lawID {
             let threshold = max(1, primaryThreshold + companion.delta)
             charges.append(Charge(count: 2, lawID: companion.lawID, lesserLawID: nil, specification: fill(companion.specification),
@@ -1031,7 +1031,8 @@ enum CaseGenerator {
                 }
             }
             if let school = story.school.map({ fill($0) }) { profile.education = "Currently enrolled at \(school)." }
-            if let family = story.family.map({ fill($0) }) { profile.family = family }
+            // Someone back in court keeps the family on file: a story can add to it but not rewrite it.
+            if let family = story.family.map({ fill($0) }), context.returning == nil { profile.family = family }
             // A victim the story calls the defendant's spouse makes the defendant married, or widowed when the victim died.
             let victimRelation = (story.victim?.relationship ?? "").lowercased()
             if victimRelation.hasPrefix("married to") || victimRelation.hasPrefix("the defendant's wife") || victimRelation.hasPrefix("the defendant's husband") || victimRelation.hasPrefix("the defendant's spouse") {

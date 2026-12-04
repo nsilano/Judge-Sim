@@ -1423,6 +1423,24 @@ enum CalendarCalls {
                     let supervised = chosen.supervised
                     let conditions = chosen.conditions
                     sentence = "\(termText) suspended, " + chosen.summary
+                    // Terms out of proportion to the offense draw a challenge, and the worst ones are struck down.
+                    let appealRisk = PleaAppealRisk.assess(chosen, agreed: m.suggestedTerms, law: law, category: m.pendingCase?.category,
+                                                           hasVictim: m.pendingCase?.victimName != nil, isFelony: m.isFelony,
+                                                           priors: m.pendingCase?.defendant.priors ?? m.priors, courtCase: m.pendingCase)
+                    if appealRisk.value >= 0.4, rng.chance(appealRisk.value) {
+                        let filed = Calendar.current.date(byAdding: .day, value: rng.int(14...40), to: date) ?? date
+                        pending.append(PendingEvent(due: filed, news: NewsItem(date: filed, kind: .appeal,
+                            headline: "\(m.personName) challenges probation terms set by Judge \(judgeLast)",
+                            body: "\(m.personName)'s lawyer has asked the Court of Appeals to review the conditions Judge \(judgeLast) attached to a guilty plea in \(m.docket), calling them out of proportion to \(law.title.lowercasedPhrase)." + (appealRisk.reason.map { " " + $0 } ?? ""),
+                            docket: m.docket)))
+                        if appealRisk.value >= 0.6 {
+                            let decided = Calendar.current.date(byAdding: .day, value: rng.int(60...150), to: filed) ?? filed
+                            pending.append(PendingEvent(due: decided, news: NewsItem(date: decided, kind: .appeal,
+                                headline: "Appeals court strikes conditions in \(m.personName) case",
+                                body: "The Court of Appeals vacated the challenged conditions of probation in \(m.docket) and sent the case back to Judge \(judgeLast) for new terms, finding they bore no reasonable relation to the offense.",
+                                docket: m.docket)))
+                        }
+                    }
                     person.status = .probation
                     person.probation = ProbationTerm(docket: m.docket, offense: law.title, isFelony: m.isFelony,
                                                      suspendedSentence: termText,
