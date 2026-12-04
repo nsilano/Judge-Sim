@@ -129,7 +129,7 @@ extension String {
 
     /// Lowercased for use mid-sentence, except acronyms and names with inner capitals ("HVAC", "IT", "McDonald's").
     var lowercasedPhrase: String {
-        split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
+        var phrase = split(separator: " ", omittingEmptySubsequences: false).map { word -> String in
             // "Second-Degree" is two words joined by a hyphen: each is judged on its own.
             word.split(separator: "-", omittingEmptySubsequences: false).map { part -> String in
                 let letters = part.filter(\.isLetter)
@@ -138,6 +138,11 @@ extension String {
                 return part.lowercased()
             }.joined(separator: "-")
         }.joined(separator: " ")
+        // Towns are names: "a former Port Hollis police officer".
+        for town in County.standardTowns + ["Hollis County"] where phrase.contains(town.lowercased()) {
+            phrase = phrase.replacingOccurrences(of: town.lowercased(), with: town)
+        }
+        return phrase
     }
 }
 

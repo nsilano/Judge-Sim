@@ -86,16 +86,18 @@ enum NewsDesk {
             : ""
         if convicted {
             let sentence = f.sentence.isEmpty ? "" : ", and imposed \(f.sentence)"
+            // For a sentence whose subject is the defendant, not the judge: "was convicted ..., with a term imposed".
+            let passive = f.sentence.isEmpty ? "" : ", with \(f.sentence) imposed"
             let noJudgment = f.sentence.hasPrefix("a conditional discharge")
             return Variety.pick([
                 "Superior Court Judge \(f.judge) found \(f.name), \(f.age), guilty\(counts)\(sentence), ending a case that began with an arrest\(place).",
                 "\(f.name) stood as Judge \(f.judge) announced the verdict: guilty\(counts). The judge then imposed \(f.sentence.isEmpty ? "judgment" : f.sentence).",
                 "A Hollis County judge has convicted \(f.name)\(counts) of \(f.offense)\(sentence).",
                 "After hearing the evidence without a jury, Judge \(f.judge) found \(f.last) guilty\(counts)\(sentence).",
-            "\(f.name), \(f.age), was found guilty\(counts) by Judge \(f.judge) after a bench trial\(sentence).",
+            "\(f.name), \(f.age), was found guilty\(counts) by Judge \(f.judge) after a bench trial\(passive).",
             "The verdict came from the bench: Judge \(f.judge) found \(f.last) guilty\(counts)\(sentence).",
             "Judge \(f.judge) ruled that the State had proven its case against \(f.name), finding \(f.last) guilty\(counts)\(sentence).",
-            "\(f.name) was convicted of \(f.offense) in Hollis County Superior Court\(sentence).",
+            "\(f.name) was convicted of \(f.offense) in Hollis County Superior Court\(passive).",
             "Judge \(f.judge) announced a guilty verdict\(counts) against \(f.name), \(f.age)\(sentence).",
             "A bench trial ended with a guilty verdict\(counts) for \(f.name), \(f.age)."
             ].filter { !noJudgment || !$0.contains("convicted") }, rng: &rng)
@@ -142,7 +144,7 @@ enum NewsDesk {
             return Variety.pick(["\(name) released from the county jail", "\(last) comes home", "\(name) completes jail term", "\(last) out of jail", "\(name) walks out of the county jail", "\(last) free after serving a jail term", "\(name) finishes county jail sentence", "\(name) leaves the county jail a free person", "\(last) home after county jail term", "After the jail term, \(last) goes home", "\(name) released after serving jail sentence", "County jail door opens for \(last)", "\(name) done with jail time"], rng: &rng)
         }
         return Variety.pick(["\(name) released from custody", "\(last) comes home", "After prison, \(last) begins again",
-                  "\(name) completes prison term", "Out of prison, \(last) faces the next step", "\(name) leaves prison after serving a term", "\(last) returns home from prison", "\(name) walks out of prison", "\(name) out of prison", "\(last) released from state prison", "After years inside, \(name) goes home", "\(last) walks free after prison sentence", "State prison term ends for \(name)", "\(name) released after prison term"], rng: &rng)
+                  "\(name) completes prison term", "Out of prison, \(last) faces the next step", "\(name) leaves prison after serving a term", "\(last) returns home from prison", "\(name) walks out of prison", "\(name) out of prison", "\(last) released from state prison", "After prison, \(name) goes home", "\(last) walks free after prison sentence", "State prison term ends for \(name)", "\(name) released after prison term"], rng: &rng)
     }
 
     static func releaseColor(_ last: String, town: String, jail: Bool = false, rng: inout SeededRNG) -> String {

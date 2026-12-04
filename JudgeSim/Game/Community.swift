@@ -117,7 +117,14 @@ enum Community {
         }
         // The more people were watching, the more it counts.
         let weight = c.mediaAttention >= 2 ? 2 : 1
-        let news = NewsItem(date: date, kind: .community, headline: headline, body: wanted + " " + body,
+        // After a conviction the community is reacting to the sentence, not still waiting for a verdict.
+        let wantedText = convicted && c.mood == .wantsConviction
+            ? rng.pick(["Many in the community had followed every hearing and wanted \(last) held to account.",
+                        "Neighbors who watched the case closely had hoped for a firm sentence.",
+                        "People who had followed the case from the start had strong feelings about what \(last) deserved.",
+                        "The case had been the talk of the town since the arrest, and many had expected a hard sentence."])
+            : wanted
+        let news = NewsItem(date: date, kind: .community, headline: headline, body: wantedText + " " + body,
                             docket: c.docket, prominence: max(0, c.mediaAttention - 1), section: "Local")
         return (delta * weight, news)
     }

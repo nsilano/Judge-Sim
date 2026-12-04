@@ -351,7 +351,8 @@ var hearingDates: [UUID: Date] = [:]
     let d = c.defendant
     heardKeys.insert(c.templateKey)
     if let facts = c.investigation?.facts {
-        for (place, closedOn) in Gazetteer.living.closed where closedOn != .distantPast && closedOn < facts.incident && facts.place.contains(place) {
+        for (place, closedOn) in Gazetteer.living.closed where closedOn != .distantPast && closedOn < facts.incident && facts.place.contains(place)
+            && !Gazetteer.places.contains(where: { $0.name != place && $0.name.contains(place) && facts.place.contains($0.name) && Gazetteer.living.closed[$0.name] == nil }) {
             flag("\(c.docket): the crime happened at \(place), which closed on \(short(closedOn)), before the incident on \(short(facts.incident))")
         }
         let held = c.background?.custodyDays ?? 0
@@ -985,6 +986,8 @@ if args.count > 1 && args[1] == "scan" {
     // judge since the continuance is being tried elsewhere.
     let lost = continuedIDs.filter { $0.value.addingTimeInterval(21 * 86_400) < game.currentDate }
         .filter { item in !game.history.contains { $0.docket == item.key && $0.kind == "reassigned" } }
+        // A charge the judge dismissed at a later hearing (no probable cause at a bond hearing, say) was resolved, not lost.
+        .filter { item in !game.history.contains { $0.docket == item.key && $0.outcome.hasPrefix("Dismissed") } }
         // A case reset for a date after the run ended (after a missed court date and a new bond, say) is scheduled, not lost.
         .filter { item in
             !game.scheduled.contains { if case .trial(let c) = $0.entry.matter { return c.docket == item.key } else { return false } }

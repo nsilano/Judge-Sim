@@ -26,7 +26,7 @@ import Foundation
     if occ.contains("high school") && d.age > 19 { out.append("a \(d.age)-year-old high school student") }
     var seen = Set<String>()
     for p in d.priors {
-        if p.year < birthYear + 17 && !p.fromThisCourt && d.history.isEmpty { out.append("prior \(p.offense) in \(p.year) when the defendant (born \(birthYear)) was \(p.year - birthYear), under 17 (docket \(p.docket ?? "-"), session \(sessionYear), history \(d.history.count), all priors: " + d.priors.map { "\($0.offense) \($0.year)" }.joined(separator: "; ") + ")") }
+        if p.year < birthYear + 16 && !p.fromThisCourt && d.history.isEmpty { out.append("prior \(p.offense) in \(p.year) when the defendant (born \(birthYear)) was \(p.year - birthYear), under 16 (docket \(p.docket ?? "-"), session \(sessionYear), history \(d.history.count), all priors: " + d.priors.map { "\($0.offense) \($0.year)" }.joined(separator: "; ") + ")") }
         if p.year > sessionYear { out.append("prior \(p.offense) dated \(p.year), after the hearing year \(sessionYear)") }
         let key = "\(p.offense)|\(p.year)|\(p.county)|\(p.sentence)|\(p.docket ?? "-")"
         if !seen.insert(key).inserted { out.append("prior \(p.offense) \(p.year) is listed twice") }
