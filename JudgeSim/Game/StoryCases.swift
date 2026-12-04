@@ -403,7 +403,7 @@ enum StoryCases {
         key: "story.kitchenStrangulation", category: .violent,
         headlines: ["Domestic Call on {STREET} Ends in Strangulation Charge", "Two Stories From One Kitchen"],
         primaryLaw: "strangulation", lesserLaw: "simpleAssault", threshold: 5, lesserThreshold: 3,
-        specification: "Assaulted {V} and inflicted physical injury by strangulation.",
+        specification: "Assaulted {V} by grabbing {V.him} by the neck in the kitchen, inflicting physical injury by strangulation: red marks across the neck.",
         ageRange: 26...45, forcedPriorOffenses: ["Driving While Impaired"], hasVictim: true,
         summaries: [
             "At about {TIME} on {DATE}, {V} called 911 from a bathroom in the house on {STREET} that {V.he} shared with {D}, saying {DL} had choked {V.him} in the kitchen. Deputies found red marks on {VL}'s neck and a broken skillet on the floor; {DL} had fresh scratches on the face and forearm. {DL} says {VL} came at {DL} with the skillet after a night of drinking and {D.he} grabbed {VL} to stop it. By trial, {V} says {V.he} had been drinking heavily and can't remember who started it."
@@ -745,7 +745,7 @@ enum StoryCases {
         key: "story.parkingLotShooting", category: .violent,
         headlines: ["Driver Shot in {LOT} Parking Lot", "Road Rage or Self-Defense?"],
         primaryLaw: "awdwikisi", lesserLaw: "awdwisi", threshold: 4, lesserThreshold: 2,
-        specification: "Assaulted {V} with a handgun, with intent to kill, inflicting serious injury.",
+        specification: "Shot {V} twice with a handgun through the open driver's window of the truck, with intent to kill, hitting {V.him} in the shoulder and abdomen and inflicting serious injury: gunshot wounds that required surgery.",
         ageRange: 23...48, hasVictim: true,
         summaries: [
             "At about {TIME} on {DATE}, after a near-collision on {STREET}, {V} followed {D}'s pickup into the parking lot of {LOT} in {HOOD}. {V} got out and walked to {DL}'s driver's door. {DL}, who has a concealed carry permit, fired twice through the open window, hitting {V} in the shoulder and abdomen. {V} survived after surgery. {DL} says {V} reached into the truck and grabbed {DL}'s collar; {V} says {V.he} only knocked on the door frame and yelled. A store camera caught most of it from sixty yards away."
@@ -965,7 +965,7 @@ enum StoryCases {
         key: "story.fishingCabin", category: .violent,
         headlines: ["Business Partner Shot Dead at {LAKE} Cabin", "Accident or Murder at the Lake?"],
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 5, lesserThreshold: 3,
-        specification: "Killed {V} with a shotgun, with malice, premeditation, and deliberation.",
+        specification: "Shot and killed {V} with a shotgun, with malice, premeditation, and deliberation.",
         secondary: [
             SecondaryCharge(lawID: "insuranceFraud", specification: "Presented a claim on the $500,000 partnership life insurance policy on {V}, knowing it contained false statements about how {VL} died.", chance: 1.0, threshold: 4)
         ],
@@ -1089,9 +1089,9 @@ enum StoryCases {
         key: "story.homeInvasion", category: .robbery,
         headlines: ["Couple Tied Up in {HOOD} Home Invasion", "Accomplice Points Finger at Former Friend"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 6, lesserThreshold: 4,
-        specification: "With another person, robbed {V} in {V.his} home while armed with a handgun.",
+        specification: "With another person, robbed {V} in {V.his} home by holding {V.him} at gunpoint with a handgun, zip-tying {V.his} wrists, and taking a gun safe's contents, jewelry and cash.",
         secondary: [
-            SecondaryCharge(lawID: "dangerousRobbery", specification: "With another person, robbed {V}'s spouse in their home while armed with a handgun.", chance: 1.0, threshold: 6),
+            SecondaryCharge(lawID: "dangerousRobbery", specification: "With another person, robbed {V}'s spouse in their home by holding the spouse at gunpoint with a handgun, zip-tying the spouse's wrists, and taking property.", chance: 1.0, threshold: 6),
             SecondaryCharge(lawID: "kidnapping2", specification: "Restrained {V} by binding {V.his} wrists with zip ties to facilitate the robbery.", chance: 1.0, threshold: 5),
             SecondaryCharge(lawID: "kidnapping2", specification: "Restrained {V}'s spouse by binding their wrists with zip ties to facilitate the robbery.", chance: 1.0, threshold: 5),
             SecondaryCharge(lawID: "conspiracyRobbery", specification: "Agreed with {ALT} to rob {V} with a dangerous weapon.", chance: 1.0, threshold: 5),
@@ -1216,7 +1216,7 @@ enum StoryCases {
         key: "story.protectiveOrder", category: .violent,
         headlines: ["Ex-Partner Cut During Visit Under Protective Order", "A Box Cutter and Two Stories"],
         primaryLaw: "awdwisi", lesserLaw: "awdw", threshold: 4, lesserThreshold: 2,
-        specification: "Assaulted {V} with a box cutter, a deadly weapon, inflicting serious injury, while a domestic violence protective order was in effect.",
+        specification: "Cut {V} across the forearm with a box cutter, a deadly weapon, inflicting serious injury: a deep cut that required nineteen stitches and nerve repair, while a domestic violence protective order was in effect.",
         secondary: [
             SecondaryCharge(lawID: "dvpoViolation", specification: "Knowingly violated a domestic violence protective order by going to {V}'s apartment without arrangement.", chance: 1.0, threshold: 2)
         ],

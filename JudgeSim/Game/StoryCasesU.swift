@@ -317,12 +317,12 @@ extension StoryCases {
         key: "story.fakeDoctor", category: .whiteCollar,
         headlines: ["'Doctor' at Wellness Clinic Had No Medical License", "Patients Hospitalized After Injections at Unlicensed Clinic"],
         primaryLaw: "awdwisi", lesserLaw: "simpleAssault", threshold: 10, lesserThreshold: 8,
-        specification: "Assaulted {V} with a deadly weapon, a syringe of an unapproved substance, inflicting serious injury, by injecting her without valid consent obtained by fraud.",
+        specification: "Assaulted {V} with a deadly weapon, a syringe of an unsterile cord blood product, inflicting serious injury, by injecting her without valid consent obtained by fraud.",
         secondary: [
             SecondaryCharge(lawID: "falsePretenses", specification: "Obtained $8,400 from {V} by falsely representing herself as a licensed physician.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "falsePretenses100k", specification: "Obtained more than $100,000 from 60 patients by falsely representing herself as a licensed physician.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "forgery", specification: "Forged a medical diploma and a state medical board license certificate.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "awdwisi", specification: "Assaulted {VIC2} with a deadly weapon, a syringe, inflicting serious injury.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "awdwisi", specification: "Assaulted {VIC2} with a deadly weapon, a syringe, by injecting {VIC2} with the same unsterile product, inflicting serious injury: sepsis.", chance: 1.0, threshold: 0)
         ],
         ageRange: 38...50, occupations: ["wellness clinic owner"], hasVictim: true,
         summaries: [

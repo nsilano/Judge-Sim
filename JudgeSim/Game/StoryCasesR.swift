@@ -115,7 +115,7 @@ extension StoryCases {
         specification: "With premeditation and deliberation, killed {VIC2}, the defendant's former boyfriend, by poisoning him with arsenic over several months.",
         secondary: [
             SecondaryCharge(lawID: "attemptedMurder1", specification: "Attempted to kill {V}, the defendant's husband of five months, by feeding him arsenic in food she brought to the hospital.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "awdwikisi", specification: "Assaulted {V} with a deadly weapon, arsenic, with intent to kill, inflicting serious injury.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "awdwikisi", specification: "Poisoned {V} with arsenic, a deadly weapon, put in homemade food and drinks {D.he} brought him, with intent to kill, inflicting serious injury: arsenic poisoning that caused kidney failure and nearly killed him.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "insuranceFraud", specification: "Collected $31,000 in life insurance on {VIC2}, knowing she had caused his death.", chance: 1.0, threshold: 0)
         ],
         ageRange: 56...60, occupations: ["grocery store head cashier"], hasVictim: true,
@@ -321,8 +321,8 @@ extension StoryCases {
         primaryLaw: "invManslaughter", lesserLaw: nil, threshold: 9, lesserThreshold: 7,
         specification: "Unlawfully and unintentionally killed {KID}, age 11, by culpable negligence in operating a motel with a known carbon monoxide hazard.",
         secondary: [
-            SecondaryCharge(lawID: "invManslaughter", specification: "Unlawfully killed {V}, a guest in Room 225, by culpable negligence.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "invManslaughter", specification: "Unlawfully killed {VIC2}, a guest in Room 225, by culpable negligence.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "invManslaughter", specification: "Unlawfully killed {V}, a guest in Room 225, by culpable negligence, in failing to repair or disclose the corroded vent that leaked carbon monoxide into the room.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "invManslaughter", specification: "Unlawfully killed {VIC2}, a guest in Room 225, by culpable negligence, in failing to repair or disclose the corroded vent that leaked carbon monoxide into the room.", chance: 1.0, threshold: 0)
         ],
         ageRange: 40...55, occupations: ["motel management company president"], hasVictim: true,
         summaries: [

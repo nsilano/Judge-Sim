@@ -2141,6 +2141,8 @@ enum CaseGenerator {
         let latest = year - 1
         guard earliest <= latest else { return [] }
 
+        // Some records tell a story: a serial burglar, a repeat drunk driver, offenses that grew worse over the years.
+        if let story = CriminalHistory.patterned(count: count, earliest: earliest, latest: latest, county: county, rng: &rng) { return story }
         var priors: [PriorConviction] = []
         for _ in 0..<count {
             var seed = rng.pick(GenericPools.priorSeeds)
@@ -2162,7 +2164,7 @@ enum CaseGenerator {
         // The same conviction is not on a sheet twice.
         var seen = Set<String>()
         priors = priors.filter { seen.insert("\($0.offense)|\($0.year)").inserted }
-        return priors.sorted { $0.year < $1.year }
+        return CriminalHistory.fixFelonFirearm(priors)
     }
 
 

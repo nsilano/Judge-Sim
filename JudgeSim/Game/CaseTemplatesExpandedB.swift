@@ -91,10 +91,10 @@ extension CaseTemplates {
             key: "roadRage", category: .violent,
             headlines: ["Tire Iron on Marlowe Boulevard", "The Merge"],
             primaryLaw: "awdwisi", lesserLaw: "awdw", threshold: 4, lesserThreshold: 2,
-            specification: "Assaulted {V} with a tire iron, inflicting serious injury.",
+            specification: "Struck {V} in the face with a tire iron, a deadly weapon, inflicting serious injury: a fractured eye socket.",
             ageRange: 25...60, hasVictim: true,
             summaries: [
-                "After a near-collision at a merge on Marlowe Boulevard, both drivers got out. {V} ended up with a fractured eye socket. {D} says {VL} came at them with fists and a tire iron was the only thing in reach.",
+                "After a near-collision at a merge on Marlowe Boulevard, both drivers got out. {V} ended up with a fractured eye socket after {D} hit {V.him} in the face with a tire iron. {D} says {VL} came at them with fists and the tire iron was the only thing in reach.",
                 "Dashcam footage went viral: {D} swinging a tire iron at {V}'s windshield, then at {V.him}, at a red light in {HOOD}."
             ],
             prosecutionEvidence: [
@@ -389,7 +389,7 @@ extension CaseTemplates {
             key: "umpirePunch", category: .violent,
             headlines: ["Called Strike Three", "Little League Brawl"],
             primaryLaw: "aisi", lesserLaw: "simpleAssault", threshold: 4, lesserThreshold: 2,
-            specification: "Assaulted {V}, a youth baseball umpire, inflicting serious injury.",
+            specification: "Punched {V}, a youth baseball umpire, knocking {V.him} to the ground and inflicting serious injury: a broken hip.",
             ageRange: 30...55, hasVictim: true,
             summaries: [
                 "At a 12-and-under baseball game in {HOOD}, {D} walked onto the field after a called third strike and punched umpire {V}, 67. {VL} fell and broke a hip.",

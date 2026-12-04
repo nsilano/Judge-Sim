@@ -121,8 +121,10 @@ enum VictimProfiles {
             return ageFirst
         }()
 
+        // A name the game has shown before only counts as the same person when the age fits; otherwise it is a different person who happens to share it.
+        let rememberedHere = remembered.flatMap { abs((sessionYear - $0.birthYear) - age) <= 2 ? $0 : nil }
         let occupation: String
-        if let job = told?.occupation ?? statedOccupation(summary, name: name, last: last) ?? remembered?.occupation {
+        if let job = told?.occupation ?? statedOccupation(summary, name: name, last: last) ?? rememberedHere?.occupation {
             occupation = job.capitalizedFirst
         } else if age < 18 { occupation = age < 6 ? "Not yet in school" : "Student at a Hollis County school" }
         else if age >= 68 { occupation = "Retired " + rng.pick(["schoolteacher", "textile mill worker", "postal carrier", "farmer", "nurse", "machinist", "church secretary", "mail clerk", "welder", "bus driver", "seamstress", "tobacco farmer", "shipyard worker", "cafeteria cook", "bookkeeper"]) }
@@ -186,7 +188,7 @@ enum VictimProfiles {
         if let stated = told?.harm { harm = stated + harm.filter { $0.hasPrefix("Restitution") } }
 
         // Children have no record.
-        let record: String = age < 18 ? "No criminal record." : told?.record ?? remembered?.record ?? (rng.chance(0.8)
+        let record: String = age < 18 ? "No criminal record." : told?.record ?? rememberedHere?.record ?? (rng.chance(0.8)
             ? "No criminal record."
             : rng.pick(["One misdemeanor conviction (worthless check), more than ten years ago.",
                         "A dismissed simple assault charge from a decade ago.",

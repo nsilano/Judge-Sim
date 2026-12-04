@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.nurseryNight", category: .violent,
         headlines: ["Parent Charged in Deaths of Two Children", "Insanity Defense in {HOOD} Tragedy"],
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 3, lesserThreshold: 1,
-        specification: "Killed {KID1} and {KID2}, the defendant's children, with malice, premeditation, and deliberation.",
+        specification: "Killed {KID1} and {KID2}, the defendant's children, by smothering them in their beds (asphyxia), with malice, premeditation, and deliberation.",
         ageRange: 28...38, occupations: ["elementary school teacher"], hasVictim: false,
         summaries: [
             "On the night of {DATE}, {D}, a teacher on leave four months after the family's third child was born, was alone with the children in their home in {HOOD} while {D.his} spouse worked an overnight shift at the hospital. Shortly after 2 a.m. a neighbor found {DL} in the backyard, soaked and shivering, saying \"they're safe now.\" Inside, the two older children, {KID1}, 6, and {KID2}, 4, had died of asphyxia in their beds. The baby was unharmed. In the months since the birth, {DL} had been seen by three providers and had stopped sleeping. The State says {DL} chose a night alone. The defense says {DL} was in a postpartum psychosis and believed {D.he} was rescuing the children from something worse."
@@ -222,7 +222,7 @@ extension StoryCases {
         key: "story.kennelShooting", category: .violent,
         headlines: ["Car Dealer Charged in Spouse's Shooting", "The Video in the Horse Barn"],
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 5, lesserThreshold: 3,
-        specification: "Killed {V}, the defendant's spouse, with a rifle, with malice, premeditation, and deliberation.",
+        specification: "Shot and killed {V}, the defendant's spouse, with a rifle, with malice, premeditation, and deliberation.",
         secondary: [
             SecondaryCharge(lawID: "embezzlement100k", specification: "As dealership owner, embezzled $1.2 million in customer down payments meant for lenders.", chance: 1.0, threshold: 4),
             SecondaryCharge(lawID: "obstruction", specification: "Obstructed justice by lying to investigators about being at the house during the shooting.", chance: 1.0, threshold: 4)
@@ -324,7 +324,7 @@ extension StoryCases {
         key: "story.missingToddler", category: .family,
         headlines: ["Parent Charged After Child Missing 19 Days", "Cadaver Dog Alerts in Garage"],
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 4, lesserThreshold: 2,
-        specification: "Killed {KID}, age three, the defendant's child, with malice, premeditation, and deliberation.",
+        specification: "Killed {KID}, age three, the defendant's child, by drugging and suffocating the child, with malice, premeditation, and deliberation.",
         secondary: [
             SecondaryCharge(lawID: "concealingDeath", specification: "Concealed the death of {KID} by hiding {KID}'s body in a storage tote in a creek bed.", chance: 1.0, threshold: 2),
             SecondaryCharge(lawID: "falseReport", specification: "Made a false report to the Hollis County Sheriff's Office that {KID} had been taken from a park.", chance: 1.0, threshold: 2),
@@ -426,9 +426,9 @@ extension StoryCases {
         key: "story.streetRifle", category: .violent,
         headlines: ["Teen Guarding Store Shoots Two After Hurricane", "Protector or Vigilante?"],
         primaryLaw: "murder2", lesserLaw: "volManslaughter", threshold: 1, lesserThreshold: 1,
-        specification: "Killed {V} with a rifle, with malice.",
+        specification: "Shot and killed {V} with a rifle, firing three times, with malice.",
         secondary: [
-            SecondaryCharge(lawID: "awdwikisi", specification: "Assaulted {VL}'s friend with a rifle, with intent to kill, inflicting serious injury.", chance: 1.0, threshold: 1)
+            SecondaryCharge(lawID: "awdwikisi", specification: "Shot {VL}'s friend with a rifle, with intent to kill, wounding the friend and inflicting serious injury.", chance: 1.0, threshold: 1)
         ],
         ageRange: 19...19, occupations: ["community college student"], hasVictim: true,
         summaries: [

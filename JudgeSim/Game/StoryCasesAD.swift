@@ -402,7 +402,7 @@ extension StoryCases {
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 8, lesserThreshold: 6,
         specification: "Killed {V} by shooting {V.him} in the chest during the perpetration of a robbery with a firearm (first-degree murder under the felony murder rule).",
         secondary: [
-            SecondaryCharge(lawID: "dangerousRobbery", specification: "Took a pair of sneakers worth $650 from {V} by the use of a firearm, endangering {V}'s life.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "dangerousRobbery", specification: "Took a pair of sneakers worth $650 from {V} by pulling a pistol in the back seat of {V.his} car, and shooting {V.him} twice in the chest when {V.he} grabbed for the shoes, endangering {V.his} life.", chance: 1.0, threshold: 0)
         ],
         ageRange: 18...24, occupations: ["unemployed", "fast-food worker"], hasVictim: true,
         summaries: [

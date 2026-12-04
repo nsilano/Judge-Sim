@@ -118,13 +118,13 @@ extension StoryCases {
         secondary: [
             SecondaryCharge(lawID: "murder1", specification: "With premeditation and deliberation, killed {VIC2}, a member of a children's dance troupe, by driving an SUV through the parade.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "murder1", specification: "With premeditation and deliberation, killed {VIC3}, a parade volunteer, by driving an SUV through the parade.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "awdwikisi", specification: "Assaulted parade spectators and marchers with a deadly weapon, an SUV, with intent to kill, injuring 41 people.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "assaultFemale", specification: "Assaulted the mother of {D.his} child in a gas station parking lot minutes before the parade.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "awdwikisi", specification: "Drove a red SUV, a deadly weapon, into parade spectators and marchers on Main Street, with intent to kill, injuring 41 people.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "assaultFemale", specification: "Assaulted the mother of {D.his} child in a gas station parking lot at about 4:33 p.m., minutes before the parade, by shoving her against the SUV and running over her foot as {D.he} drove away.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "fleeing", specification: "Fled from a police officer who tried to stop the SUV on Main Street.", chance: 1.0, threshold: 0)
         ],
         ageRange: 36...42, occupations: ["unemployed", "aspiring rapper"], forcedPriorOffenses: ["Assault on a Female", "Assault on a Female"], hasVictim: true,
         summaries: [
-            "On {DATE}, minutes after a fight with the mother of {D.his} child in a gas station lot, {D} drove a red SUV past a barricade onto Main Street during the {CITY} Christmas parade. Video from a dozen phones shows the SUV weaving through the parade route at about 30 mph for a block and a half, through a high-school band, a grandmothers' dance troupe, and a children's dance team. An officer stood in front of the SUV and pounded on the hood; the driver swerved around. Three people died, including {V}, and 41 were injured. {DL} was found at a nearby house, asking for a ride. {DL} was out on bail at the time on another assault charge involving the same woman."
+            "On {DATE}, minutes after shoving the mother of {D.his} child against the SUV in a gas station lot and running over her foot as {D.he} left, {D} drove a red SUV past a barricade onto Main Street during the {CITY} Christmas parade. Video from a dozen phones shows the SUV weaving through the parade route at about 30 mph for a block and a half, through a high-school band, a grandmothers' dance troupe, and a children's dance team. An officer stood in front of the SUV and pounded on the hood; the driver swerved around. Three people died, including {V}, and 41 were injured. {DL} was found at a nearby house, asking for a ride. {DL} was out on bail at the time on another assault charge involving the same woman."
         ],
         prosecutionEvidence: [
             E(.video, 3, "Parade Videos", "Fourteen phone and body-camera videos showing the SUV's path, swerves around obstacles, and continued acceleration through crowds."),

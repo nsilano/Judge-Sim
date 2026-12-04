@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.harborDisappearance", category: .violent,
         headlines: ["Pregnant Spouse Vanishes on Thanksgiving Morning", "Kayaking Alibi Under Scrutiny"],
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 6, lesserThreshold: 4,
-        specification: "Killed {V}, the defendant's spouse, with malice, premeditation, and deliberation.",
+        specification: "Killed {V}, the defendant's spouse, who was seven months pregnant, by means the State has not determined, with malice, premeditation, and deliberation.",
         secondary: [
             SecondaryCharge(lawID: "concealingDeath", specification: "Concealed the death of {V} by disposing of {V.his} body in {LAKE}.", chance: 1.0, threshold: 4),
             SecondaryCharge(lawID: "obstruction", specification: "Obstructed justice by giving investigators a false account of the morning {V} disappeared.", chance: 1.0, threshold: 4)

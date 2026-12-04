@@ -485,7 +485,13 @@ enum GenericPools {
         PriorSeed(offense: "PWISD Cocaine", ncClass: .H, sentences: ["8–19 months active", "6–17 months suspended, 36 months probation"]),
         PriorSeed(offense: "Common Law Robbery", ncClass: .G, sentences: ["13–25 months active", "10–21 months active"]),
         PriorSeed(offense: "Second-Degree Burglary", ncClass: .G, sentences: ["12–24 months active", "10–21 months suspended, 36 months probation"]),
-        PriorSeed(offense: "Assault with a Deadly Weapon Inflicting Serious Injury", ncClass: .E, sentences: ["25–42 months active", "20–36 months active"])
+        PriorSeed(offense: "Assault with a Deadly Weapon Inflicting Serious Injury", ncClass: .E, sentences: ["25–42 months active", "20–36 months active"]),
+        PriorSeed(offense: "Communicating Threats", ncClass: .misd1, sentences: ["30 days suspended, 12 months unsupervised probation", "Prayer for judgment continued"]),
+        PriorSeed(offense: "Second-Degree Trespass", ncClass: .misd3, sentences: ["$100 fine and costs", "Time served"]),
+        PriorSeed(offense: "Injury to Personal Property", ncClass: .misd1, sentences: ["30 days suspended, 12 months probation", "$150 fine and costs"]),
+        PriorSeed(offense: "Obtaining Property by False Pretenses", ncClass: .H, sentences: ["6–17 months suspended, 30 months probation", "6–17 months active"]),
+        PriorSeed(offense: "Forgery of an Instrument", ncClass: .I, sentences: ["4–14 months suspended, 24 months probation", "5–15 months active"]),
+        PriorSeed(offense: "Possession of Firearm by a Felon", ncClass: .G, sentences: ["10–21 months suspended, 36 months probation", "13–25 months active"])
     ]
 
     static let otherCounties = [

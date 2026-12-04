@@ -380,7 +380,7 @@ enum NameBank {
         }
         // Practically unreachable: build one by hand from the full lists.
         for first in firstNames.shuffled(using: &rng) where gender.map({ self.gender(of: first) == $0 }) ?? true {
-            for last in personSurnames where !taken.contains("\(first) \(last)") && !used.contains("\(first) \(last)") {
+            for last in personSurnames where NameOrigins.fits(first: first, last: last) && !taken.contains("\(first) \(last)") && !used.contains("\(first) \(last)") {
                 used.insert("\(first) \(last)")
                 return "\(first) \(last)"
             }
@@ -391,9 +391,22 @@ enum NameBank {
     /// Surnames given to new people lately, across cases, so the same family name doesn't turn up case after case.
     nonisolated(unsafe) static var recentSurnames: [String] = []
 
+    /// A first and last name from the same background. Surnames from another background go to a common American first name
+    /// only now and then, as second-generation families do.
+    private static func plausiblePair(using rng: inout SeededRNG) -> String {
+        for _ in 0..<80 {
+            let first = rng.pick(firstNames), last = rng.pick(personSurnames)
+            guard NameOrigins.fits(first: first, last: last) else { continue }
+            // Most of the county's surnames from elsewhere belong to people with names from there too.
+            if NameOrigins.origin(ofFirst: first) == nil, NameOrigins.origin(ofLast: last) != nil, !rng.chance(0.35) { continue }
+            return "\(first) \(last)"
+        }
+        return "\(rng.pick(["James", "Mary", "Robert", "Linda"])) \(rng.pick(personSurnames))"
+    }
+
     static func person(using rng: inout SeededRNG, excluding used: inout Set<String>) -> String {
         for attempt in 0..<170 {
-            let name = "\(rng.pick(firstNames)) \(rng.pick(personSurnames))"
+            let name = plausiblePair(using: &rng)
             let last = name.components(separatedBy: " ").last ?? name
             let recent = attempt < 150 && recentSurnames.contains(last)
             if !used.contains(name) && !used.contains(last) && !recent {
@@ -404,6 +417,6 @@ enum NameBank {
                 return name
             }
         }
-        return "\(rng.pick(firstNames)) \(rng.pick(personSurnames))"
+        return plausiblePair(using: &rng)
     }
 }

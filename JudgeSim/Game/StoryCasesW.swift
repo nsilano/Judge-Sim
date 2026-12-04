@@ -194,7 +194,7 @@ extension StoryCases {
         key: "story.boatLanding", category: .violent,
         headlines: ["Fight at Boat Ramp Leaves Fisherman With Fractured Skull", "Paddle Swing Was Self-Defense, Boater Says"],
         primaryLaw: "awdwisi", lesserLaw: "aisi", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with a deadly weapon, a wooden boat paddle, inflicting serious injury.",
+        specification: "Struck {V} with a wooden boat paddle, a deadly weapon, knocking {V.him} onto a dock cleat and inflicting serious injury: a fractured skull.",
         secondary: [],
         ageRange: 28...58, occupations: ["commercial fisherman", "marine mechanic", "charter boat captain"], hasVictim: true,
         summaries: [
