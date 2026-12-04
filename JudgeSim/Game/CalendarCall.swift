@@ -992,7 +992,7 @@ enum CalendarCalls {
         } else if soundness == .thin {
             defenseAsk += " The State's evidence is thin: \(CaseSoundness.evidence(c))."
         }
-        var summary = "\(d.name), \(d.age), arrested this week on \(law?.title.lowercased() ?? "a felony"). \(record). \(money.short(against: scale.wantsSecured || violentOffense ? scale.secured : nil))"
+        var summary = "\(d.name), \(d.age), arrested this week on \(c.charges.isEmpty ? "a felony" : chargesPhrase(c)). \(record). \(money.short(against: scale.wantsSecured || violentOffense ? scale.secured : nil))"
         var flightRisk = flight
         var floor = 500
         var suggested = high
@@ -1006,7 +1006,7 @@ enum CalendarCalls {
             flightRisk = min(0.7, flight + 0.15)
             unavailable = (unavailable ?? []).union([0, 1, 2])
             let missedWord = SentenceFormat.shortDate(missed)
-            summary = "Back on your order for arrest: \(d.name) missed court on \(missedWord) (\(law?.title.lowercased() ?? "the charges")) and was picked up \(SentenceFormat.shortDate(served)). \(record). \(money.short(against: suggested))"
+            summary = "Back on your order for arrest: \(d.name) missed court on \(missedWord) (\(c.charges.isEmpty ? "the charges" : chargesPhrase(c))) and was picked up \(SentenceFormat.shortDate(served)). \(record). \(money.short(against: suggested))"
             stateAsk = "$\(suggested.formatted()) secured. Why: \(d.lastName) missed court, and the charge and record point to about that figure; G.S. 15A-534(d1) sets a floor of at least double the last secured bond, or $1,000, whichever is more: $\(minimum.formatted()) here."
             defenseAsk = Variety.pick(["\(d.lastName) says the notice went to an old address; asks for the $\(minimum.formatted()) minimum.",
                                    "\(d.lastName) mixed up the date; asks for the $\(minimum.formatted()) minimum.",
@@ -1223,7 +1223,7 @@ enum CalendarCalls {
         let (stateWeeks, defenseWeeks) = prepWeeks(for: c)
         return CalendarMatter(kind: .arraignment, personID: d.personID, personName: d.name, personAge: d.age, occupation: d.occupation,
                               docket: c.docket,
-                              summary: "\(d.name) pleads not guilty to \(counts) count\(counts == 1 ? "" : "s") (\(c.charges.first?.law.title.lowercased() ?? "the indictment")). \(jailed ? "In custody." : "Out on bond.")",
+                              summary: "\(d.name) pleads not guilty to \(counts) count\(counts == 1 ? "" : "s") (\(c.charges.isEmpty ? "the indictment" : chargesPhrase(c))). \(jailed ? "In custody." : "Out on bond.")",
                               stateAsk: "Ready in about \(stateWeeks) week\(stateWeeks == 1 ? "" : "s").",
                               defenseAsk: "Wants \(defenseWeeks) week\(defenseWeeks == 1 ? "" : "s") for discovery.",
                               options: ["Set the trial date now"],
@@ -1869,4 +1869,31 @@ extension CalendarCalls {
         "Objects: the defense never sent the State its witness list, and the State needs time to run them down.",
         "Objects: the State is waiting on the chief judge's ruling on a pending motion that controls how the case is tried.",
     ]
+}
+
+
+/// Every count in a case, grouped by offense: "seven counts of first-degree burglary and resisting a public officer".
+func chargesPhrase(_ c: CourtCase) -> String {
+    let words = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+    var order: [String] = []
+    var counts: [String: Int] = [:]
+    for charge in c.charges {
+        let title = charge.law.title.lowercasedPhrase
+        if counts[title] == nil { order.append(title) }
+        counts[title, default: 0] += 1
+    }
+    let parts = order.map { title -> String in
+        let n = counts[title] ?? 1
+        return n > 1 ? "\(n < words.count ? words[n] : String(n)) counts of \(title)" : title
+    }
+    switch parts.count {
+    case 0: return "the charges"
+    case 1: return parts[0]
+    case 2: return "\(parts[0]) and \(parts[1])"
+    default:
+        // Two offenses by name, then a count of the rest, so a long list never repeats a phrase.
+        let named = order.prefix(2).reduce(0) { $0 + (counts[$1] ?? 1) }
+        let rest = c.charges.count - named
+        return "\(parts[0]), \(parts[1]) and \(rest) more count\(rest == 1 ? "" : "s")"
+    }
 }

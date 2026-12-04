@@ -159,7 +159,7 @@ extension StoryCases {
         key: "story.ferryPilotBreath",
         category: .traffic,
         headlines: ["Ferry Pilot Tests Over Limit Before Morning Crossing", "Deckhands Smell Alcohol"],
-        law: "dwi",
+        law: "boatingImpaired",
         threshold: 7,
         spec: "Operated a commercial vessel while under the influence, on {DATE}.",
         ages: 18...60,

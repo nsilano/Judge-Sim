@@ -43,7 +43,7 @@ enum StoryProfiler {
         LicensedTrade(title: "financial professional", authority: "the N.C. Department of Insurance", keywords: ["financial advisor", "insurance", "mortgage", "broker", "underwriter", "accountant", "cpa", "bookkeeper", "tax"], trust: true),
         LicensedTrade(title: "bail bondsman", authority: "the N.C. Department of Insurance", keywords: ["bondsman", "bail bond"], trust: true),
         LicensedTrade(title: "security guard", authority: "the N.C. Private Protective Services Board", keywords: ["security guard", "armed guard", "guard"], dutyOfCare: true),
-        LicensedTrade(title: "licensed contractor", authority: "the N.C. Licensing Board for General Contractors", keywords: ["contractor", "electrician", "plumber", "hvac", "roofer", "builder"], trust: true),
+        LicensedTrade(title: "licensed contractor", authority: "the N.C. Licensing Board for General Contractors", keywords: ["contractor", "electrician", "plumber", "hvac", "builder"], trust: true),
         LicensedTrade(title: "professional driver", authority: "the N.C. Division of Motor Vehicles", keywords: ["bus driver", "school bus", "truck driver", "trucker", "tractor-trailer", "cdl", "rideshare driver", "delivery driver"]),
     ]
 

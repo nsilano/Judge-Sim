@@ -359,7 +359,7 @@ extension StoryVariants {
         key: "story.ferryPilotBreath",
         category: .traffic,
         headlines: ["Tugboat Captain Tests Over Limit Before Barge Run", "Crew Smelled Alcohol at Dock"],
-        law: "dwi",
+        law: "boatingImpaired",
         threshold: 7,
         spec: "Operated a commercial vessel while under the influence, on {DATE}.",
         ages: 18...60,

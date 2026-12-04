@@ -53,6 +53,7 @@ import Foundation
     var soundBy: [String: [CaseSoundness: Int]] = [:]
     var soundByClass: [String: [CaseSoundness: Int]] = [:]
     var soundByBand: [String: [CaseSoundness: Int]] = [:]
+    var singleByLaw: [String: Int] = [:]
     var chargeCount: [String: Int] = [:], felonyShare = 0, withVictim = 0, victimDied = 0
     var mainLaw: [String: Int] = [:], chargeLaws: [String: Int] = [:]
     var ageB: [String: Int] = [:], sexes: [String: Int] = [:], priorsB: [String: Int] = [:], occ: [String: Int] = [:]
@@ -80,6 +81,7 @@ import Foundation
             let cls = c.charges.compactMap { $0.law.ncClass }.min { $0.severity < $1.severity }.map { $0.isFelony ? "Felony \($0.rawValue)" : "Misdemeanor \($0.rawValue)" } ?? "No class"
             soundByClass[cls, default: [:]][s, default: 0] += 1
             soundByBand[(isStory ? "story " : "generic ") + "\(band)", default: [:]][s, default: 0] += 1
+            if c.charges.count == 1 { singleByLaw[c.charges[0].lawID, default: 0] += 1 }
             chargeCount["\(c.charges.count) charge\(c.charges.count == 1 ? "" : "s")", default: 0] += 1
             if c.charges.contains(where: { $0.law.ncClass?.isFelony == true }) { felonyShare += 1 }
             mainLaw[c.charges.first?.law.title ?? "?", default: 0] += 1
@@ -146,6 +148,7 @@ import Foundation
     table("Evidence minus threshold (positive means the State clears it)", strengthGap)
     head("4. What a case contains")
     table("Charges per case", chargeCount)
+    table("Main offense of single-charge cases", singleByLaw)
     table("Main offense (top 45)", mainLaw, top: 45)
     table("Every charge, counting all counts (top 45)", chargeLaws, total: chargeLaws.values.reduce(0, +), top: 45)
     table("State exhibits per case", evidenceState)

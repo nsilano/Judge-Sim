@@ -555,7 +555,7 @@ extension StoryVariants {
         law: "embezzlement100k",
         threshold: 8,
         spec: "Embezzled over $100,000 belonging to {V}, a labor local, by a person in a position of trust, on or about {DATE}.",
-        ages: 18...60,
+        ages: 33...62,
         victim: true,
         summary: "A local's treasurer, {D}, wrote himself reimbursement checks for trips never taken, totaling $110,000 over three years. {DL} says the board approved travel.",
         state: [E(.document, 3, "Check Images", "Checks payable to {D}."), E(.document, 3, "Travel Records", "No trips booked."), E(.statement, 2, "Member", "'No one approved it.'")],

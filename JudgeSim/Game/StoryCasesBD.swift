@@ -417,7 +417,7 @@ extension StoryCases {
         law: "embezzlement100k",
         threshold: 8,
         spec: "Embezzled over $100,000 belonging to {V}, a labor union, by a person in a position of trust, on or about {DATE}.",
-        ages: 18...60,
+        ages: 33...62,
         victim: true,
         summary: "A union treasurer, {D}, wrote himself checks totaling $130,000 over four years from a dues account. {DL} says they were approved expenses. The checks began four years before the audit. The bylaws allow no such payments, and a member says no one approved them.",
         state: [E(.document, 3, "Check Images", "Checks payable to {D}."), E(.document, 3, "Bylaws", "No such payments allowed."), E(.statement, 2, "Member", "'No one approved it.'")],

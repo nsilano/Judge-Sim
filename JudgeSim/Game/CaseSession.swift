@@ -428,6 +428,12 @@ final class CaseSession: ObservableObject {
     func verdictOptions(_ charge: Charge) -> [Verdict] {
         // The insanity verdict is open only when the defense gave notice of it (G.S. 15A-959).
         let insanity: [Verdict] = insanityDefenseRaised ? [.insanity] : []
+        // A count pleaded in the alternative (possessing the property the defendant is already convicted of taking) is
+        // dismissed once the taking itself is found: nobody is convicted twice for the same property.
+        if ["possStolen", "misdLarceny"].contains(charge.lawID), charge.specification.hasPrefix("In the alternative"),
+           courtCase.charges.contains(where: { $0.id != charge.id && $0.lawID != charge.lawID && [.guilty, .lesser].contains(rulings.verdicts[$0.id]) }) {
+            return [.dismissed]
+        }
         switch rulings.halftime[charge.id] {
         // A count dismissed at halftime stays dismissed; otherwise the court can still dismiss for insufficient
         // evidence at the close of all the evidence, or find the defendant not guilty as fact-finder.

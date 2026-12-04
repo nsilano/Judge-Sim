@@ -364,7 +364,7 @@ extension StoryCases {
         headlines: ["Argument Over Parking Space Ends With a Shove", "Man Charged With Assault After Church Lot Dispute"],
         primaryLaw: "simpleAssault", lesserLaw: nil, threshold: 5, lesserThreshold: 0,
         specification: "Assaulted {V} by pushing {V.him} in the chest with both hands, on {DATE}.",
-        ageRange: 28...66, occupations: ["retired mechanic", "church deacon", "insurance adjuster"], hasVictim: true,
+        ageRange: 46...66, occupations: ["retired mechanic", "church deacon", "insurance adjuster"], hasVictim: true,
         summaries: [
             "On {DATE}, after a funeral at a church in {HOOD}, {D} and {V} reached the last parking space near the door at the same time. Words were exchanged. {D.He} got out and walked to {V}'s window. According to {V}, {DL} shoved {V.him} in the chest when {V.he} got out of the car, and {V.he} stumbled into the neighboring bumper. {DL} says {V} stepped toward {D.him} with a closed fist and {D.he} put out {D.his} hands to keep {V.him} back. A church usher saw part of it."
         ],
