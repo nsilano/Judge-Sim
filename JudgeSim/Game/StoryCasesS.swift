@@ -13,7 +13,7 @@ extension StoryCases {
         primaryLaw: "murder1", lesserLaw: "murder2", threshold: 10, lesserThreshold: 8,
         specification: "With premeditation and deliberation, killed {V}, the defendant's son, with a shotgun at the dog kennels on the family property.",
         secondary: [
-            SecondaryCharge(lawID: "murder1", specification: "With premeditation and deliberation, killed {VIC2}, the defendant's wife, with a rifle at the dog kennels.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "murder1", specification: "With premeditation and deliberation, shot and killed {VIC2}, the defendant's wife, with five rounds from a rifle at the dog kennels.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "embezzlement100k", specification: "Embezzled $3.4 million from his law firm and clients, including a settlement owed to the family of a housekeeper.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "obstruction", specification: "Lied to investigators about being at the kennels, and staged a roadside shooting of himself to gain sympathy.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "falseReport", specification: "Falsely reported to police that a stranger shot him on a roadside three months after the killings.", chance: 1.0, threshold: 0)
@@ -428,7 +428,7 @@ extension StoryCases {
         specification: "Unlawfully and with malice killed {V} by shooting into {V.his} car on the interstate.",
         secondary: [
             SecondaryCharge(lawID: "dischargingOccupied", specification: "Discharged a handgun into a moving vehicle occupied by {V} and a passenger.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "awdwik", specification: "Assaulted the passenger, {ALT}, with a deadly weapon with intent to kill; a bullet grazed the passenger's arm.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "awdwik", specification: "Assaulted the passenger, {ALT}, with a deadly weapon with intent to kill, by firing four shots through the passenger window; a bullet grazed the passenger's arm.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "recklessDriving", specification: "Drove at more than 95 mph, weaving through traffic in pursuit of {V}'s car.", chance: 1.0, threshold: 0)
         ],
         ageRange: 29...44, occupations: ["HVAC technician", "landscaper", "insurance adjuster"], hasVictim: true,

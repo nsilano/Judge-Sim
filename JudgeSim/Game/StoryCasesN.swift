@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.joggerChase", category: .violent,
         headlines: ["Jogger Shot After Neighbors Chase Him Through {HOOD}", "Defense Claims Citizen's Arrest in Jogger's Death"],
         primaryLaw: "murder2", lesserLaw: "volManslaughter", threshold: 9, lesserThreshold: 7,
-        specification: "Unlawfully and with malice killed {V} with a shotgun after pursuing {V.him} in a pickup truck.",
+        specification: "Unlawfully and with malice shot and killed {V} with a shotgun after pursuing {V.him} in a pickup truck.",
         secondary: [
             SecondaryCharge(lawID: "kidnapping2", specification: "Unlawfully restrained {V} by cornering {V.him} with a pickup truck on {STREET}.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "assaultPointingGun", specification: "Pointed a shotgun at {V} from the bed of a pickup truck during the chase.", chance: 1.0, threshold: 0),
@@ -112,7 +112,7 @@ extension StoryCases {
         key: "story.wrongApartment", category: .violent,
         headlines: ["Off-Duty Officer Shoots Neighbor in His Own Apartment", "Officer Says She Thought She Was Home"],
         primaryLaw: "murder2", lesserLaw: "volManslaughter", threshold: 8, lesserThreshold: 6,
-        specification: "Unlawfully and with malice killed {V} in {V.his} own apartment with a service pistol.",
+        specification: "Unlawfully and with malice shot and killed {V} in {V.his} own apartment, firing a service pistol twice.",
         ageRange: 28...36, occupations: ["Port Hollis police officer"], hasVictim: true,
         summaries: [
             "At 9:58 p.m. on {DATE}, {D}, a Port Hollis police officer, came home from a fourteen-hour shift to the Harbor View apartments, parked on the fourth floor of the garage instead of the third, and walked to the apartment directly above {D.hers}. The door was ajar. Inside, {V}, 26, an accountant, was eating ice cream on the couch. {DL} drew {D.his} service pistol and fired twice, killing {V.him}. {DL} says {D.he} believed {D.he} was in {D.his} own apartment and that {VL} was a burglar coming toward {D.him}. The apartment had a bright red doormat; {DL}'s had none."

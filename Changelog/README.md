@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-07 Records that tell a story, names that fit, and charges that say what happened](2026-12-07-records-names-weapons-and-case-facts.md) | Priors can be serial or escalating, names match cultural background, weapon charges say how the weapon was used, bond standing says when a side got what it asked |
 | [2026-12-06 Reactions, year summaries, news wording and timeline fixes](2026-12-06-reactions-summaries-and-fixes.md) | Reaction lines fit the verdict, year summaries count acquittals and revocations, jail credit notes, news wording fixes, varied second counts, and open cases keep their full timeline.; plea terms show a live appeal-risk meter, and arrests wait for release from a sentence |
 | [2026-12-05 Multi-incident cases, bond hearing counts, and consistency fixes](2026-12-05-series-cases-and-consistency.md) | Multi-incident cases have their own victims, dates and witnesses; bond hearings name every count; shorter calendar cards; vessel impairment law; resume and age fixes. |
 | [2026-12-04 Case variety, more charges, more jobs](2026-12-04-variety-charges-and-jobs.md) | Nearly every case has two or more counts, the director spreads genres and adds vehicle and homicide cases, about 190 jobs, a tidy resume tab, victim ages everywhere, and a full jail no longer slows cases |

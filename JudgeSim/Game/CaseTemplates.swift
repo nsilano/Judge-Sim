@@ -26,7 +26,7 @@ enum CaseTemplates {
         key: "storeRobbery", category: .violent,
         headlines: ["Gunpoint Robbery at {BIZ}", "The Masked Robber of {STREET}"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 8, lesserThreshold: 6,
-        specification: "Robbed {V} at {BIZ} while armed with {WEAPON}.",
+        specification: "Robbed {V} at {BIZ} by pointing {WEAPON} at {V.him} and demanding the money in the register.",
         ageRange: 19...38, hasVictim: true,
         summaries: [
             "At {TIME} on {DATE}, a masked person walked into {BIZ} on {STREET}, pointed {WEAPON} at the clerk, {V}, and left with {AMT} from the register. Nine days later, police arrested {D} on an anonymous tip.",
@@ -86,7 +86,7 @@ enum CaseTemplates {
         key: "barFight", category: .violent,
         headlines: ["Closing Time at {BAR}", "One Wound, Two Stories"],
         primaryLaw: "murder2", lesserLaw: "volManslaughter", threshold: 5, lesserThreshold: 3,
-        specification: "Killed {V} with a knife outside {BAR}.",
+        specification: "Killed {V} by stabbing {V.him} once in the chest with a knife outside {BAR}.",
         ageRange: 22...50, hasVictim: true,
         summaries: [
             "At closing time outside {BAR}, an argument between {D} and {V} over a spilled drink turned into a fight. {V} died of a single stab wound to the chest. {DL} says {VL} attacked first and was choking {DL} against a wall.",
@@ -293,7 +293,7 @@ enum CaseTemplates {
         key: "policeForce", category: .violent,
         headlines: ["Nine Swings", "The Taillight Stop"],
         primaryLaw: "awdwisi", lesserLaw: "awdw", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with a deadly weapon (a police baton), inflicting serious injury.",
+        specification: "Struck {V} nine times with a police baton, a deadly weapon, inflicting serious injury: a broken arm and a fractured bone around the eye.",
         ageRange: 29...50, occupations: ["police officer, 7 years on the force", "police sergeant, 11 years on the force"],
         hasVictim: true,
         summaries: [

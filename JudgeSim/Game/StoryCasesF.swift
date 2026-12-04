@@ -109,7 +109,7 @@ extension StoryCases {
         key: "story.fenceLine", category: .violent,
         headlines: ["Neighbor Shot Over Fence Dispute", "Did the Castle Doctrine Apply in the Backyard?"],
         primaryLaw: "murder2", lesserLaw: "volManslaughter", threshold: 1, lesserThreshold: 1,
-        specification: "Killed {V} with a shotgun, with malice.",
+        specification: "Shot and killed {V} with a shotgun, with malice.",
         ageRange: 68...68, occupations: ["retired machinist"], hasVictim: true,
         summaries: [
             "For two years {D} and {D.his} neighbor {V} fought over a property line in {HOOD}: surveys, a lawsuit, a torn-down fence, a magistrate's order. At about {TIME} on {DATE}, {VL} came into {DL}'s backyard with a sledgehammer to knock down a new fence post. {DL} came out the back door with a shotgun and told {VL} to leave. {VL} walked toward the porch. {DL} fired once from the porch steps; {VL} died in the yard twelve feet away. {DL} says {VL} came at {DL} with the sledgehammer raised. The State says {VL} was turning away and the hammer was down."

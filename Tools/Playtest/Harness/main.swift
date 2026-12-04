@@ -1475,6 +1475,41 @@ if args.count > 2 && args[1] == "profiles" {
     MainActor.assumeIsolated { profileSweep(reps: Int(args.count > 3 ? args[3] : "") ?? 4, out: args[2]) }
     exit(0)
 }
+if args.count > 1 && args[1] == "priorsample" {
+    MainActor.assumeIsolated {
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        var shown = 0
+        for (i, t) in CaseTemplates.all.enumerated() where shown < 40 {
+            var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 7000 + i, recentTemplateKeys: [])
+            ctx.reservedNames = game.namesInPlay()
+            var trng = SeededRNG(seed: UInt64(i) &* 31 &+ 11)
+            let c = CaseGenerator.build(t, seed: UInt64(i) &+ 5, band: .close, context: ctx, rng: &trng)
+            if c.defendant.priors.count >= 3 {
+                print("\(c.defendant.name), \(c.defendant.age): " + c.defendant.priors.map { "\($0.offense) \($0.year)" }.joined(separator: "; "))
+                shown += 1
+            }
+        }
+    }
+    exit(0)
+}
+if args.count > 1 && args[1] == "summarylen" {
+    MainActor.assumeIsolated {
+        var buckets: [String: Int] = [:]
+        var short: [(Int, String, String)] = []
+        for t in CaseTemplates.all + StoryCases.all + StoryVariants.all + FollowUpCases.all {
+            for sm in t.summaries {
+                let n = sm.split(separator: " ").count
+                buckets[n < 30 ? "<30" : n < 45 ? "30-44" : n < 60 ? "45-59" : n < 80 ? "60-79" : "80+", default: 0] += 1
+                if n < 45 { short.append((n, t.key, sm)) }
+            }
+        }
+        print(buckets.sorted { $0.key < $1.key })
+        for (n, k, sm) in short.sorted(by: { $0.0 < $1.0 }).prefix(12) { print(n, k, sm.prefix(160)) }
+        print("templates with fewer than 45 words in any summary:", Set(short.map { $0.1 }).count)
+    }
+    exit(0)
+}
 if args.count > 1 && args[1] == "strength" {
     MainActor.assumeIsolated {
         let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())

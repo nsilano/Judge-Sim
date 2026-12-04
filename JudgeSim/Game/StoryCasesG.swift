@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.breakRoomCoffee", category: .violent,
         headlines: ["Coworker Charged With Poisoning Supervisor's Coffee", "Antifreeze in the Break Room"],
         primaryLaw: "awdwikisi", lesserLaw: "awdwisi", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with ethylene glycol, a deadly weapon, with intent to kill, inflicting serious injury.",
+        specification: "Poisoned {V} by putting ethylene glycol, a deadly weapon, in {V.his} coffee thermos over three weeks, with intent to kill, inflicting serious injury: kidney failure that requires dialysis.",
         secondary: [
             SecondaryCharge(lawID: "attemptedMurder1", specification: "With premeditation and deliberation, attempted to kill {V} by poisoning {V.his} coffee.", chance: 1.0, threshold: 8)
         ],
@@ -308,7 +308,7 @@ extension StoryCases {
         key: "story.roadBlockade", category: .violent,
         headlines: ["Driver Plows Through Protesters, Injuring One", "Fear or Rage on {STREET}?"],
         primaryLaw: "awdwisi", lesserLaw: "awdw", threshold: 2, lesserThreshold: 1,
-        specification: "Assaulted {V} with a motor vehicle, a deadly weapon, inflicting serious injury.",
+        specification: "Drove a car, a deadly weapon, into {V}, a protester standing in front of the bumper, inflicting serious injury: a fractured pelvis.",
         secondary: [
             SecondaryCharge(lawID: "recklessDriving", specification: "Drove into a crowd of protesters on {STREET}.", chance: 1.0, threshold: 1)
         ],

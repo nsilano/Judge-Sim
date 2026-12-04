@@ -306,7 +306,7 @@ extension StoryCases {
         key: "story.youthReferee", category: .violent,
         headlines: ["Parent Charged After Youth Soccer Referee's Jaw Broken", "Sideline Fight: 'The Ref Pushed Me First'"],
         primaryLaw: "aisi", lesserLaw: "simpleAssault", threshold: 5, lesserThreshold: 3,
-        specification: "Assaulted {V}, a youth soccer referee, by punching {V.him}, inflicting serious injury.",
+        specification: "Assaulted {V}, a youth soccer referee, by punching {V.him} on the field, inflicting serious injury: a jaw broken in two places.",
         secondary: [
             SecondaryCharge(lawID: "disorderly", specification: "Disrupted a youth soccer event by entering the field and fighting.", chance: 1.0, threshold: 3)
         ],

@@ -355,7 +355,7 @@ extension StoryCases {
         key: "story.bouncerFlashlight", category: .violent,
         headlines: ["Bar Patron's Skull Fractured in Fight With Bouncer", "Bouncer Says He Swung Flashlight in Self-Defense"],
         primaryLaw: "awdwisi", lesserLaw: "aisi", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with a deadly weapon, a steel tactical flashlight, inflicting serious injury, a skull fracture, on {DATE}.",
+        specification: "Struck {V} once in the head with a 14-inch steel flashlight, a deadly weapon, on {DATE}, knocking {V.him} onto the curb and inflicting serious injury: a skull fracture.",
         ageRange: 23...45, occupations: ["bouncer", "nightclub security guard"], hasVictim: true,
         summaries: [
             "At closing time on {DATE}, {D}, a bouncer at a bar on {STREET} in {HOOD}, walked {V} out the back door after {V} refused to leave. In the alley, {DL} hit {V} once in the head with a 14-inch steel flashlight. {V} fell and fractured {V.his} skull on the curb and spent nine days in the hospital. The alley camera shows {V} turning and raising {V.his} hands toward {DL} a second before the swing, but is too grainy to show whether {V} was holding anything. {DL} says {V} had threatened to \"cut\" {D.him} inside and reached into {V.his} pocket. Deputies found a closed folding knife in {V}'s jacket pocket at the hospital."

@@ -85,7 +85,7 @@ extension FollowUpCases {
         key: "story.followup.assaultAgain", category: .violent,
         headlines: ["Gas Pump Argument Ends With a Broken Eye Socket", "Back in Court After a Punch at the Pump"],
         primaryLaw: "aisi", lesserLaw: "simpleAssault", threshold: 7, lesserThreshold: 4,
-        specification: "Assaulted {V} and inflicted serious injury, a fractured orbital bone.",
+        specification: "Assaulted {V} by punching {V.him} once in the face, inflicting serious injury: a fractured orbital bone.",
         ageRange: 19...65, occupations: [], hasVictim: true,
         summaries: [
             "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D.he} was arrested on {DATE} at a gas station in {HOOD}. {V}, who had never met {DL}, says {DL} cut ahead of {V.him} for a pump, the two argued, and {DL} punched {V.him} once in the face, breaking the bone around {V.his} eye. The station's camera shows the argument and the punch but not the few seconds before it, when {DL} says {V} stepped toward {D.him} holding a tire gauge."

@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.softballBat", category: .violent,
         headlines: ["Rec-League Softball Fight Ends With Player Hospitalized", "Player Charged After Bat Swing Breaks Opponent's Eye Socket"],
         primaryLaw: "awdwisi", lesserLaw: "awdw", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with a deadly weapon, an aluminum softball bat, inflicting serious injury, at {PLACE.PARK} on {DATE}.",
+        specification: "Struck {V} in the face with an aluminum softball bat, a deadly weapon, at {PLACE.PARK} on {DATE}, inflicting serious injury: a broken orbital bone that required surgery and a titanium plate.",
         ageRange: 26...50, occupations: ["HVAC technician", "warehouse supervisor", "auto body painter"], hasVictim: true,
         summaries: [
             "On {DATE}, after a close coed rec-league game at {PLACE.PARK}, {V} and {D} argued at the gate between the field and the gravel lot about a play at home plate. Witnesses agree {V} pushed {DL} and followed {D.him} toward the cars, shouting. They disagree about what came next. {D.He} had a bag of bats over {D.his} shoulder. {D.He} pulled one out and swung once. It caught {V} beside the left eye and broke the orbital bone; {V} needed surgery and a titanium plate. {DL} says {V} came at {D.him} with fists raised and {D.he} swung to keep {V} off. Two teammates of {V}'s say {V} had stopped and turned away."
@@ -101,7 +101,7 @@ extension StoryCases {
         primaryLaw: "dischargingOccupied", lesserLaw: "awdw", threshold: 6, lesserThreshold: 4,
         specification: "Discharged a firearm into an occupied vehicle, a pickup truck in which {V} was a passenger, while it was in operation, on {DATE}.",
         secondary: [
-            SecondaryCharge(lawID: "awdwisi", specification: "Assaulted {V} with a deadly weapon, a .30-30 rifle, inflicting serious injury.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "awdwisi", specification: "Fired a .30-30 rifle, a deadly weapon, at a pickup truck as it backed out of {D}'s farm entrance, shattering the rear window and spattering glass into the face and neck of {V}, 18, a back-seat passenger, inflicting serious injury.", chance: 1.0, threshold: 0)
         ],
         ageRange: 52...71, occupations: ["farmer", "cattle farmer"], hasVictim: true,
         summaries: [
@@ -282,7 +282,7 @@ extension StoryCases {
         key: "story.securityGuardShot", category: .violent,
         headlines: ["Bar Security Guard Shoots Ejected Patron Outside Door", "Bouncer Says He Saw a Gun; Patron Was Holding a Phone"],
         primaryLaw: "awdwikisi", lesserLaw: "awdwisi", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with a deadly weapon, a handgun, with intent to kill, inflicting serious injury, outside {BAR} on {DATE}.",
+        specification: "Shot {V} in the hip with a handgun, a deadly weapon, with intent to kill, outside {BAR} on {DATE}, inflicting serious injury.",
         ageRange: 28...46, occupations: ["licensed security guard", "armed security officer"], hasVictim: true,
         summaries: [
             "Shortly before closing on {DATE}, {D}, the armed security guard at {BAR}, put {V} out the door after {V} threw a drink at a bartender. Ten minutes later {V} came back up the sidewalk toward the door, shouting, with something dark in {V.his} right hand. {DL} drew and fired three times. One round hit {V} in the hip. The object was a phone. {DL} says {V} had told {D.him} on the way out, \"I've got something in the car for you,\" and came back holding the dark object low like a pistol. The bar's door camera shows the approach but not {V}'s hand clearly."

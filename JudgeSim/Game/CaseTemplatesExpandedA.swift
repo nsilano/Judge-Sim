@@ -9,7 +9,7 @@ extension CaseTemplates {
             key: "dvStrangulation", category: .violent,
             headlines: ["The Kitchen on {STREET}", "The Victim Wants the Charges Dropped"],
             primaryLaw: "strangulation", lesserLaw: "assaultFemale", threshold: 9, lesserThreshold: 7,
-            specification: "Assaulted {V}, inflicting physical injury by strangulation.",
+            specification: "Assaulted {V} by choking {V.him} by the neck with {D.his} hands, inflicting physical injury by strangulation: red marks across the neck.",
             secondary: [SecondaryCharge(lawID: "dvpoViolation", specification: "Knowingly violated an ex parte domestic violence protective order by contacting {V}.", chance: 0.3, threshold: 0)],
             ageRange: 22...50, hasVictim: true,
             summaries: [
@@ -304,11 +304,11 @@ extension CaseTemplates {
             key: "propertyLineShooting", category: .violent,
             headlines: ["The Fence Line", "Twenty Years of Feuding"],
             primaryLaw: "awdwikisi", lesserLaw: "awdwisi", threshold: 8, lesserThreshold: 6,
-            specification: "Assaulted {V} with a shotgun, with intent to kill, inflicting serious injury.",
+            specification: "Shot {V} with a shotgun, with intent to kill, hitting {V.him} in the leg and hip and inflicting serious injury: shotgun wounds that required an air-ambulance flight and surgery.",
             ageRange: 50...78, hasVictim: true,
             summaries: [
                 "Neighbors {D} and {V} had argued over a property line in rural {HOOD} for twenty years. When {VL} came over with a surveyor's stake and a shovel, {DL} fired a shotgun, hitting {VL} in the leg and hip.",
-                "A survey dispute in {HOOD} ended with {V} airlifted to Chapel Hill with shotgun wounds. {D}, a longtime landowner, says {VL} charged at them with a shovel raised."
+                "A survey dispute in {HOOD} ended with {D} shooting {V}, who was airlifted to Chapel Hill with shotgun wounds to the leg and hip. {D}, a longtime landowner, says {VL} charged at {D.him} with a shovel raised and {D.he} fired once to stop {V.him}."
             ],
             prosecutionEvidence: [
                 E(.forensic, 4, "Shotgun Wound Pattern", "Wound spread indicates a distance of 20 to 25 feet, not close range."),
@@ -484,7 +484,7 @@ extension CaseTemplates {
             key: "officerInjured", category: .violent,
             headlines: ["The Bar Fight Arrest", "Broken Finger, Bloody Lip"],
             primaryLaw: "assaultLEO", lesserLaw: "resisting", threshold: 4, lesserThreshold: 2,
-            specification: "Assaulted {OFF}, a law enforcement officer performing official duties, inflicting physical injury.",
+            specification: "Assaulted {OFF}, a law enforcement officer performing official duties, by struggling against the officer during an arrest, inflicting physical injury: a broken finger.",
             ageRange: 21...40, hasVictim: false,
             summaries: [
                 "Called to a fight outside a bar in {HOOD}, {OFF} tried to arrest {D}. In the struggle, the officer's finger was broken. {DL} says the officer tackled first and hard.",
@@ -525,7 +525,7 @@ extension CaseTemplates {
             key: "dmvClerkAssault", category: .violent,
             headlines: ["Number 47", "The DMV Line"],
             primaryLaw: "assaultGovOfficial", lesserLaw: "simpleAssault", threshold: 5, lesserThreshold: 3,
-            specification: "Assaulted {V}, an employee of the N.C. Division of Motor Vehicles, while {VL} was discharging official duties.",
+            specification: "Assaulted {V}, an employee of the N.C. Division of Motor Vehicles, while {VL} was discharging official duties, by reaching across the counter and shoving {V.him} into a filing cabinet.",
             ageRange: 30...70, hasVictim: true,
             summaries: [
                 "After a four-hour wait at the Port Hollis DMV office, {D} was told the paperwork was incomplete. {DL} reached across the counter and shoved {V}, a clerk, into a filing cabinet.",

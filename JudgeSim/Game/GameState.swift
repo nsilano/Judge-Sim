@@ -3450,8 +3450,13 @@ final class GameState: ObservableObject {
             let s = max(-1.25, min(1.25, (position - 0.5) * 2)) * (stateFigure > d ? 1 : -1)
             let weight = min(1.0, (hi - lo) / max(1.0, 0.3 * hi))
             if abs(s) >= 0.15, weight * abs(s) >= 0.1 {
-                bondPositionRule = (.bondPosition(s * weight),
-                                    s > 0 ? "Set the bond closer to the State's ask — \(who)" : "Set the bond closer to the defense's ask — \(who)")
+                // How far toward the State's figure the ruling went: all the way is "what it asked", not just "closer".
+                let towardState = stateFigure > d ? position : 1 - position
+                let line: String
+                if towardState >= 0.9 { line = "Gave the State what it asked on bond — \(who)" }
+                else if towardState <= 0.1 { line = "Gave the defense what it asked on bond — \(who)" }
+                else { line = s > 0 ? "Set the bond closer to the State's ask — \(who)" : "Set the bond closer to the defense's ask — \(who)" }
+                bondPositionRule = (.bondPosition(s * weight), line)
             }
         }
         if money.canMake(amount) {

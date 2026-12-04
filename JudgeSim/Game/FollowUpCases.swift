@@ -366,7 +366,7 @@ enum FollowUpCases {
         key: "story.followup.kitchenAgain", category: .family,
         headlines: ["Back in Court, Same Kitchen, Same Victim", "Strangulation Charge Months After Earlier Case"],
         primaryLaw: "strangulation", lesserLaw: "simpleAssault", threshold: 9, lesserThreshold: 7,
-        specification: "Assaulted {V} and inflicted physical injury by strangulation.",
+        specification: "Assaulted {V} by pinning {V.him} against the kitchen counter by the neck, inflicting physical injury by strangulation: red marks across the throat and burst blood vessels in one eye.",
         secondary: [],
         ageRange: 20...65, occupations: [], hasVictim: true,
         summaries: [
@@ -454,7 +454,7 @@ enum FollowUpCases {
         key: "story.followup.hospitalNight", category: .family,
         headlines: ["Victim Hospitalized; Defendant Was Before Same Court Months Ago", "Skillet Assault Sends Victim to Trauma Unit"],
         primaryLaw: "awdwisi", lesserLaw: "aisi", threshold: 7, lesserThreshold: 5,
-        specification: "Assaulted {V} with a deadly weapon, a cast-iron skillet, inflicting serious injury.",
+        specification: "Struck {V} in the face with a cast-iron skillet, a deadly weapon, inflicting serious injury: a fractured cheekbone and a cut above the eye that required nine stitches.",
         secondary: [],
         ageRange: 20...65, occupations: [], hasVictim: true,
         summaries: [
@@ -523,7 +523,7 @@ enum FollowUpCases {
         key: "story.followup.barParkingLot", category: .violent,
         headlines: ["Bar Fight Leaves Stranger With Brain Bleed", "Months After Earlier Case, Defendant Charged in Parking-Lot Beating"],
         primaryLaw: "awdwisi", lesserLaw: "aisi", threshold: 6, lesserThreshold: 4,
-        specification: "Assaulted {V} with a deadly weapon, a beer bottle, inflicting serious injury.",
+        specification: "Struck {V} in the head with a beer bottle, a deadly weapon, so that {V.he} fell against the curb, inflicting serious injury: a brain bleed that required five days in the hospital.",
         secondary: [],
         ageRange: 20...65, occupations: [], hasVictim: true,
         summaries: [

@@ -106,7 +106,7 @@ extension StoryCases {
         primaryLaw: "riot", lesserLaw: "disorderly", threshold: 7, lesserThreshold: 5,
         specification: "Willfully engaged in a riot, a public disturbance involving an assemblage of three or more persons, at {SCHOOL} stadium in {HOOD}.",
         secondary: [
-            SecondaryCharge(lawID: "awdw", specification: "Assaulted {V} with a deadly weapon, a metal folding chair.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "awdw", specification: "Struck {V} across the back with a metal folding chair, a deadly weapon, during a fight at the visitors' gate, cracking two of {V.his} ribs.", chance: 1.0, threshold: 0)
         ],
         ageRange: 36...52, occupations: ["car salesman", "insurance agent", "HVAC technician", "real estate agent"], hasVictim: true,
         summaries: [

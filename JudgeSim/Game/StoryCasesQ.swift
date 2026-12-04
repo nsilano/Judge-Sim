@@ -311,7 +311,7 @@ extension StoryCases {
         primaryLaw: "murder2", lesserLaw: "invManslaughter", threshold: 10, lesserThreshold: 8,
         specification: "Unlawfully and with malice killed {V} by bringing into a shared hallway two dogs {D.he} knew to be dangerous and failing to restrain them.",
         secondary: [
-            SecondaryCharge(lawID: "awdwisi", specification: "Assaulted a delivery driver with a deadly weapon, a 120-pound dog, inflicting serious injury, two months earlier.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "awdwisi", specification: "Kept a 120-pound dog that {D.he} knew to be dangerous and allowed it to attack and bite a delivery driver, inflicting serious injury, two months earlier.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "animalCruelty", specification: "Kept the dogs confined in a 600-square-foot apartment without adequate exercise and trained them for aggression.", chance: 1.0, threshold: 0)
         ],
         ageRange: 44...50, occupations: ["paralegal"], hasVictim: true,

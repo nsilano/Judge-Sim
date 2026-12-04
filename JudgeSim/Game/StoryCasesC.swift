@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.pharmacyRobbery", category: .robbery,
         headlines: ["Pharmacy Robbed of Painkillers at Gunpoint", "Was It a Real Gun?"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 6, lesserThreshold: 4,
-        specification: "Robbed {V}, a pharmacist at {PHARM}, of oxycodone while armed with what appeared to be a handgun.",
+        specification: "Robbed {V}, a pharmacist at {PHARM}, of oxycodone by lifting what appeared to be a black handgun from a jacket pocket and ordering {V.him} to empty the oxycodone drawer.",
         secondary: [
             SecondaryCharge(lawID: "possSchedII", specification: "Possessed oxycodone, a Schedule II controlled substance, taken in the robbery.", chance: 1.0, threshold: 4)
         ],

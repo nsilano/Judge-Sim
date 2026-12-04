@@ -13,7 +13,7 @@ extension StoryCases {
         primaryLaw: "murder2", lesserLaw: nil, threshold: 10, lesserThreshold: 8,
         specification: "Unlawfully and with malice killed {V} by driving while impaired the wrong way on Interstate 95, with three prior impaired driving convictions.",
         secondary: [
-            SecondaryCharge(lawID: "murder2", specification: "Unlawfully and with malice killed {KID}, age 9, a passenger in {V}'s car.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "murder2", specification: "Unlawfully and with malice killed {KID}, age 9, a passenger in {V}'s car, by driving a pickup the wrong way on Interstate 95 while impaired (blood alcohol 0.25) and colliding head-on with {V}'s sedan.", chance: 1.0, threshold: 0),
             // Felony death by vehicle isn't a lesser included offense of second-degree murder; the State charges it separately.
             SecondaryCharge(lawID: "felonyDBV", specification: "Unintentionally caused the death of {V} while driving while impaired on Interstate 95.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "habitualDWI", specification: "Drove while impaired after three prior impaired driving convictions within ten years.", chance: 1.0, threshold: 0),
