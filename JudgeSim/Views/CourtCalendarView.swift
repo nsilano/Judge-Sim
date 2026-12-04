@@ -689,15 +689,16 @@ struct DayPickerList: View {
         return out
     }
 
-    /// "tomorrow", "in 9 days", "in 3 weeks (22 days)", "in about 2 months (61 days)".
+    /// "tomorrow", "in 9 days", "in about 3 weeks (22 days)", "in about 10 weeks (72 days)".
     static func distance(from today: Date, to day: Date) -> String {
         let cal = CourtCalendar.calendar
         let days = cal.dateComponents([.day], from: cal.startOfDay(for: today), to: cal.startOfDay(for: day)).day ?? 0
         if days <= 0 { return "today" }
         if days == 1 { return "tomorrow" }
         if days < 14 { return "in \(days) days" }
-        if days < 60 { return "in \(days / 7) weeks (\(days) days)" }
-        return "in about \(Int((Double(days) / 30.4).rounded())) months (\(days) days)"
+        // Always weeks, however far out: the sides ask for time in weeks, so the date is read the same way.
+        let weeks = Int((Double(days) / 7).rounded())
+        return days % 7 == 0 ? "in \(weeks) weeks (\(days) days)" : "in about \(weeks) weeks (\(days) days)"
     }
 
     private static func firstOfMonth(_ date: Date) -> Date {
