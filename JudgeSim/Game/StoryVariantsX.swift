@@ -300,7 +300,7 @@ extension StoryVariants {
         law: "simpleAssault",
         threshold: 5,
         spec: "Assaulted {V} by pushing {V.him} against the side of a car with both hands, on {DATE}.",
-        ages: 28...66,
+        ages: 46...66,
         victim: true,
         summary: "In the afternoon pickup line at an elementary school on {DATE}, {V} pulled out of line to go around and cut in front of {D}'s car. {DL} got out and walked up. According to {V}, {DL} shoved {V.him} against the car door when {V.he} stepped out. {DL} says {V} stepped out clenching a fist and {DL} put out {D.his} hands to hold {V.him} back. A crossing guard watched part of it.",
         state: [E(.statement, 2, "Crossing Guard", "The guard saw both of {D}'s hands on {V}'s chest but not what led to it."), E(.document, 1, "Clinic Note", "A bruised chest and a sore back.")],

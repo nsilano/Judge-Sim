@@ -829,6 +829,7 @@ enum CaseGenerator {
 
         // Sometimes the State indicts a whole series of incidents: a big case with 7 to 9 counts.
         var seriesCount = 0
+        var seriesVictims: [(index: Int, name: String, when: String)] = []
         let seriesCategories: Set<LawCategory> = [.property, .drugs, .whiteCollar, .cyber]
         if t.story == nil && seriesCategories.contains(t.category) && rng.chance(0.22) {
             let target = rng.int(7...9)
@@ -836,13 +837,29 @@ enum CaseGenerator {
             seriesCount = extraIncidents + 1
             charges[0].specification += " (Incident 1 of \(seriesCount).)"
             var day = incident
+            let separateVictims = t.hasVictim && organizationName == nil && sameVictim == nil
             for index in 2...seriesCount {
                 day = Calendar.current.date(byAdding: .day, value: rng.int(9...40), to: day) ?? day
                 let when = day.formatted(.dateTime.month(.wide).day().year())
                 let threshold = max(3, t.threshold + rng.int(-1...1))
                 let lesserThreshold = max(3, t.lesserThreshold + rng.int(-1...1))
+                // Each incident is its own offense on its own date, and a burglary or theft series has its own victim.
+                var incidentValues = values
+                incidentValues["DATE"] = CaseDates.day(day)
+                if separateVictims {
+                    let other = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["V"], avoiding: knownNames)
+                    incidentValues["V"] = other
+                    incidentValues["VL"] = lastName(other)
+                    incidentValues["VF"] = String(other.split(separator: " ").first ?? "")
+                    for (key, value) in NameBank.gender(of: other).tokens(for: "V") { incidentValues[key] = value }
+                    seriesVictims.append((index: index, name: other, when: when))
+                }
+                var text = TextFiller(values: incidentValues)(t.specification)
+                if !t.specification.contains("{DATE}") {
+                    text = (text.hasSuffix(".") ? String(text.dropLast()) : text) + ", on or about \(when)."
+                }
                 charges.append(Charge(count: charges.count + 1, lawID: t.primaryLaw, lesserLawID: t.lesserLaw,
-                                      specification: "A separate incident on or about \(when), of the same kind as Count 1. (Incident \(index) of \(seriesCount).)",
+                                      specification: text + " (Incident \(index) of \(seriesCount).)",
                                       threshold: threshold, lesserThreshold: lesserThreshold))
             }
         }
@@ -852,9 +869,9 @@ enum CaseGenerator {
                                   specification: fill(addOn.specification), threshold: threshold, lesserThreshold: threshold))
         }
         // Nearly every indictment has a second count: about one case in twenty is a single charge.
-        if charges.count == 1, !rng.chance(0.04),
+        if charges.count == 1, !rng.chance(0.015),
            let companion = CompanionCharges.pick(for: charges[0].lawID, category: t.category, hasVictim: t.hasVictim,
-                                                 text: t.summaries.joined(separator: " ") + " " + t.specification),
+                                                 text: t.summaries.joined(separator: " ") + " " + t.specification, felon: defendant.priors.contains { $0.ncClass.isFelony }),
            companion.lawID != charges[0].lawID {
             let threshold = max(1, primaryThreshold + companion.delta)
             charges.append(Charge(count: 2, lawID: companion.lawID, lesserLawID: nil, specification: fill(companion.specification),
@@ -870,7 +887,7 @@ enum CaseGenerator {
         var defenseSeeds = rng.pick(t.defenseEvidence, count: defenseCount)
         if seriesCount > 0 {
             prosecutionSeeds.append(EvidenceSeed(.document, 2, "Pattern Chart",
-                                                 "A chart the lead investigator prepared, linking \(seriesCount) separate incidents to {DL} by date, method, and location. Some links are stronger than others."))
+                                                 "A chart the lead investigator prepared, linking \(seriesCount) separate incidents to {DL} by date, method, and location\(seriesVictims.isEmpty ? "" : "; the other victims include " + seriesVictims.prefix(4).map(\.name).joined(separator: ", ")). Some links are stronger than others."))
             defenseSeeds.append(EvidenceSeed(.document, 2, "Gaps in the Pattern",
                                              "For several of the \(seriesCount) incidents, the State has no witness, no video, and no physical evidence tying {DL} to that date."))
         }
@@ -923,6 +940,18 @@ enum CaseGenerator {
         let prosecutionWitnessCount = t.story != nil ? 0 : min(t.prosecutionWitnesses.count, rng.int(1...2))
         for item in rng.pick(t.prosecutionWitnesses, count: prosecutionWitnessCount) {
             witnesses.append(makeWitness(item, side: .prosecution, fill: fill, rng: &rng, used: &used, regulars: regulars,
+                                         residents: context.residents, hood: values["HOOD"] ?? hood, reserved: context.reservedNames))
+        }
+        // The other victims in a series are part of the case: two or three of them take the stand.
+        for victim in seriesVictims.prefix(rng.int(2...3)) {
+            let seed = WitnessSeed(name: victim.name, role: "Victim, Incident \(victim.index)",
+                                   direct: ["\"The incident I'm here about happened on \(victim.when), and I reported it to the sheriff's office as soon as I discovered it.\"",
+                                            "\"Things were taken or damaged that I had worked hard for, and I have had to replace some of them out of my own pocket.\"",
+                                            "\"I had never met the defendant before the deputy told me who had been charged.\""],
+                                   cross: ["\"I didn't see who did it. I can only tell the jury what I found afterward.\"",
+                                           "\"I learned the name of the person charged from the deputies, not from anything I saw myself.\""],
+                                   weight: 2, lay: true)
+            witnesses.append(makeWitness(seed, side: .prosecution, fill: fill, rng: &rng, used: &used, regulars: regulars,
                                          residents: context.residents, hood: values["HOOD"] ?? hood, reserved: context.reservedNames))
         }
         if t.story == nil && !t.defenseWitnesses.isEmpty && (band != .strong || rng.chance(0.3)) {
@@ -1460,7 +1489,7 @@ enum CaseGenerator {
             sessionDate: context.date,
             headline: fill(t.headlines[headlineIndex]),
             category: t.category,
-            summary: fill(t.summaries[summaryIndex]),
+            summary: fill(t.summaries[summaryIndex]) + (seriesCount > 0 ? seriesSummary(count: seriesCount, victims: seriesVictims.map(\.name), defendant: defendant) : ""),
             defendant: profiledDefendant,
             victimName: victimName,
             charges: charges,
@@ -2317,6 +2346,13 @@ enum CaseGenerator {
         return Motion(kind: seed.kind, facts: fill(seed.facts), defenseArgument: defense, prosecutionResponse: prosecution,
                       targetEvidenceID: target, shouldGrant: seed.shouldGrant, appellateNote: fill(seed.explanation),
                       doctrineIDs: seed.doctrines)
+    }
+
+    /// What the indictment adds when it charges a series: the other incidents and, where they have one, their victims.
+    private static func seriesSummary(count: Int, victims: [String], defendant: Defendant) -> String {
+        let others = count - 1
+        let people = victims.isEmpty ? "" : " The other incidents involved " + victims.prefix(4).joined(separator: ", ") + (victims.count > 4 ? ", and others" : "") + "."
+        return " The grand jury also indicted \(defendant.name) on \(others) similar incident\(others == 1 ? "" : "s") over the following months, each charged as its own count." + people
     }
 
     private static func lastName(_ name: String) -> String {

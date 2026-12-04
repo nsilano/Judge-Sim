@@ -156,17 +156,17 @@ private struct MatterCard: View {
             HStack {
                 Label(matter.kind.label, systemImage: matter.kind.icon).font(.headline)
                 Spacer()
+                ReadAloudButton(id: "matter|\(matter.id)", lines: {
+                    var lines = [SpeechReader.Line(text: matter.summary, speaker: "Clerk")]
+                    if !matter.stateAsk.isEmpty { lines.append(SpeechReader.Line(text: "The State. " + matter.stateAsk, speaker: matter.pendingCase?.prosecutor ?? "State's lawyer")) }
+                    if !matter.defenseAsk.isEmpty { lines.append(SpeechReader.Line(text: "The defense. " + matter.defenseAsk, speaker: matter.pendingCase?.defenseAttorney ?? "Defense lawyer")) }
+                    return lines
+                })
                 Text(matter.docket).font(.caption2.monospaced()).foregroundStyle(.secondary)
             }
             // A warrant application has no case yet; it names the person whose property would be searched.
             Text(matter.caption).font(.system(.subheadline, design: .serif).weight(.bold))
             Text(matter.summary).font(.callout).fixedSize(horizontal: false, vertical: true)
-            ReadAloudButton(id: "matter|\(matter.id)", lines: {
-                var lines = [SpeechReader.Line(text: matter.summary, speaker: "Clerk")]
-                if !matter.stateAsk.isEmpty { lines.append(SpeechReader.Line(text: "The State. " + matter.stateAsk, speaker: matter.pendingCase?.prosecutor ?? "State's lawyer")) }
-                if !matter.defenseAsk.isEmpty { lines.append(SpeechReader.Line(text: "The defense. " + matter.defenseAsk, speaker: matter.pendingCase?.defenseAttorney ?? "Defense lawyer")) }
-                return lines
-            })
             // A hearing is a gist: what each side asks, in a line. The rest is one tap away.
             if !matter.stateAsk.isEmpty {
                 Label(Self.firstSentence(matter.stateAsk), systemImage: "building.columns.fill")
@@ -256,7 +256,7 @@ private struct MatterCard: View {
                                          priors: matter.pendingCase?.defendant.priors ?? person?.priors ?? matter.priors,
                                          person: person)
                 } label: {
-                    Label("Who \(matter.personName) is: record, life, work, and education", systemImage: "person.text.rectangle")
+                    Label("About \(matter.personName): record, life, work, education", systemImage: "person.text.rectangle")
                         .font(.subheadline.weight(.semibold))
                 }
             }

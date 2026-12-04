@@ -273,6 +273,48 @@ enum DefendantProfiles {
         ("mechanic", ["Juniper Court Auto Repair"])
     ]
 
+    /// Where the broader list of jobs works: an employer that fits the job, never a freight company for a front desk clerk.
+    private static let extraEmployers: [(String, [String])] = [
+        ("hotel", ["Port Hollis Harbor Hotel", "Bayard Inn & Suites"]), ("campground", ["Pelican Point Campground"]),
+        ("paper mill", ["Cane Creek Paper Mill"]), ("sawmill", ["Dunmore Mills Lumber"]), ("lumber", ["Dunmore Mills Lumber"]),
+        ("furniture factory", ["Wexley Furniture Works"]), ("furniture store", ["Wexley Furniture Gallery"]), ("textile", ["Dunmore Mills Textiles"]),
+        ("cabinet", ["Wexley Furniture Works"]), ("printing", ["Port Hollis Printing"]), ("pallet", ["Cane Creek Pallet Company"]),
+        ("packaging", ["Cane Creek Packaging"]), ("bottling", ["Hollis Bottling Company"]), ("plastics", ["Cane Creek Packaging"]),
+        ("medical records", ["Hollis Regional Medical Center"]), ("hospital", ["Hollis Regional Medical Center"]), ("orderly", ["Hollis Regional Medical Center"]),
+        ("phlebotomist", ["Hollis Regional Medical Center", "Coastal Diagnostics Lab"]), ("emergency medical", ["Hollis County EMS"]), ("paramedic", ["Hollis County EMS"]),
+        ("highway maintenance", ["N.C. Department of Transportation, Hollis County"]), ("county road", ["Hollis County Public Works"]),
+        ("water plant", ["Hollis County Water Authority"]), ("garbage", ["Hollis County Sanitation"]), ("mail carrier", ["U.S. Postal Service"]),
+        ("school custodian", ["Hollis County Schools"]), ("cafeteria", ["Hollis County Schools"]), ("school bus", ["Hollis County Schools"]),
+        ("auto parts", ["Marlowe Auto Parts"]), ("plumber", ["Tidewater Plumbing"]), ("limousine", ["Coastal Limousine Service"]),
+        ("taxi", ["Port Hollis Cab Company"]), ("tow", ["Rollins Towing & Recovery"]), ("propane", ["Coastal Propane"]), ("railroad", ["Carolina Coastal Railway"]),
+        ("used car", ["Marlowe Motors"]), ("appliance", ["Wexley Appliance Repair"]), ("tire", ["Juniper Court Auto Repair"]), ("oil change", ["Juniper Court Auto Repair"]),
+        ("auto body", ["Juniper Court Auto Repair"]), ("diesel", ["Tidewater Freight Logistics"]), ("car wash", ["Sparkle Car Wash"]),
+        ("dishwasher", ["The Brickyard Grill", "Harbor Burger on Pell Avenue"]), ("short-order", ["The Brickyard Grill"]), ("baker", ["Bayard Bakery"]),
+        ("deli", ["Bayard Family Grocery"]), ("coffee", ["Pell Avenue Coffee"]), ("barista", ["Pell Avenue Coffee"]), ("pizza", ["Marlowe Pizza"]),
+        ("food truck", ["self-employed (food truck)"]), ("caterer", ["Harbor Catering"]), ("butcher", ["Bayard Family Grocery"]),
+        ("dollar store", ["Dollar Mart on Pell Avenue"]), ("convenience", ["Quick Stop on Marlowe Boulevard"]), ("gas station", ["Quick Stop on Marlowe Boulevard"]),
+        ("cell phone", ["Coastal Wireless on Marlowe Boulevard"]), ("hardware", ["Cane Creek Hardware"]), ("feed store", ["Bayard Feed & Seed"]),
+        ("dry clean", ["Bayard Dry Cleaners"]), ("laundromat", ["Suds & Fold Laundromat"]), ("florist", ["Wexley Flowers"]), ("pawn", ["Pell Avenue Pawn"]),
+        ("tailor", ["Bayard Dry Cleaners"]), ("tattoo", ["Black Anchor Tattoo"]), ("nail", ["Salon Bayard"]), ("veterinary", ["Bayard Animal Hospital"]),
+        ("kennel", ["Bayard Animal Hospital"]), ("funeral", ["Hollis Funeral Home"]), ("church", ["Harbor Baptist Church"]), ("organist", ["Harbor Baptist Church"]),
+        ("personal trainer", ["Iron Harbor Fitness"]), ("fitness", ["Iron Harbor Fitness"]), ("bank teller", ["First Coastal Bank"]), ("loan", ["First Coastal Bank"]),
+        ("insurance claims", ["Coastal Mutual Insurance"]), ("call center", ["Harborview Call Center"]), ("customer service", ["Harborview Call Center"]),
+        ("payroll", ["Harborview Distribution Center"]), ("bookkeeper", ["Cane Creek Hardware"]), ("front desk", ["Wexley Family Dentistry", "Port Hollis Harbor Hotel"]),
+        ("movie", ["Harbor Cinema 6"]), ("amusement", ["Boardwalk Amusements"]), ("bowling", ["Pell Avenue Lanes"]), ("radio", ["WPHL Radio"]),
+        ("stagehand", ["Port Hollis Civic Theater"]), ("newspaper", ["The Port Hollis Ledger"]), ("golf", ["Pine Point Golf Club"]), ("pest control", ["Coastal Pest Control"]),
+        ("pool", ["Blue Wave Pools"]), ("lawn", ["Greenline Landscaping", "self-employed"]), ("tree", ["Greenline Landscaping", "self-employed"]),
+        ("poultry", ["Cane Creek Poultry"]), ("pork", ["Bayard Pork Processing"]), ("hog", ["a family farm near Bayard"]), ("egg", ["a family farm near Bayard"]),
+        ("tobacco", ["a family farm near Bayard"]), ("sweet potato", ["Bayard Produce Packing"]), ("farmhand", ["a family farm near Bayard"]),
+        ("fisherman", ["self-employed (commercial fishing)"]), ("shrimp", ["Port Hollis Marina"]), ("dockhand", ["Port Hollis Marina"]),
+        ("crane", ["Kestrel Builders"]), ("excavator", ["Kestrel Builders"]), ("heavy equipment", ["Kestrel Builders"]), ("concrete", ["Kestrel Builders", "self-employed"]),
+        ("bricklayer", ["Kestrel Builders"]), ("stonemason", ["Kestrel Builders"]), ("drywall", ["Kestrel Builders", "self-employed"]), ("scaffold", ["Kestrel Builders"]),
+        ("demolition", ["Kestrel Builders"]), ("window installer", ["Kestrel Builders"]), ("siding", ["Kestrel Builders"]), ("gutter", ["Kestrel Builders"]),
+        ("fence builder", ["Kestrel Builders", "self-employed"]), ("septic", ["Coastal Septic Service"]), ("well driller", ["Coastal Septic Service"]),
+        ("flooring", ["Kestrel Builders"]), ("mobile home", ["Kestrel Builders"]), ("solar", ["Coastal Solar Installers"]), ("cell tower", ["Coastal Wireless on Marlowe Boulevard"]),
+        ("sheet metal", ["Ridgeview Electrical Contractors"]), ("pipe fitter", ["Tidewater Plumbing"]), ("tool and die", ["Cane Creek Machine Works"]),
+        ("forklift", ["Harborview Distribution Center"])
+    ]
+
     private static let generalEmployers = ["Harborview Distribution Center", "Cane Creek Poultry", "Port Hollis Marine Supply",
                                            "Marlowe Boulevard Home Goods", "Tidewater Freight Logistics", "The Brickyard Grill"]
 
@@ -288,6 +330,8 @@ enum DefendantProfiles {
         (["financial advisor"], [("Financial advisor", "Tidewater Financial Group"), ("Bank branch manager", "First Coastal Bank")]),
         (["novelist", "columnist", "reporter"], [("Reporter", "The Port Hollis Ledger"), ("Copy editor", "The Port Hollis Ledger")]),
         (["teacher", "principal"], [("Teacher assistant", "Hollis County Schools"), ("Substitute teacher", "Hollis County Schools")]),
+        (["physical therapist", "therapist"], [("Staff physical therapist", "Hollis Regional Medical Center"), ("Outpatient therapist", "Bayard Rehabilitation and Nursing")]),
+        (["registered nurse", "nurse practitioner", "director of nursing"], [("Staff nurse", "Hollis Regional Medical Center"), ("Floor nurse", "Bayard Rehabilitation and Nursing")]),
         (["nurs", "therap", "medical", "aide"], [("Certified nursing assistant", "Bayard Rehabilitation and Nursing"), ("Patient care technician", "Hollis Regional Medical Center")]),
         (["software", "analyst", "engineer"], [("Help desk technician", "Hollis Regional Medical Center"), ("IT support specialist", "Tidewater Freight Logistics")]),
         (["account", "treasurer", "bookkeep", "payroll"], [("Bookkeeper", "Cane Creek Hardware"), ("Accounts payable clerk", "Harborview Distribution Center")]),
@@ -309,6 +353,7 @@ enum DefendantProfiles {
                                     "trainer", "server", "it ", "account", "financial", "construction"]
         // Nobody works at a business that has closed in this career.
         func open(_ list: [String]) -> [String] { let o = list.filter { Gazetteer.living.closed[$0] == nil }; return o.isEmpty ? list : o }
+        for (key, list) in extraEmployers where matches(key) { return rng.pick(open(list)) }
         for (key, list) in employersByKeyword where !general.contains(key) && matches(key) { return rng.pick(open(list)) }
         for (key, list) in employersByKeyword where general.contains(key) && matches(key) { return rng.pick(open(list)) }
         // No employer that obviously fits: a generic one only for generic work, otherwise self-employed.
@@ -403,6 +448,8 @@ enum DefendantProfiles {
         } else {
             diploma = "High school diploma, \(hsYear)"
         }
+        // A certificate follows the diploma by a year, and never lands in a year that hasn't finished.
+        let certYear = min(hsYear + 1, max(hsYear, anchorYear - 1))
         let education: String
         var careerAge = 18
         if highSchool {
@@ -434,7 +481,7 @@ enum DefendantProfiles {
             education = "\(diploma); associate degree in nursing, Hollis Community College, \(grad(20))."
         } else if has(["pharmacy technician"]) {
             careerAge = 19
-            education = "\(diploma); pharmacy technician certificate, Hollis Community College, \(min(hsYear + 1, currentYear))."
+            education = "\(diploma); pharmacy technician certificate, Hollis Community College, \(certYear)."
         } else if has(["paralegal"]) {
             careerAge = 20
             education = "Associate degree in paralegal technology, Hollis Community College, \(grad(20))."
@@ -455,7 +502,7 @@ enum DefendantProfiles {
             education = "Left high school without finishing; \(diploma.prefix(1).lowercased() + diploma.dropFirst())."
         } else if has(["nursing assistant", "aide", "caregiver"]) {
             careerAge = 19
-            education = "\(diploma); nurse aide certificate, Hollis Community College, \(min(hsYear + 1, currentYear))."
+            education = "\(diploma); nurse aide certificate, Hollis Community College, \(certYear)."
         } else if (has(["software", "engineer", "account", "cpa", "founder", "ceo", "executive", "pharmaceutical", "teacher", "real estate", "sales manager",
                        "financial advisor", "underwriter", "media coordinator", "novelist", "columnist", "director", "company president"]) && !selfDescribed) {
             careerAge = 22
@@ -465,7 +512,18 @@ enum DefendantProfiles {
             education = "Associate degree in criminal justice, Hollis Community College, \(grad(20)); Basic Law Enforcement Training, \(grad(21))."
         } else if has(["electric", "hvac", "welder", "mechanic", "machinist", "massage"]) {
             careerAge = 19
-            education = "\(diploma); vocational certificate, Hollis Community College, \(min(hsYear + 1, currentYear))."
+            education = "\(diploma); vocational certificate, Hollis Community College, \(certYear)."
+        } else if has(["paramedic", "emt", "emergency medical"]) {
+            careerAge = 20
+            education = "\(diploma); EMT and paramedic certification, Hollis Community College, \(certYear)."
+        } else if has(["coach", "instructor", "trainer"]) {
+            if anchorAge >= 24 {
+                careerAge = 22
+                education = "Bachelor's degree, East Carolina University, \(grad(22))."
+            } else {
+                careerAge = 19
+                education = "\(diploma); coaching and fitness instruction certificate, Hollis Community College, \(certYear)."
+            }
         } else if bg.contains("finished school at night") {
             education = "\(diploma)."
         } else if background.contains("finish high school") {
@@ -478,7 +536,7 @@ enum DefendantProfiles {
             case 2: education = "GED, earned at Hollis Community College, \(grad(min(rng.int(18...24), max(18, anchorAge))))."
             case 3: careerAge = 16; education = "Left school in the 10th grade, \(grad(16))."
             case 4 where anchorAge >= 20: careerAge = 20; education = "Associate degree in applied science, Hollis Community College, \(grad(20))."
-            default: education = "High school diploma, \(hsYear); some college, withdrew after two semesters."
+            default: education = anchorYear - hsYear >= 2 ? "High school diploma, \(hsYear); some college, withdrew after two semesters." : "High school diploma, Hollis County High School, \(hsYear)."
             }
         }
 
@@ -601,14 +659,20 @@ enum DefendantProfiles {
             }
         }
         for term in custody where term.end > firstWork {
-            timeline.append((term.start, Job(title: "In custody", employer: "N.C. Department of Adult Correction",
+            timeline.append((term.start, Job(title: "In custody", employer: "Held by the N.C. Department of Adult Correction",
                                              years: "\(term.start)–\(min(term.end, currentYear))", current: false)))
         }
         if unemployed, let last = timeline.filter({ !$0.job.current && $0.job.title != "In custody" }).max(by: { $0.start < $1.start }) {
             timeline.append((currentYear + 1, Job(title: "Unemployed", employer: "since leaving \(last.job.employer)",
                                                   years: "\(unemployedSince + 1 > currentYear ? currentYear : unemployedSince + 1)–present", current: true)))
         }
-        jobs = timeline.sorted { $0.start > $1.start }.map { $0.job }
+        jobs = timeline.sorted { $0.start > $1.start }.map { entry in
+            // A stretch inside a single year reads "2028", not "2028–2028".
+            var job = entry.job
+            let parts = job.years.components(separatedBy: "–")
+            if parts.count == 2, parts[0] == parts[1] { job.years = parts[0] }
+            return job
+        }
         // The same job at the same place twice in a row is one stretch of work ("Carpenter, 2013–2015" and "2015–2018").
         // Warehouses, call centers and the like hire adults; leadership comes after years on the job.
         let hiresAdults = ["forklift", "warehouse", "call center", "security", "driver", "bartender", "roofer", "construction", "carpenter", "plumber", "welder", "mechanic", "landscaper"]
@@ -691,12 +755,14 @@ enum DefendantProfiles {
             income = jobs.isEmpty ? "No income; supported by family." : "Part-time income under $\(rng.int(4...11)),000 a year."
         } else if has(["dealership", "founder", "ceo"]) {
             income = "Reported income about $\(rng.int(180...420)),000 a year."
-        } else if has(["nurse practitioner", "physical therapist", "software", "engineer", "pharmaceutical", "real estate", "account", "executive"]) {
+        } else if has(["nurse practitioner", "physical therapist", "software", "engineer", "pharmaceutical", "real estate", "account", "executive", "financial advisor", "president", "paramedic", "attorney", "lawyer", "architect", "pharmacist", "dentist"]) {
             income = "Reported income about $\(rng.int(62...115)),000 a year."
-        } else if has(["police", "sheriff", "sergeant", "deputy", "teacher", "electric", "hvac", "welder", "machinist", "manager", "inspector", "dental", "owner", "systems administrator"]) {
-            income = "Reported income about $\(rng.int(42...72)),000 a year."
+        } else if has(["police", "sheriff", "sergeant", "deputy", "teacher", "electric", "hvac", "welder", "machinist", "manager", "inspector", "dental", "owner", "systems administrator", "coach", "instructor", "trainer", "emt"]) {
+            income = "Reported income about $\(rng.int(38...64)),000 a year."
         } else {
-            income = "Reported income about $\(rng.int(18...38)),000 a year."
+            // A teenager or a new hire isn't paid like someone twenty years in.
+            let seasoned = min(38, 20 + max(0, anchorAge - careerAge - 2))
+            income = "Reported income about $\(rng.int(18...max(20, seasoned))),000 a year."
         }
         return DefendantProfile(jobs: jobs, education: education, family: family, residence: residence, income: income)
     }

@@ -174,7 +174,7 @@ extension StoryCases {
         key: "story.boatLakeDWI",
         category: .traffic,
         headlines: ["Boater Arrested for Impaired Operation on Lake"],
-        law: "dwi",
+        law: "boatingImpaired",
         spec: "Operated a vessel while under the influence, on {DATE}.",
         ages: 18...60,
         victim: false,

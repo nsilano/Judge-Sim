@@ -3,12 +3,13 @@ import Foundation
 /// The second count a prosecutor files with almost every case: a related or alternative charge from the same incident,
 /// worded so that it rests on the facts the first count already tells. Only about one case in twenty is a single count.
 enum CompanionCharges {
-    struct Pick { let lawID: String; let specification: String; let delta: Int }
+    struct Pick { let lawID: String; let specification: String; let delta: Int; var always = false }
 
     private static func item(_ law: String, _ spec: String, _ delta: Int = 1) -> Pick { Pick(lawID: law, specification: spec, delta: delta) }
 
     private static let stolen = item("possStolen", "Possessed the property described in Count 1 on or about {DATE}, knowing or having reasonable grounds to believe it had been stolen.")
     private static let byTrick = item("misdLarceny", "Took the property described in Count 1 on or about {DATE} by trick, obtaining the owner's consent through deception.", 2)
+    private static let alternativeStolen = item("possStolen", "In the alternative, possessed the property described in Count 1 on or about {DATE}, knowing or having reasonable grounds to believe it had been stolen.", 1)
     private static let disorderly = item("disorderly", "Engaged in disorderly conduct in a public place on or about {DATE} during the incident described in Count 1, disturbing the peace of those nearby.", 2)
     private static let threats = item("communicatingThreats", "Willfully threatened to physically injure the person described in Count 1, on or about {DATE}, in a way that would cause a reasonable person to believe the threat.", 1)
     private static let reckless = item("recklessDriving", "Drove a vehicle on a highway carelessly and heedlessly, in willful disregard of the rights and safety of others, in the same incident described in Count 1, on or about {DATE}.", 1)
@@ -24,7 +25,7 @@ enum CompanionCharges {
     private static let injuryProperty = item("injuryPersonalProperty", "Damaged personal property belonging to another in the course of the incident described in Count 1, on or about {DATE}.", 2)
 
     private static let byLaw: [String: Pick] = [
-        "misdLarceny": stolen, "felonyLarceny": stolen, "larcenyMerchant": stolen, "larcenyFirearm": stolen, "possStolen": byTrick,
+        "possStolen": byTrick,
         "falsePretenses": byTrick, "falsePretenses100k": byTrick, "embezzlement": falsePretenses, "embezzlement100k": falsePretenses,
         "forgery": item("uttering", "Offered to another, knowing it to be forged, the instrument described in Count 1, on or about {DATE}, with intent to defraud."),
         "uttering": item("forgery", "Forged the instrument offered in Count 1, on or about {DATE}, with intent to defraud."),
@@ -59,25 +60,82 @@ enum CompanionCharges {
         "murder1": obstruct, "murder2": obstruct, "volManslaughter": obstruct, "invManslaughter": obstruct,
     ]
 
-    /// The companion count for a case whose only charge is `law`, or nil when no sensible one exists.
-    static func pick(for law: String, category: LawCategory, hasVictim: Bool, text: String) -> Pick? {
-        let lowered = text.lowercased()
-        let gun = ["gun", "shot", "shoot", "pistol", "firearm", "rifle"].contains { lowered.contains($0) }
-        if ["murder1", "murder2", "volManslaughter"].contains(law) && gun && hasVictim { return assaultPoint }
-        if law == "invManslaughter" && category == .traffic { return reckless }
-        if law == "fleeing" && hasVictim { return item("injuryPersonalProperty", "Damaged property belonging to another while fleeing, on or about {DATE}, in the incident described in Count 1.", 2) }
-        if let hit = byLaw[law] { return hit }
-        switch category {
-        case .violent: return hasVictim ? threats : disorderly
-        case .robbery: return simple
-        case .property: return stolen
-        case .drugs: return paraphernalia
-        case .whiteCollar: return falsePretenses
-        case .publicOrder: return disorderly
-        case .traffic: return reckless
-        case .cyber: return threats
-        case .family: return simple
-        default: return nil
+    /// Whoever police respond to is told to stop, leave or put something down: a count that holds when the story gives no more.
+    private static let ignoredCommands = Pick(lawID: "resisting", specification: "Delayed and obstructed the officers who responded to the incident described in Count 1, on or about {DATE}, by failing to comply with their lawful commands.", delta: 2, always: true)
+    private static let gunWords = ["gun", "pistol", "firearm", "rifle", "shotgun", "handgun", "revolver"]
+    private static let drugWords = ["cocaine", "heroin", "fentanyl", "opioid", "methamphetamine", "oxycodone", "pills", "crack", "powder", "marijuana", "morphine"]
+    private static let noDrugs = ["no drugs", "found no", "nothing was found", "but no ", "no controlled", "not find", "no cocaine", "no heroin"]
+    private static let notRoad = ["boat", "ferry", "golf cart", "mower", "bicycle", " bike", "scooter", "on foot", "asleep", "sleeping", "checkpoint", "lake", "dock ", "moped"]
+
+    /// Whether a companion count rests on facts the story states. Anything it does not state, it does not get.
+    private static func fits(_ pick: Pick, law: String, text t: String, hasVictim: Bool) -> Bool {
+        func has(_ words: [String]) -> Bool { words.contains(where: t.contains) }
+        if pick.always { return true }
+        switch pick.lawID {
+        case "assaultPointingGun": return has(gunWords) && !has(["knife", "stab", "asleep", "sleeping", "mercy", "conspir"])
+        case "possSchedII", "deliverSchedII": return has(drugWords) && !has(noDrugs)
+        case "possParaphernalia": return has(["pipe", "scale", "baggie", "syringe", "paraphernalia", "needle"]) && !has(noDrugs)
+        case "recklessDriving":
+            guard has(["driv", " car ", "truck", "vehicle", "highway", "crash", "wreck"]) && !has(notRoad) else { return false }
+            return law != "dwi" || has(["swerv", "speed", "crash", "red light", "weav", "wreck", "collision", "ran off", "struck", "cross"])
+        case "hitAndRunProperty": return has(["left the scene", "drove off", "did not stop", "fled", "drove away", "left without"]) && !has(["stayed", "remained at the scene", "gave me his information"])
+        case "disorderly": return !has(["asleep", "sleeping", "chained", "quiet", "neglect", "alone", "online", "email", "text message"])
+        case "communicatingThreats": return hasVictim && !has(["asleep", "sleeping", "mercy", "accident"])
+        case "simpleAssault": return hasVictim && !has(["neglect", "charting", "pool", "asleep", "mercy", "accident", "left a child"])
+        case "concealedWeapon": return has(["concealed", "waistband", "pocket", "under the seat", "glove"]) && has(gunWords)
+        case "resisting": return has(["fled", "ran ", "refus", "resist", "ignored", "pursu", "chase"]) && !has(["asleep", "sleeping"])
+        case "obstruction": return has(["hid", "dispos", "burn", "discard", "bury", "buried", "cleaned", "destroy", "wiped", "threw", "deleted"])
+        case "concealingDeath": return has(["body", "hid", "buried", "dispos"])
+        case "injuryPersonalProperty", "injuryRealProperty": return has(["damag", "broke", "smash", "cut ", "through the", "fence", "window", "wall", "crash"])
+        case "trespass2": return has(["premises", "lot ", "yard", "property", "building", "store", "house", "home"])
+        case "falsePretenses": return !has(["accident"])
+        case "uttering", "forgery": return has(["forg", "check", "signature", "document", "instrument", "fake"])
+        default: return true
         }
+    }
+
+    /// The companion count for a case whose only charge is `law`: the first fitting option, or nil when the story's own
+    /// facts support no second count (such a case stays a single charge rather than inventing one).
+    static func pick(for law: String, category: LawCategory, hasVictim: Bool, text: String, felon: Bool = false) -> Pick? {
+        let t = text.lowercased()
+        var options: [Pick] = []
+        let gun = gunWords.contains(where: t.contains)
+        switch law {
+        case "murder1", "murder2", "volManslaughter", "invManslaughter":
+            if category == .traffic { options = [reckless] }
+            else {
+                if gun && felon { options.append(item("felonFirearm", "Possessed a firearm on or about {DATE} having previously been convicted of a felony, in the incident described in Count 1.", 1)) }
+                options += [assaultPoint, obstruct, item("concealingDeath", "Concealed the death described in Count 1 by hiding or disposing of the body, on or about {DATE}.", 3)]
+            }
+        case "falsePretenses", "falsePretenses100k":
+            options = [item("uttering", "Offered to another, knowing it to be false, the instrument described in Count 1, on or about {DATE}, with intent to defraud."),
+                       item("misdLarceny", "In the alternative, took the property described in Count 1 on or about {DATE} by trick, obtaining the owner's consent through deception.", 2)]
+        case "disorderly":
+            options = [resisting, trespass, threats, injuryProperty, ignoredCommands]
+        case "fleeing":
+            let real = ["fence", "wall", "building", "window", "gate", "house", "storefront"].contains(where: t.contains)
+            if hasVictim {
+                options = [item(real ? "injuryRealProperty" : "injuryPersonalProperty", real ? "Damaged real property belonging to another while fleeing, on or about {DATE}, in the incident described in Count 1." : "Damaged property belonging to another while fleeing, on or about {DATE}, in the incident described in Count 1.", 2)]
+            } else { options = [reckless, resisting] }
+        case "misdLarceny", "felonyLarceny", "larcenyMerchant", "larcenyFirearm":
+            options = [injuryProperty, item("trespass2", "Entered or remained on the premises described in Count 1 on or about {DATE} without authority, after being notified not to.", 2), resisting, alternativeStolen]
+        case "recklessDriving": options = [injuryProperty, item("hitAndRunProperty", "Struck property belonging to another in the same incident and left the scene without giving required information, on or about {DATE}.", 2), resisting]
+        default:
+            if let hit = byLaw[law] { options = [hit] }
+            switch category {
+            case .violent: options += [threats, simple, disorderly]
+            case .robbery: options += [simple, assaultPoint, alternativeStolen]
+            case .property: options += [injuryProperty, trespass, alternativeStolen]
+            case .drugs: options += [paraphernalia, possession]
+            case .whiteCollar: options += [falsePretenses]
+            case .publicOrder: options += [disorderly, resisting]
+            case .traffic: options += [reckless, resisting]
+            case .cyber: options += [threats]
+            case .family: options += [simple, threats]
+            default: break
+            }
+        }
+        if ["recklessDriving", "dwi", "animalCruelty", "falseReport", "communicatingThreats", "habitualDWI", "hitAndRun"].contains(law) { options.append(ignoredCommands) }
+        return options.first { $0.lawID != law && fits($0, law: law, text: t, hasVictim: hasVictim) }
     }
 }

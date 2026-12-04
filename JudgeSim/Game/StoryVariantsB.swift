@@ -898,7 +898,7 @@ extension StoryVariants {
         key: "story.boatLakeDWI",
         category: .traffic,
         headlines: ["Pontoon Boat Runs Without Lights at Night With Operator at .10", "Wildlife Officer Stops Boat Weaving Toward Cove"],
-        law: "dwi",
+        law: "boatingImpaired",
         spec: "Operated a vessel while under the influence of an impairing substance, on {DATE}.",
         ages: 18...60,
         victim: false,

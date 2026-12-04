@@ -4879,7 +4879,7 @@ final class GameState: ObservableObject {
                     profile.jobs[i].years = "\(min(from, start))–\(start) (lost the job when incarcerated)"
                 }
                 profile.jobs.removeAll { $0.title == "Unemployed" && $0.current }
-                profile.jobs.insert(Job(title: "In custody", employer: "N.C. Department of Adult Correction", years: "\(start)–present", current: true), at: 0)
+                profile.jobs.insert(Job(title: "In custody", employer: "Held by the N.C. Department of Adult Correction", years: "\(start)–present", current: true), at: 0)
                 DefendantProfiles.reconcileIncome(&profile)
                 people[index].profile = profile
                 people[index].profileVersion = (people[index].profileVersion ?? 0) + 1
