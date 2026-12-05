@@ -22,6 +22,31 @@ enum VictimStatement {
         let p = pronouns(for: victim)
         let violent = [LawCategory.violent, .robbery].contains(c.category)
         let family = c.category == .family
+        // A victim who died cannot speak: it is the family that is heard.
+        if Consequences.victimDied(c) {
+            switch kind {
+            case .firstAppearance:
+                return rng.pick([
+                    ("\(victim)'s family fills the second row. A relative asks that \(d) be kept in custody until trial.", "custody"),
+                    ("\(victim)'s family sits in the second row. A relative asks for a no-contact condition covering the family if \(d) is released.", "nocontact"),
+                    ("A relative of \(victim) tells the court the family has not slept since the death and asks that \(d) stay in custody until trial.", "custody"),
+                    ("A relative of \(victim) says the family does not want to see \(d) in the neighborhood and asks for a stay-away condition if \(d) is released.", "nocontact"),
+                    ("A relative of \(victim) asks only to be told right away if \(d) is released, and for an order that \(d) have no contact with the family.", "nocontact")])
+            case .quickPlea:
+                return rng.pick([
+                    ("A relative of \(victim) was told about the plea and asks the court to make sure the sentence reflects the life that was lost.", "active"),
+                    ("\(victim)'s family has been consulted and agrees with the State's recommendation.", "agree"),
+                    ("A relative of \(victim) asks to be heard and says the plea does not feel like enough for what the family lost.", "active"),
+                    ("A relative of \(victim) says the family can accept the plea if \(d) stays away from them.", "agree")])
+            case .continuance:
+                return rng.pick([
+                    ("A relative of \(victim) asks the court not to delay again; every reset reopens the loss for the family.", "deny"),
+                    ("\(victim)'s family took time off work for this date and asks that it go forward.", "deny"),
+                    ("A relative of \(victim) drove a long way to be here and asks the court not to send everyone home again.", "deny")])
+            default:
+                return nil
+            }
+        }
         switch kind {
         case .firstAppearance:
             if violent || family {
@@ -80,8 +105,35 @@ enum VictimStatement {
     }
 
     /// What the family says leaving the courtroom after a ruling that went against them.
-    static func disappointment(victim: String, defendant: String, kind: CalendarMatter.Kind, rng: inout SeededRNG) -> String {
+    static func disappointment(victim: String, defendant: String, kind: CalendarMatter.Kind, died: Bool = false, rng: inout SeededRNG) -> String {
         let p = pronouns(for: victim)
+        // A victim who died is not in the room: it is the family who leave disappointed.
+        if died {
+            switch kind {
+            case .firstAppearance:
+                return rng.pick(["\(victim)'s family left the courtroom without speaking after \(defendant) was released.",
+                                 "A relative of \(victim) told the clerk afterward that the family is afraid of what happens when \(defendant) gets home.",
+                                 "A relative of \(victim) stood in the hallway and said quietly that nothing about the release felt safe.",
+                                 "A relative of \(victim) asked the deputy at the door how far from the family's house \(defendant) is allowed to go.",
+                                 "A relative of \(victim) wrote down the conditions of release on the back of an envelope and read them twice before leaving.",
+                                 "A relative of \(victim) told the clerk the family would be calling the sheriff's office every day to check on the order.",
+                                 "\(victim)'s family sat in the gallery for several minutes after the room emptied before getting up to leave.",
+                                 "A relative of \(victim) asked the bailiff whether the family would be told when \(defendant) was let out, and was told to ask the clerk."])
+            case .quickPlea:
+                return rng.pick(["A relative of \(victim) shook \(p.his == "her" ? "her" : "their") head at the sentence and left before the next case was called.",
+                                 "\(victim)'s family met in the hallway and agreed they would write to the District Attorney about how the plea was handled.",
+                                 "A relative of \(victim) told the victim advocate that the plea felt like it was decided without anyone asking what the loss meant.",
+                                 "A relative of \(victim) said the family had expected a longer sentence and left without waiting for the paperwork.",
+                                 "\(victim)'s family said afterward that the plea did not feel like justice.",
+                                 "\(victim)'s family stayed in the gallery through the next two cases, looking at \(defendant)'s empty seat."])
+            default:
+                return rng.pick(["\(victim)'s family left the courtroom visibly frustrated by another delay.",
+                                 "A relative of \(victim) asked the clerk how many more times the case would be reset and was told the court could not say.",
+                                 "A relative of \(victim) said in the hallway that every new date means another day off work and another night without sleep.",
+                                 "\(victim)'s family sat through the whole continuance without speaking, then left together.",
+                                 "A relative of \(victim) told the prosecutor that waiting was the hardest part and asked to be called the moment a date is firm."])
+            }
+        }
         switch kind {
         case .firstAppearance:
             return rng.pick(["\(victim)'s family left the courtroom without speaking after \(defendant) was released.",

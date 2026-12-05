@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-09 A victim who died no longer speaks](2026-12-09-dead-victims-do-not-speak.md) | Family speaks at bond, plea and continuance for death cases; hallway and year-later news lines are about the family |
 | [2026-12-08 Dates read in weeks](2026-12-08-weeks-in-date-picker.md) | Trial and hearing distances stay in weeks instead of switching to months |
 | [2026-12-07 Records that tell a story, names that fit, and charges that say what happened](2026-12-07-records-names-weapons-and-case-facts.md) | Priors can be serial or escalating, names match cultural background, weapon charges say how the weapon was used, bond standing says when a side got what it asked |
 | [2026-12-06 Reactions, year summaries, news wording and timeline fixes](2026-12-06-reactions-summaries-and-fixes.md) | Reaction lines fit the verdict, year summaries count acquittals and revocations, jail credit notes, news wording fixes, varied second counts, and open cases keep their full timeline.; plea terms show a live appeal-risk meter, and arrests wait for release from a sentence |
