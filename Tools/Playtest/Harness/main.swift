@@ -285,6 +285,7 @@ if let path = loadSavePath {
 let shift = loadSavePath == nil ? 0 : 1
 let weeks = args.count > 1 + 2 * shift ? Int(args[1 + 2 * shift]) ?? 8 : 8
 let style = loadSavePath == nil && args.count > 2 ? args[2] : "mixed"
+nonisolated(unsafe) var deadVictimNames = Set<String>()
 let outPath: String = {
     if loadSavePath != nil { return args.count > 4 ? args[4] : "playtest.txt" }
     if args.count > 2 && args[1] == "stories" { return args[2] }
@@ -734,6 +735,7 @@ func checkText(_ text: String, where place: String) {
     cases.forEach { note($0.defendant.name, $0.defendant.personID) }
     for f in careerProfileAudit(game: game, now: now) where profileFlagsSeen.insert(f).inserted { flag(f) }
     for f in rosterAudit(game: game) where profileFlagsSeen.insert(f).inserted { flag(f) }
+    for c in cases { if Consequences.victimDied(c), let v = c.victimName { deadVictimNames.insert(v) } }
     for c in cases { for f in profileAudit(c, county: game.county, now: now) where profileFlagsSeen.insert(c.docket + f).inserted { flag("\(c.docket) [\(c.templateKey)\(c.defendant.isReturning ? ", returning" : "")]: \(f)") } }
     for c in cases { for f in futureYearFindings(c, now: now) { flag("\(c.docket): \(f) | session \(short(c.sessionDate)), now \(short(now)), \(game.investigations.contains { $0.courtCase.docket == c.docket } ? "open investigation" : game.bondQueue.contains { $0.courtCase.docket == c.docket } ? "bond queue" : "docketed")") } }
     for c in cases {
@@ -1141,6 +1143,7 @@ if args.count > 1 && args[1] == "scan" {
     }
     log("FINDINGS (\(findings.count))")
     for f in findings { log("- \(f)") }
+    for v in deadVictimNames.sorted() { transcript.append("DEADVICTIM \(v)") }
     try? transcript.joined(separator: "\n").write(toFile: outPath, atomically: true, encoding: .utf8)
     // A stop ends in an arrest within the hour; a drunk-driving case never reads as a report and an investigation.
     var stopTimelines = 0
@@ -1507,6 +1510,43 @@ if args.count > 1 && args[1] == "summarylen" {
         print(buckets.sorted { $0.key < $1.key })
         for (n, k, sm) in short.sorted(by: { $0.0 < $1.0 }).prefix(12) { print(n, k, sm.prefix(160)) }
         print("templates with fewer than 45 words in any summary:", Set(short.map { $0.1 }).count)
+    }
+    exit(0)
+}
+if args.count > 1 && args[1] == "deadvoice" {
+    // Every statement the court puts in a victim's mouth, for every case where the victim died: none may speak.
+    MainActor.assumeIsolated {
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let speaks = try! NSRegularExpression(pattern: #"\b(says|asks|tells|wants|speaks|hopes|testif|is in the gallery|does not want|was told|was shown|took off work|drove|has been consulted|was consulted)\b"#)
+        var hits = Set<String>(), n = 0, dead = 0
+        for (i, t) in (CaseTemplates.all + StoryCases.all + StoryVariants.all + FollowUpCases.all).enumerated() {
+            var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 9000 + i, recentTemplateKeys: [])
+            ctx.reservedNames = game.namesInPlay()
+            var trng = SeededRNG(seed: UInt64(i) &* 17 &+ 3)
+            let c = CaseGenerator.build(t, seed: UInt64(i) &+ 9, band: .close, context: ctx, rng: &trng)
+            n += 1
+            guard Consequences.victimDied(c), let v = c.victimName else { continue }
+            dead += 1
+            for kind in [CalendarMatter.Kind.firstAppearance, .quickPlea, .continuance] {
+                for seed in 0..<40 {
+                    guard let st = VictimStatement.statement(for: c, kind: kind, seed: UInt64(seed)) else { continue }
+                    let r = NSRange(st.text.startIndex..., in: st.text)
+                    // The victim's own name as the subject of a speech verb.
+                    if st.text.hasPrefix(v), speaks.firstMatch(in: st.text, range: r) != nil, !st.text.hasPrefix("\(v)'s family") { hits.insert(st.text) }
+                }
+            }
+        }
+        // The lines written after a ruling goes against the family, for a victim who died.
+        for kind in [CalendarMatter.Kind.firstAppearance, .quickPlea, .continuance] {
+            for seed in 0..<60 {
+                var r = SeededRNG(seed: UInt64(seed))
+                let line = VictimStatement.disappointment(victim: "Alan Royster", defendant: "Benavides", kind: kind, died: true, rng: &r)
+                if line.hasPrefix("Alan Royster ") { hits.insert(line) }
+            }
+        }
+        for h in hits.sorted() { print("DEAD SPEAKS: \(h)") }
+        print("DEADVOICE: \(n) cases built, \(dead) with a dead victim, \(hits.count) statements where the victim speaks")
     }
     exit(0)
 }

@@ -3578,7 +3578,7 @@ final class GameState: ObservableObject {
             if let wish = m.victimWish, let c = m.pendingCase, let victim = c.victimName,
                let satisfied = VictimStatement.satisfied(wish: wish, kind: m.kind, choice: choice), !satisfied {
                 var vrng = SeededRNG(seed: seedBase ^ SeededRNG.stableHash(m.docket + "victim"))
-                reactionLines.append(VictimStatement.disappointment(victim: victim, defendant: c.defendant.lastName, kind: m.kind, rng: &vrng))
+                reactionLines.append(VictimStatement.disappointment(victim: victim, defendant: c.defendant.lastName, kind: m.kind, died: Consequences.victimDied(c), rng: &vrng))
                 if vrng.chance(0.3) { standing(.publicReaction(-1), "A victim's family left disappointed — \(c.defendant.lastName)", on: call.date) }
             }
             // The lawyers remember how the judge ruled, and whose request was granted.
