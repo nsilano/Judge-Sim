@@ -359,7 +359,7 @@ extension StoryCases {
                             .direct("Where is the fence?", "\"Between 1.6 and 2.1 feet onto {DL}'s parcel along its whole length.\""),
                             .direct("How sure are you of those measurements?", "\"Very sure. Two feet is well outside any margin of error in a licensed survey.\""),
                             .cross("A property dispute doesn't justify a threat?", "\"I'm a surveyor. I can tell you where the line is.\""),
-                            .cross("You can't tell this jury what {DL} meant by that voicemail, can you?", "\"No. A survey can't tell you that.\"")
+                            .cross("You can't tell this court what {DL} meant by that voicemail, can you?", "\"No. A survey can't tell you that.\"")
                         ])
         ],
         prosecutionTheory: ["{D} mentioned a shotgun, said {D.he} had nothing to lose, and set a deadline. A reasonable person would believe that."],

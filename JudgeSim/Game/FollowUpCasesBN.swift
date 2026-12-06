@@ -469,7 +469,7 @@ extension FollowUpCases {
                .cross("Does the log show who typed the password?", "\"No, it does not. It records the address, the time, and the account, but nothing in it identifies the person who sat at the keyboard.\""),
                .cross("Was the teacher's password strong?", "\"It was an ordinary password. Someone could have guessed it.\""),
                .cross("Is it possible the teacher's login was shared?", "\"I cannot rule that out. Teachers sometimes give passwords to assistants or write them down, and I have no record showing who else knew this one.\""),
-               .cross("You cannot say who was sitting at the computer, can you?", "\"No, I cannot say that. All I can tell the jury is which address the login came from and when, and that those match {DL}'s home network.\"")],
+               .cross("You cannot say who was sitting at the computer, can you?", "\"No, I cannot say that. All I can tell the court is which address the login came from and when, and that those match {DL}'s home network.\"")],
         theory: ("{D} used a teacher's account to change three grades from a home network.", "A roommate with the Wi-Fi password was the one who changed the grades."),
         allocution: "\"I should not have touched it, and I'm sorry. A roommate used my connection that night, and I never changed any grades. I've been in this courtroom before about a login, and I know it points to me. I'll change my password and stay off the portal.\"",
         truths: ("{DL} had a prior case in this court and two of the changed grades were {DL}'s own.", "The roommate admitted knowing the Wi-Fi password but not the teacher's login."),

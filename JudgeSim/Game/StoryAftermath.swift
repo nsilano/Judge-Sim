@@ -93,10 +93,10 @@ enum StoryAftermath {
         "story.alibiWitness": [
             Beat(triggers: [.probation, .prison], chance: 0.5, days: 60...200,
                  headline: "Retrial goes forward without the alibi",
-                 body: "With {D}'s alibi testimony set aside after the perjury conviction, the robbery retrial went forward this week. Prosecutors say the casino video and the jail calls now tell the jury where everyone really was."),
+                 body: "With {D}'s alibi testimony set aside after the perjury conviction, the robbery retrial went forward this week. Prosecutors say the casino video and the jail calls now tell the court where everyone really was."),
             Beat(triggers: [.freed], chance: 0.4, days: 60...200,
                  headline: "Defense in robbery retrial calls {DL} again",
-                 body: "Acquitted of perjury by Judge {JUDGE}, {D} is expected to testify again in the robbery retrial. Prosecutors say they will play the casino video for the new jury."),
+                 body: "Acquitted of perjury by Judge {JUDGE}, {D} is expected to testify again in the robbery retrial. Prosecutors say they will play the casino video for the court."),
             Beat(triggers: [.cleared], chance: 0.5, days: 60...200,
                  headline: "{DL}: \"I mixed up two Fridays. I never lied.\"",
                  body: "{D}, acquitted of perjury, told the paper the case taught a lesson about memory. \"The two nights were nearly identical. Ask yourself what you did on a Friday a year ago.\""),

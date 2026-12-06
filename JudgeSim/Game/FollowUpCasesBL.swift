@@ -29,7 +29,7 @@ extension FollowUpCases {
                .cross("Was the locker cleaned between users?", "\"It is supposed to be, but we have a lot of turnover. I cannot say it was emptied that day.\""),
                .cross("Did you ever see {DL} take anything out of that locker?", "\"No, I did not. I only know what I found when I opened it.\""),
                .cross("Does anyone besides {DL} have access with the master key?", "\"Me, and the second supervisor who was there when we opened it. That is all.\""),
-               .cross("You do not know when that bottle was put in the locker, do you?", "\"No, I do not. I cannot tell the jury whether it was there for a day or for months.\"")],
+               .cross("You do not know when that bottle was put in the locker, do you?", "\"No, I do not. I cannot tell the court whether it was there for a day or for months.\"")],
         theory: ("Pills were found in {D}'s own assigned locker at a distribution warehouse.", "A bottle left behind by a former locker user, which {D} never knew about."),
         allocution: "\"That bottle was not mine. The locker had been used by a temp worker before me, and I only kept my lunch in it. I never knew there were pills inside. I'm sorry that a coworker was worried and that the manager had to open it. I'd ask the court to look at who had that locker before.\"",
         truths: ("{DL} had a prior case in this court over pills in a shared apartment, and a coworker saw {D.him} open the bottle at break.", "The temp worker who used the locker earlier was later fired for pill use, and {DL} had never opened the bottle."),

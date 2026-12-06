@@ -107,9 +107,9 @@ enum Aftermath {
                                                           // A written follow-up for this story, and now and then a different kind of new charge that fits
                                                           // the person's record (a driving offense after a driving offense, a theft after a theft), so a return
                                                           // is not always the same charge. A beat about the same victim keeps only its own.
-                                                          templateKeys: beat.followUps + (beat.sameVictim ? [] : FollowUpCases.newCharges(forPrior: c.charges.first?.law.title)
+                                                          templateKeys: beat.followUps + (beat.sameVictim && !Consequences.victimDied(c) ? [] : FollowUpCases.newCharges(forPrior: c.charges.first?.law.title)
                                                               .filter { !beat.followUps.contains($0) && FollowUpCases.fits($0, age: d.age) }),
-                                                          victimName: beat.sameVictim ? c.victimName
+                                                          victimName: beat.sameVictim && !Consequences.victimDied(c) ? c.victimName
                                                               : beat.victimRole.flatMap { role in c.witnesses.first { $0.role == role }?.name },
                                                           incident: when,
                                                           note: "Back in your court after your judgment in \(c.caption) on \(SentenceFormat.shortDate(date)). " + fill(beat.headline) + ".",

@@ -453,7 +453,7 @@ extension StoryCases {
                             .direct("How does gambling disorder affect memory of these trips?", "\"Patients often keep trips completely secret, even from themselves. Nights run together. Many genuinely can't say which weekend they went.\""),
                             .direct("Is it common for patients to hide trips from their partners?", "\"Very common. Secrecy is one of the main signs of the disorder.\""),
                             .cross("Hiding trips from family is lying to them?", "\"It's a form of lying, yes. It's also a symptom.\""),
-                            .cross("You can't tell this jury what {DL} actually remembered when {D.he} testified?", "\"No. I can't see inside anyone's memory.\"")
+                            .cross("You can't tell this court what {DL} actually remembered when {D.he} testified?", "\"No. I can't see inside anyone's memory.\"")
                         ])
         ],
         prosecutionTheory: ["{D} swore {ALT} was home with {DL} all night. {DL} was two hours away at a casino, and {ALT} had told {DL} what to say."],

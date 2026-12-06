@@ -147,7 +147,7 @@ extension StoryCases {
                             .direct("How many times was {VL} shot?", "\"Twice. The fatal wound was the one to the chest.\""),
                             .direct("What does the wound path show?", "\"The bullet went downward through the chest. That fits someone getting up from a seated or crouched position. It doesn't fit someone running at a shooter.\""),
                             .cross("You can't say whether {VL} was moving toward {DL}?", "\"I can say the angle was downward.\""),
-                            .cross("And you can't tell the jury how fast {VL} was moving?", "\"No. A wound path shows direction, not speed.\"")
+                            .cross("And you can't tell the court how fast {VL} was moving?", "\"No. A wound path shows direction, not speed.\"")
                         ])
         ],
         defenseWitnesses: [
@@ -241,7 +241,7 @@ extension StoryCases {
                             .direct("What killed {VL}?", "\"A single gunshot wound to the chest that went through the heart and lung.\""),
                             .direct("How quickly is a wound like that fatal?", "\"Very quickly. A wound through the heart is rapidly fatal, which fits {V.him} dying at the scene.\""),
                             .cross("The crash injuries were minor?", "\"Minor. The gunshot was fatal.\""),
-                            .cross("You can't tell the jury what {DL} intended when {D.he} fired?", "\"No. I can tell you what the bullet did, not why it was fired.\"")
+                            .cross("You can't tell the court what {DL} intended when {D.he} fired?", "\"No. I can tell you what the bullet did, not why it was fired.\"")
                         ])
         ],
         defenseWitnesses: [

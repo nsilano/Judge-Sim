@@ -967,7 +967,7 @@ enum CaseGenerator {
                                    direct: ["\"The incident I'm here about happened on \(victim.when), and I reported it to the sheriff's office as soon as I discovered it.\"",
                                             "\"Things were taken or damaged that I had worked hard for, and I have had to replace some of them out of my own pocket.\"",
                                             "\"I had never met the defendant before the deputy told me who had been charged.\""],
-                                   cross: ["\"I didn't see who did it. I can only tell the jury what I found afterward.\"",
+                                   cross: ["\"I didn't see who did it. I can only tell the court what I found afterward.\"",
                                            "\"I learned the name of the person charged from the deputies, not from anything I saw myself.\""],
                                    weight: 2, lay: true)
             witnesses.append(makeWitness(seed, side: .prosecution, fill: fill, rng: &rng, used: &used, regulars: regulars,
