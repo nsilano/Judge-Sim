@@ -184,3 +184,68 @@ enum CourtProceedings {
         ]
     }
 }
+
+/// Something about a real defendant that the judge has to deal with before taking his or her guilty plea (G.S. 15A-1022).
+/// It comes from facts in that defendant's own case, shows on that defendant's plea on the calendar, and what the judge does about
+/// it stays with that case.
+struct PleaColloquy: Codable, Hashable {
+    var id: String
+    /// What the judge sees in the courtroom, added to the plea's summary.
+    var summary: String
+    /// The step that deals with it, offered as a switch on the plea.
+    var step: String
+    var stepDetail: String
+    /// 1 a thin record if the step is skipped, 2 an error an appeals court would notice.
+    var severity: Int
+    var handledResult: String
+    var skippedResult: String
+    var appealHeadline: String
+    var appealBody: String
+}
+
+enum PleaColloquies {
+    /// The wrinkle this case's plea carries, if its facts give one. Always the same for the same case.
+    static func wrinkle(for c: CourtCase) -> PleaColloquy? {
+        var rng = SeededRNG(seed: c.seed ^ 0xC0110C)
+        guard rng.chance(0.4) else { return nil }
+        let last = c.defendant.lastName
+        var options: [PleaColloquy] = []
+        if c.background?.treatmentNeed.mentalHealth == true {
+            options.append(PleaColloquy(
+                id: "plea.medication",
+                summary: "\(last) takes medication for a mental health condition, took it this morning, and answers slowly. Twice the court has to ask again whether \(last) understands the rights being given up. Defense counsel says \(last) is fine.",
+                step: "Ask enough questions on the record to be sure the plea is an informed one before accepting it",
+                stepDetail: "G.S. 15A-1022(a): the court may not accept a guilty plea without finding it is the product of informed choice.",
+                severity: 2,
+                handledResult: "The court questioned \(last) until the answers were clear, and the record shows an informed plea.",
+                skippedResult: "The court took counsel's word over what it saw. \(last)'s plea is open to challenge.",
+                appealHeadline: "Appeals court questions plea taken from defendant on medication",
+                appealBody: "\(c.defendant.name) pleaded guilty in \(c.docket) the same morning \(last) took medication for a mental health condition, and struggled to answer the court's questions. The question on appeal is whether the plea was the product of informed choice."))
+        }
+        if c.defendant.age <= 22 {
+            options.append(PleaColloquy(
+                id: "plea.hesitates",
+                summary: "Asked whether the plea is of \(last)'s own free will, \(last) stalls: \"My lawyer said I should take it. I guess so.\" A relative in the second row is shaking their head.",
+                step: "Pause and let \(last) speak privately with counsel before going on",
+                stepDetail: "G.S. 15A-1022(b): the court may not accept a plea without finding it voluntary and not the result of pressure.",
+                severity: 1,
+                handledResult: "After a short recess \(last) said, in \(last)'s own words, that the plea was a choice. The record is clean.",
+                skippedResult: "\(last) said yes, quietly, and the answer is on the record. The room was not convinced, and the record is thinner than it should be.",
+                appealHeadline: "Defendant says plea was pushed on \(last)",
+                appealBody: "\(c.defendant.name) has asked to withdraw the plea entered in \(c.docket), saying it was taken only because a lawyer advised it. The hearing transcript shows hesitation."))
+        }
+        if let days = c.background?.custodyDays, days >= 15 {
+            options.append(PleaColloquy(
+                id: "plea.credit",
+                summary: "\(last) has spent \(days) days in the county jail on this charge, and the written plea says nothing about credit for that time.",
+                step: "State the jail credit on the record so the judgment carries it",
+                stepDetail: "G.S. 15-196.1: time spent in custody on the charge must be credited against any active sentence.",
+                severity: 1,
+                handledResult: "The court put \(days) days of credit on the record. The judgment and the jail's release date will match.",
+                skippedResult: "The credit was never put on the record. The jail and the clerk will count \(last)'s days differently until someone fixes it.",
+                appealHeadline: "Defendant says jail credit left out of judgment",
+                appealBody: "\(c.defendant.name) says the judgment in \(c.docket) leaves out \(days) days already served. The case returns for a corrected judgment."))
+        }
+        return options.isEmpty ? nil : rng.pick(options)
+    }
+}

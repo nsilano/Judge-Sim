@@ -16,6 +16,7 @@ extension StoryCases {
             SecondaryCharge(lawID: "felonyDBV", specification: "While impaired, unlawfully caused the death of {VIC2}, who had stopped to help {V}.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "felonyDBV", specification: "While impaired, unlawfully caused the death of {VIC3}, who lived beside the road and came out to help.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "felonyDBV", specification: "While impaired, unlawfully caused the death of {VIC4}, a youth pastor who stopped to help.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "seriousInjuryVehicle", specification: "While impaired, unlawfully caused serious injury to a passenger in the truck who was thrown from it and will never walk again.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "misdLarceny", specification: "Stole two cases of beer from a {CITY} grocery store hours before the crash.", chance: 1.0, threshold: 0)
         ],
         ageRange: 18...18, occupations: ["unemployed", "college student"], hasVictim: true,
@@ -25,6 +26,7 @@ extension StoryCases {
         prosecutionEvidence: [
             E(.forensic, 3, "Blood Test", "BAC 0.24 drawn three hours after the crash under a search warrant, plus diazepam.", .search),
             E(.forensic, 3, "Crash Reconstruction", "The pickup's event data recorder: 70 mph five seconds before impact, no braking until 0.5 seconds before."),
+            E(.document, 3, "Passenger's Medical Records", "Spinal cord injury from being thrown from the truck; the treating surgeon says the passenger will not walk again."),
             E(.video, 2, "Grocery Store Camera", "{DL} and two friends carrying two cases of beer past the registers and out the door."),
             E(.statement, 2, "Passenger Statement", "A passenger heard {DL} say \"watch this\" as {D.he} sped up toward the curve.")
         ],

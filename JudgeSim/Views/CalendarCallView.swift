@@ -197,6 +197,10 @@ private struct MatterCard: View {
             if matter.kind == .quickPlea && choice == 0 {
                 PleaTermsEditor(terms: $terms, matter: matter)
             }
+            if matter.kind == .quickPlea, let wrinkle = matter.colloquy, let choice, choice != 3 {
+                ConditionToggle(title: wrinkle.step, detail: wrinkle.stepDetail,
+                                isOn: Binding(get: { terms.colloquyHandled == true }, set: { terms.colloquyHandled = $0 }))
+            }
             if matter.kind == .quickPlea && choice == 3, let c = matter.pendingCase, c.templateKey.hasPrefix("story.") {
                 let prep = CalendarCalls.prepWeeks(for: c)
                 Text("Pick the trial day. The State needs about \(prep.state) week\(prep.state == 1 ? "" : "s") to be ready and the defense about \(prep.defense) week\(prep.defense == 1 ? "" : "s"); too soon and one side will ask for more time.")

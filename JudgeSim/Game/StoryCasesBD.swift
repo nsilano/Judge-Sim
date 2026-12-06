@@ -1016,6 +1016,7 @@ extension StoryCases {
         law: "disorderly",
         threshold: 6,
         spec: "Disturbed the peace of the court by fighting, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "simpleAssault", specification: "Punched another person in the hallway during the fight, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: false,
         summary: "Two families fought in a courthouse hallway on {DATE} after a verdict. {D} threw a punch caught on camera. {DL} says {D.he} was shoved first.",

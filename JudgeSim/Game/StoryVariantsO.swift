@@ -726,6 +726,7 @@ extension StoryVariants {
         law: "assaultLEO",
         threshold: 10,
         spec: "Assaulted a deputy, a law enforcement officer performing official duties, by driving off while the deputy was holding the vehicle, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "dwlr", specification: "Drove on a public highway on {DATE} while {D.his} license was revoked.", chance: 1.0, threshold: 0), SecondaryCharge(lawID: "resisting", specification: "Refused to give {D.his} name to a deputy who had lawfully stopped {D.him}, and drove off from the stop.", chance: 1.0, threshold: 0)],
         ages: 38...55,
         victim: false,
         summary: "On {DATE} a deputy stopped {D} for a homemade license plate reading 'private traveler'. {D.his} license had been revoked for two years. {DL} refused to give a name, read from a laminated card claiming exemption from traffic law, and drove off while the deputy was reaching in. The deputy was dragged forty feet. {DL} says {D.he} never felt the deputy and was only leaving a stop {D.he} thought was illegal.",

@@ -30,6 +30,7 @@ struct CorrectionsView: View {
             }
             .benchBackground()
             .navigationTitle("Corrections")
+            .navigationBarTitleDisplayMode(.inline)
             .settingsGear()
         }
     }

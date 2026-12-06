@@ -1088,6 +1088,34 @@ final class GameState: ObservableObject {
         return scenario.results[choice]
     }
 
+    /// What follows from how the judge handled the question a real defendant's plea carried: the step taken, a thin record, or an
+    /// error that comes back on this case.
+    private func applyColloquy(_ m: CalendarMatter, _ w: PleaColloquy, handled: Bool, on date: Date) -> String? {
+        guard let judgeName else { return nil }
+        var rng = SeededRNG(seed: seedBase ^ SeededRNG.stableHash(m.docket + w.id) ^ UInt64(truncatingIfNeeded: Int(date.timeIntervalSince1970)))
+        if handled {
+            standing(.byTheBook, "Handled a plea colloquy by the book: \(m.personName), \(m.docket)", on: date)
+            mood.adjust(prosecutors: 1, defenders: 1)
+            CourthouseMood.current = mood
+            CalendarCalls.prosecutorEdge = mood.prosecutorEdge
+            return w.handledResult
+        }
+        if w.severity >= 2 {
+            standing(.publicReaction(-2), "An error taking \(m.personName)'s plea: \(m.docket)", on: date)
+            mood.adjust(prosecutors: -1, defenders: -1)
+        } else {
+            standing(.publicReaction(-1), "A thin record on \(m.personName)'s plea: \(m.docket)", on: date)
+        }
+        if rng.chance(w.severity >= 2 ? 0.6 : 0.25) {
+            let due = CourtCalendar.calendar.date(byAdding: .day, value: rng.int(21...70), to: date) ?? date
+            pending.append(PendingEvent(due: due, news: NewsItem(date: due, kind: .appeal,
+                headline: w.appealHeadline + " (Judge \(lastName(judgeName)))", body: w.appealBody, docket: m.docket, prominence: 1)))
+        }
+        CourthouseMood.current = mood
+        CalendarCalls.prosecutorEdge = mood.prosecutorEdge
+        return w.skippedResult
+    }
+
     /// A lawyer's request was granted or not, kept on the lawyer's record before this judge.
     private func noteAsk(_ name: String, prosecutor: Bool, won: Bool) {
         guard !name.isEmpty else { return }
@@ -3138,7 +3166,13 @@ final class GameState: ObservableObject {
                             bg.missedCourt = call.date
                             appeared.background = bg
                         }
-                        thisWeek(appeared, note: "Appeared at the afternoon session after missing the morning call; tried this week.")
+                        // The missed call is cured; the case goes on as it was. It keeps the trial date the judge already set, or
+                        // waits to be given one at a later calendar call.
+                        let note = "Missed the morning call on \(heard) but appeared that afternoon; the failure to appear was cured."
+                        if !keepDate(appeared, note: note, continuances: carriedContinuances, from: call.date) {
+                            awaitCase(appeared, note: note, on: call.date, earliest: later(weeks: 1),
+                                      reason: "The defendant missed the morning call and appeared that afternoon", continuances: carriedContinuances)
+                        }
                     } else {
                         orderForArrest(c, missed: "Never appeared on \(heard)",
                                        note: "Never appeared on \(heard); order for arrest issued after the calendar call.")
@@ -3571,6 +3605,10 @@ final class GameState: ObservableObject {
             calendarLog.insert(CalendarRuling(date: call.date, kind: m.kind, personName: m.personName, docket: m.docket,
                                               summary: m.summary, ruling: ruling), at: 0)
             if m.kind == .ethics, let line = applyEthics(m, choice: choice, on: call.date) { reactionLines.append("Judicial conduct: " + line) }
+            if m.kind == .quickPlea, let wrinkle = m.colloquy, choice != 3,
+               let line = applyColloquy(m, wrinkle, handled: pleaTerms[m.id]?.colloquyHandled == true, on: call.date) {
+                reactionLines.append("Plea colloquy: " + line)
+            }
             if m.kind == .pleaColloquy || m.kind == .jurySelection, let line = applyProceeding(m, choice: choice, on: call.date) {
                 reactionLines.append((m.kind == .pleaColloquy ? "Plea colloquy: " : "Jury selection: ") + line)
             }

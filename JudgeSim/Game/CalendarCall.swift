@@ -13,6 +13,8 @@ struct PleaTerms: Codable, Hashable {
     var restitution = false
     var stayAway = false
     var fine = false
+    /// The judge took the step a plea's colloquy question called for (see PleaColloquy).
+    var colloquyHandled: Bool? = nil
 
     var conditions: [String] {
         var out: [String] = []
@@ -121,6 +123,8 @@ struct CalendarMatter: Identifiable, Codable, Hashable {
     var warrant: WarrantApplication? = nil
     /// For a motion for appropriate relief: the motion and the case as it would be retried.
     var relief: ReliefMotion? = nil
+    /// For a plea: something in this defendant's case the judge must deal with before accepting it.
+    var colloquy: PleaColloquy? = nil
     /// For a bond hearing: what each option sets and what the court can't see.
     var bond: BondFacts? = nil
     /// Options where the judge sets the dollar amount, and the range allowed.
@@ -594,6 +598,10 @@ enum CalendarCalls {
             bound.summary = "\(c.defendant.name), \(c.defendant.age), \(c.defendant.occupation.lowercasedPhrase.withIndefiniteArticle), offers to plead guilty to "
                 + (reduced ? "the reduced charge of \(law.title) (\(cls.shortLabel)); the State will dismiss the \(charged.title) charge" : "\(law.title) (\(cls.shortLabel))")
                 + ". Prior record: \(priorCount == 0 ? "none" : "\(priorCount) conviction\(priorCount == 1 ? "" : "s")")."
+            if let wrinkle = PleaColloquies.wrinkle(for: c) {
+                bound.colloquy = wrinkle
+                bound.summary += " " + wrinkle.summary
+            }
             var rng = SeededRNG(seed: c.seed ^ 0x9EA)
             let positions = pleaPositions(law, priors: c.defendant.priors, rangeText: terms.rangeText, notes: terms.notes,
                                           name: c.defendant.name, activeTerm: terms.active, occupation: c.defendant.occupation,
@@ -1281,8 +1289,6 @@ enum CalendarCalls {
         var matters: [CalendarMatter] = []
         // Now and then the calendar carries a question about the judge's own conduct.
         if rng.chance(0.07) { matters.append(EthicsQuestions.matter(county: county, rng: &rng)) }
-        // And now and then a plea or jury selection where how the judge handles it is what an appeals court would review.
-        if rng.chance(0.08) { matters.append(CourtProceedings.matter(part: .colloquy, county: county, rng: &rng)) }
         // Jury selection is switched off until the game has jury trials (see GAME_IDEAS.md); every trial now is a bench trial.
         // if rng.chance(0.08) { matters.append(CourtProceedings.matter(part: .jury, county: county, rng: &rng)) }
         // Pleas come only from defendants already arrested and brought before the court (see GameState).
@@ -1641,6 +1647,7 @@ extension CalendarMatter {
         pendingCase = try c.decodeIfPresent(CourtCase.self, forKey: .pendingCase)
         warrant = try c.decodeIfPresent(WarrantApplication.self, forKey: .warrant)
         relief = try c.decodeIfPresent(ReliefMotion.self, forKey: .relief)
+        colloquy = try c.decodeIfPresent(PleaColloquy.self, forKey: .colloquy)
         bond = try c.decodeIfPresent(BondFacts.self, forKey: .bond)
         amountOptions = try c.decodeIfPresent([Int].self, forKey: .amountOptions)
         amountRange = try c.decodeIfPresent(ClosedRange<Int>.self, forKey: .amountRange)

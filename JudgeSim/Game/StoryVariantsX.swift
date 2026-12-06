@@ -39,6 +39,7 @@ extension StoryVariants {
         law: "assaultLEO",
         threshold: 6,
         spec: "Assaulted {V}, a sworn law enforcement officer, inflicting physical injury, while {V.he} was discharging official duties, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "resisting", specification: "Ran from a deputy who was lawfully detaining {D.him}, after pushing the deputy, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 19...45,
         victim: true,
         summary: "A deputy stopped {D} outside a convenience store on {DATE} after a clerk reported someone loitering and arguing with customers. The deputy asked to look inside {DL}'s backpack. As the deputy reached for it, {DL} pushed the deputy with a forearm and ran. The deputy lost footing, hit the door of the cruiser, and tore a shoulder muscle. {D.He} was caught behind a laundromat. {DL} says {D.he} swung the bag away to protect a laptop and never meant to hit anyone.",

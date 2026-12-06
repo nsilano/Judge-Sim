@@ -387,6 +387,7 @@ extension StoryVariants {
         law: "murder1",
         threshold: 5,
         spec: "Killed {V}, the defendant's spouse, with a firearm, with malice, premeditation, and deliberation.",
+        secondary: [SecondaryCharge(lawID: "forgery", specification: "Forged {V}'s signature on loan papers submitted to a lender.", chance: 1.0, threshold: 0)],
         ages: 47...60,
         victim: true,
         summary: "{D} owns a well-known boat dealership at a lake. At 10:05 p.m. on {DATE}, {D.he} called 911 to say {V}, {D.his} spouse, had been shot in the family boathouse. {DL} said {D.he} had been at the marina office all evening. That week, a lender had learned loan papers carried a forged signature of {V}. A smart lock on the boathouse recorded {DL}'s personal code entering at 8:12 p.m.",
