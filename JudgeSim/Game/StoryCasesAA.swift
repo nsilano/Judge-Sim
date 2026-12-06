@@ -243,7 +243,7 @@ extension StoryCases {
                             .direct("When did you stay at the apartment?", "\"The night before {KID} got sick. I slept over.\""),
                             .direct("Where did you sleep?", "\"In that bedroom. {DL} slept on the couch with {KID}.\""),
                             .cross("Were the pills yours?", "\"No. I don't touch that stuff.\""),
-                            .cross("So you can't tell this jury whose pills those were?", "\"No. All I know is they weren't mine.\"")
+                            .cross("So you can't tell this court whose pills those were?", "\"No. All I know is they weren't mine.\"")
                         ])
         ],
         prosecutionTheory: ["{D} had ten fentanyl pills the day before and left four on a nightstand where {D.his} toddler napped."],

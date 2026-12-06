@@ -136,7 +136,7 @@ extension StoryCases {
                         exam: [
                             .direct("What is your specialty?", "\"I'm board-certified in child abuse pediatrics and lead the child protection team at the regional children's hospital.\""),
                             .direct("What injuries did {INFANT} have?", "\"Bleeding beneath the covering of the brain on both sides, retinal hemorrhages in both eyes too numerous to count and extending to the edges, and swelling of the brain.\""),
-                            .direct("Can a fall from a changing table cause that?", "\"Short falls can cause a skull fracture or a small bleed at the point of impact. They don't cause this combination, especially the retinal hemorrhages in both eyes, which come from violent acceleration and deceleration.\""),
+                            .direct("Can a fall from a changing table cause that?", "\"Short falls typically cause a skull fracture or a small bleed at the point of impact. They do not produce bleeding on both sides of the brain together with this degree of swelling, which points to violent shaking, acceleration and deceleration.\""),
                             .direct("When did the injury happen?", "\"An infant with injuries this severe would be symptomatic almost immediately, unable to feed or act normally. A happy, feeding baby at 7:30 makes the injury most likely after drop-off.\""),
                             .cross("There's a debate in medicine about whether this triad always means shaking?", "\"There's a vocal minority. The great majority of the field accepts this diagnosis.\""),
                             .cross("You noted an older collection of fluid on the imaging?", "\"A small one. I don't believe it explains the acute findings.\""),

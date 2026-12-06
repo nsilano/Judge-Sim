@@ -99,7 +99,7 @@ enum Allocutions {
             "I understand why you ruled the way you did. It doesn't change what I know happened.",
             "Whatever happens today, I want it on the record that I didn't do this.",
             "I've told the same story since the night I was arrested, and I'll tell it again today. I didn't do this.",
-            "I'm not angry at the jury. I'm only telling you they got it wrong, and I'll keep saying so.",
+            "I'm not angry at you, Judge. I'm only telling you the finding is wrong, and I'll keep saying so.",
             "My family raised me not to lie, and I'm not going to start now to make this easier. I didn't do it.",
             "I know the court has a job to do. I'm only asking that you remember I never once said I was guilty.",
             "I can live with whatever you decide, but I can't stand here and say I did something I didn't do.",
@@ -132,7 +132,7 @@ enum Allocutions {
             "There are things in this record I'll be asking a higher court to look at.",
             "I'll be talking to my lawyer about the appeal as soon as I walk out of here.",
             "I haven't given up, and I don't intend to.",
-            "A jury made a decision. I respect that they did their job, but I'm not done.",
+            "You made a decision. I respect that you did your job, but I'm not done.",
             "I'm going to ask the Court of Appeals to look at every bit of this, and I'll wait as long as it takes."
             ]))
         } else if deflects {

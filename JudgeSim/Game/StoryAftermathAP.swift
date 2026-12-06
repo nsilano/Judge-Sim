@@ -61,7 +61,7 @@ extension StoryAftermath {
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
                  headline: "Threatening Letter Sent to Bar Witness Before Trial",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
-                 followUps: ["story.followup.witnessThreatLetter"], sameVictim: true)
+                 followUps: ["story.followup.witnessThreatLetter"])
         ],
         "story.schoolZoneCrash": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,

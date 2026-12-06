@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-15 Testimony that doesn't repeat itself](2026-12-15-no-repeated-testimony.md) | Repeated questions rewritten to cover new facts across the stories; no more "tell the jury" in bench trials |
 | [2026-12-14 A probation hold stays a hold](2026-12-14-hold-means-hold.md) | No revoking or sanction while the new case is pending; leftover holds cleared on release, so no more "at liberty" while listed as held |
 | [2026-12-13 Every crime a case describes is charged](2026-12-13-every-crime-charged.md) | All cases read against their charges; 36 stories gain the counts they describe, and unsupported counts are removed |
 | [2026-12-12 Charges that match what the defendant did](2026-12-12-charges-that-match-the-facts.md) | Every victim gets a count, police chases stack the counts the facts support, stories include crimes they describe, plea questions tied to real defendants, calendar and tab fixes |
