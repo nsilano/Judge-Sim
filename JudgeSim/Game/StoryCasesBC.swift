@@ -219,7 +219,7 @@ extension StoryCases {
         headlines: ["Volunteer Firefighter Set Fires to Be the Hero, Investigators Say", "Five Fires in Six Weeks"],
         law: "arson1",
         threshold: 8,
-        spec: "Willfully and maliciously burned the dwelling of {V}, on {DATE}.",
+        spec: "Deliberately burned the dwelling of {V}, on {DATE}.",
         ages: 18...60,
         victim: true,
         summary: "Five vacant houses burned in six weeks. {D}, a volunteer firefighter, was first on scene at four. A lighter and rags were found in {D.his} truck. {DL} says {D.he} just lives close.",

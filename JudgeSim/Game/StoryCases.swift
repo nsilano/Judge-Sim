@@ -25,7 +25,7 @@ enum StoryCases {
         primaryLaw: "felonyDBV", lesserLaw: "misdDBV", threshold: 10, lesserThreshold: 7,
         specification: "While impaired, unlawfully and unintentionally caused the death of {V} in a collision on Old Mill Road.",
         secondary: [
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly across the center line on a curve on Old Mill Road.", chance: 1.0, threshold: 8)
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly across the center line on a curve on Old Mill Road.", chance: 1.0, threshold: 8)
         ],
         ageRange: 24...41, occupations: ["line cook"], hasVictim: true,
         summaries: [
@@ -1095,7 +1095,7 @@ enum StoryCases {
             SecondaryCharge(lawID: "kidnapping2", specification: "Restrained {V} by binding {V.his} wrists with zip ties to facilitate the robbery.", chance: 1.0, threshold: 5),
             SecondaryCharge(lawID: "kidnapping2", specification: "Restrained {V}'s spouse by binding their wrists with zip ties to facilitate the robbery.", chance: 1.0, threshold: 5),
             SecondaryCharge(lawID: "conspiracyRobbery", specification: "Agreed with {ALT} to rob {V} with a dangerous weapon.", chance: 1.0, threshold: 5),
-            SecondaryCharge(lawID: "feloniousBE", specification: "Broke and entered the dwelling of {V} with intent to commit robbery therein.", chance: 1.0, threshold: 5)
+            SecondaryCharge(lawID: "feloniousBE", specification: "Broke and entered the dwelling of {V} intending to rob someone inside.", chance: 1.0, threshold: 5)
         ],
         ageRange: 20...33, forcedPriorOffenses: ["Misdemeanor Larceny", "Breaking or Entering@9"], hasVictim: true,
         summaries: [
@@ -1443,7 +1443,7 @@ enum StoryCases {
         key: "story.rentalFire", category: .property,
         headlines: ["Landlord Charged After Fire Guts Rental with Tenants Inside", "Arson or a Bad Space Heater?"],
         primaryLaw: "arson1", lesserLaw: nil, threshold: 4, lesserThreshold: 2,
-        specification: "Willfully and maliciously burned the dwelling at {STREET}, occupied at the time by {V} and family.",
+        specification: "Deliberately set fire to the dwelling at {STREET}, occupied at the time by {V} and family.",
         ageRange: 45...66, occupations: ["owner of six rental houses"], hasVictim: true,
         summaries: [
             "{D} owns six rental houses in {HOOD}. For four months {DL} had been trying to evict {V}, who withheld rent over a broken furnace and filed a complaint with the city housing inspector. At about {TIME} on {DATE}, fire broke out in the rental's back room while {V} and {V.his} two children slept. A smoke alarm woke them and all three escaped. The fire marshal found gasoline in the back room. {DL} says {D.he} was home asleep, and that the tenants were running a space heater on an extension cord because of the furnace."

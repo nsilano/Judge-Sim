@@ -53,7 +53,7 @@ extension FollowUpCases {
     static let barnNeighborThreat = followUp(
         key: "story.followup.barnNeighborThreat", category: .publicOrder,
         headlines: ["Farmer Charged With Threatening Neighbor Who Testified About Barn Fire", "Threat Charge Follows Barn Fire Case"],
-        law: "communicatingThreats", threshold: 5, spec: "Willfully threatened to burn the home of {V}, a witness in an earlier case, in a manner a reasonable person would believe would be carried out, on {DATE}.", ages: 40...72, victim: true,
+        law: "communicatingThreats", threshold: 5, spec: "Threatened to burn the home of {V}, a witness in an earlier case, in a way that made the threat believable, on {DATE}.", ages: 40...72, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} drove to the farm of {V}, a neighbor who had talked to the fire investigator, and said across the fence: \"You know how fast an old house goes up. Think about that tonight.\" {V}'s teenage son recorded the last part on his phone.",
         state: [E(.video, 3, "Phone Video", "{D} at the fence: \"Think about that tonight.\""),
                 E(.statement, 2, "Son's Account", "The son heard the first part: \"You know how fast an old house goes up.\"")],

@@ -45,7 +45,7 @@ extension StoryCases {
     static let bottleWindow = FollowUpCases.followUp(
         key: "story.bottleWindow", category: .property,
         headlines: ["Bar Window Smashed After Closing; Customer Charged", "Man Says He Was Thrown Out and Lost His Temper"],
-        law: "injuryPersonalProperty", threshold: 5, spec: "Willfully and wantonly injured personal property of {V}, a plate glass window, causing damage of $1,400, on {DATE}.", ages: 21...52, victim: true,
+        law: "injuryPersonalProperty", threshold: 5, spec: "Deliberately damaged property belonging to {V}: a plate glass window, causing $1,400 in damage, on {DATE}.", ages: 21...52, victim: true,
         summary: "After being cut off and asked to leave a bar at 1:50 a.m. on {DATE}, {D} walked outside, threw a beer bottle through the front plate glass window, and stood on the sidewalk until deputies arrived. {V}, the bar owner, put the replacement cost at $1,400. {DL} says {D.he} threw the bottle at a trash can and the window was already cracked.",
         state: [E(.video, 3, "Front Camera", "{D} throws a bottle at the window and the glass falls in sheets."),
                 E(.document, 2, "Glass Estimate", "$1,400 for a new plate glass pane and installation.")],
@@ -412,7 +412,7 @@ extension StoryCases {
     static let fenceKick = FollowUpCases.followUp(
         key: "story.fenceKick", category: .property,
         headlines: ["Neighbor Dispute Over Property Line Ends With Broken Fence", "Man Charged After Kicking In Neighbor's Fence"],
-        law: "injuryRealProperty", threshold: 5, spec: "Willfully and wantonly damaged real property of {V}, a wooden privacy fence, causing damage of $850, on {DATE}.", ages: 30...68, victim: true,
+        law: "injuryRealProperty", threshold: 5, spec: "Deliberately damaged property belonging to {V}: a wooden privacy fence, causing $850 in damage, on {DATE}.", ages: 30...68, victim: true,
         summary: "{V} built a privacy fence on {V.his} side of what {D} believes is {DL}'s property line. On {DATE}, {DL} kicked in six boards and pulled two posts loose with a truck chain. {V}'s doorbell camera recorded the whole thing. A survey later put the fence two feet over {V}'s own line. {DL} says {D.he} warned {V} first and had every right.",
         state: [E(.video, 3, "Doorbell Camera", "{D} kicks in boards and pulls posts with a chain on a Saturday morning."),
                 E(.document, 2, "Repair Estimate", "$850 to replace six boards and two posts.")],

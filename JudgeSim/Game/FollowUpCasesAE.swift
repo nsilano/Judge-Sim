@@ -71,7 +71,7 @@ extension FollowUpCases {
         key: "story.followup.parkingLotWords", category: .publicOrder,
         headlines: ["Words in a Store Parking Lot End in Threat Charge", "Loss Prevention Worker Reports Threat From Former Shopper"],
         primaryLaw: "communicatingThreats", lesserLaw: nil, threshold: 6, lesserThreshold: 0,
-        specification: "Willfully threatened to physically injure a Harbor Mart loss prevention associate, in a manner that a reasonable person would believe would be carried out, on {DATE}.",
+        specification: "Threatened to physically injure a Harbor Mart loss prevention associate in a way that made the threat believable, on {DATE}.",
         ageRange: 24...50, occupations: [], hasVictim: false,
         summaries: [
             "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} saw the Harbor Mart loss prevention associate from that night in the store's parking lot on {DATE} at about 8:30 p.m. The associate says {DL} walked up to the associate's car and said, \"You got me locked up. You're going to see me again, and next time you won't walk away.\" {DL} says {D.he} said, \"You're going to see me again, in civil court,\" and walked off. Nobody else heard the words. A parking lot camera shows the two men talking for about forty seconds and {DL} walking away."

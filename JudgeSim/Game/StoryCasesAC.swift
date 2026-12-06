@@ -15,7 +15,7 @@ extension StoryCases {
         primaryLaw: "dwi", lesserLaw: nil, threshold: 6, lesserThreshold: 4,
         specification: "Drove a motor vehicle on the car-rider lane of {HOOD} Elementary School, a public vehicular area, while under the influence of an impairing substance and with an alcohol concentration of 0.08 or more, with a child under 18 in the vehicle.",
         secondary: [
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly in the school car-rider lane, striking the rear of a stopped SUV.", chance: 0.5, threshold: 6)
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly in the school car-rider lane, striking the rear of a stopped SUV.", chance: 0.5, threshold: 6)
         ],
         ageRange: 28...48, occupations: ["real estate agent", "office manager", "insurance adjuster"], hasVictim: false,
         summaries: [

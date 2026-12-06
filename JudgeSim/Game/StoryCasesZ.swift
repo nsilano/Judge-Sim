@@ -11,9 +11,9 @@ extension StoryCases {
         key: "story.nightPharmacy", category: .property,
         headlines: ["Pharmacy Burglarized Overnight; Oxycodone Taken", "Shoe Print and Glove Lead to Arrest in Pharmacy Break-In"],
         primaryLaw: "feloniousBE", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "Broke and entered {PHARM}, a building in {HOOD}, with the intent to commit larceny therein.",
+        specification: "Broke and entered {PHARM}, a building in {HOOD}, intending to steal something inside.",
         secondary: [
-            SecondaryCharge(lawID: "felonyLarceny", specification: "Stole oxycodone and hydrocodone tablets and $340 in cash from {PHARM}, taken pursuant to a breaking or entering.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "felonyLarceny", specification: "Stole oxycodone and hydrocodone tablets and $340 in cash from {PHARM}, taken after breaking in.", chance: 1.0, threshold: 0)
         ],
         ageRange: 22...40, occupations: ["roofer"], forcedPriorOffenses: ["Breaking or Entering@5"], hasVictim: true,
         summaries: [
@@ -353,7 +353,7 @@ extension StoryCases {
         key: "story.beachHouse", category: .property,
         headlines: ["Vacation Rental Burglarized; Owner's Doorbell Camera Catches Entry", "Cleaning Contractor Charged in Beach House Break-In"],
         primaryLaw: "burglary2", lesserLaw: "feloniousBE", threshold: 8, lesserThreshold: 6,
-        specification: "Broke and entered at night the dwelling house of {V} in {HOOD}, with the intent to commit larceny therein.",
+        specification: "Broke and entered at night the dwelling house of {V} in {HOOD}, intending to steal something inside.",
         secondary: [
             SecondaryCharge(lawID: "felonyLarceny", specification: "Stole two televisions, a laptop, and jewelry valued at more than $1,000 from the dwelling of {V}.", chance: 1.0, threshold: 0)
         ],

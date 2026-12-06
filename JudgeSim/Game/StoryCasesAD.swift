@@ -211,7 +211,7 @@ extension StoryCases {
         key: "story.passwordReset", category: .cyber,
         headlines: ["Ex-Partner Charged After Private Messages Posted From Victim's Own Account", "Logins Traced to Defendant's Home Internet, Detectives Say"],
         primaryLaw: "accessingComputers", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "Willfully and without authorization accessed {V}'s email and social media accounts, changing their passwords and recovery information.",
+        specification: "Without permission, accessed {V}'s email and social media accounts, changing their passwords and recovery information.",
         secondary: [
             SecondaryCharge(lawID: "cyberstalking", specification: "Electronically posted and sent messages from {V}'s accounts, including {V}'s private conversations, for the purpose of abusing and embarrassing {V}.", chance: 1.0, threshold: 6)
         ],

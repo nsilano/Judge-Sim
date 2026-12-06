@@ -450,7 +450,7 @@ extension FollowUpCases {
         key: "story.followup.carFireClaim", category: .whiteCollar,
         headlines: ["'Stolen' SUV Found Burned on Logging Road", "Owner's Phone Near the Fire, Investigators Say"],
         primaryLaw: "insuranceFraud", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "With intent to defraud, presented a claim to {D.his} auto insurer for the theft of {D.his} SUV, knowing the claim was false.",
+        specification: "Presented a claim to {D.his} auto insurer for the theft of {D.his} SUV, intending to cheat the insurer, knowing the claim was false.",
         ageRange: 30...62, occupations: [], hasVictim: false,
         summaries: [
             "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D.he} reported {D.his} SUV stolen from the Hollis Crossing mall lot at 9:40 p.m. on {DATE}. It was found burned on a logging road at 6 a.m. the next day, and {DL} filed a theft claim. {DL} was three payments behind on the SUV loan. The mall's entrance plate readers never logged the SUV that evening. {DL} told the deputy {D.he} went home by ride share and was asleep all night, but {D.his} phone, searched by warrant, was on the tower covering the logging road at 1:05 a.m. {DL} now says {D.he} went out driving to look for the SUV."

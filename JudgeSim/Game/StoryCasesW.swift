@@ -13,7 +13,7 @@ extension StoryCases {
         primaryLaw: "embezzlement", lesserLaw: nil, threshold: 9, lesserThreshold: 7,
         specification: "As quartermaster of {POST}, embezzled $74,000 in bingo proceeds entrusted to {D.him} for the post.",
         secondary: [
-            SecondaryCharge(lawID: "forgery", specification: "Falsely made a bank deposit summary for {POST} showing deposits that were never made.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "forgery", specification: "Forged a bank deposit summary for {POST} showing deposits that were never made.", chance: 1.0, threshold: 0)
         ],
         ageRange: 58...74, occupations: ["retired postal carrier", "retired machinist", "retired Army sergeant"], hasVictim: true,
         summaries: [
@@ -103,7 +103,7 @@ extension StoryCases {
         key: "story.feedStoreFire", category: .property,
         headlines: ["Fire Destroys Century-Old Feed Store", "Owner Charged With Arson, Insurance Fraud"],
         primaryLaw: "burningBuildings", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "Wantonly and willfully set fire to and burned {STORE}, a store building in {HOOD}.",
+        specification: "Deliberately set fire to {STORE}, a store building in {HOOD}.",
         secondary: [
             SecondaryCharge(lawID: "insuranceFraud", specification: "Presented a claim for $480,000 to an insurer knowing it contained false and misleading information about the cause of the fire.", chance: 1.0, threshold: 0)
         ],
@@ -378,7 +378,7 @@ extension StoryCases {
         key: "story.clerkShootsBack", category: .robbery,
         headlines: ["Store Clerk Shoots Armed Robber", "Wounded Suspect Charged; Clerk Not Charged"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 10, lesserThreshold: 8,
-        specification: "Took $612 from the person and presence of {V}, a clerk at {SHOP}, by the use of a handgun, whereby {V.his} life was threatened.",
+        specification: "Took $612 from the person and presence of {V}, a clerk at {SHOP}, by the use of a handgun, threatening {V.his} life.",
         secondary: [
             SecondaryCharge(lawID: "conspiracyRobbery", specification: "Agreed with {ALT} to rob {SHOP} with a firearm.", chance: 1.0, threshold: 0)
         ],

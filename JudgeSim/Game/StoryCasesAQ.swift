@@ -35,7 +35,7 @@ extension StoryCases {
         category: .property,
         headlines: ["Car Keyed Along Both Sides in Apartment Lot", "Neighbor Disputes Over Parking Space End With Scratched Paint"],
         law: "injuryPersonalProperty",
-        spec: "Willfully and wantonly injured personal property of {V}, a car, causing damage of $1,300, on {DATE}.",
+        spec: "Deliberately damaged property belonging to {V}: a car, causing $1,300 in damage, on {DATE}.",
         ages: 20...60,
         victim: true,
         summary: "{V}'s car was keyed down both sides overnight on {DATE}. The week before, {D} had left a note on the windshield about parking in {D.his} space. A lot camera shows a person in a hooded jacket at the car. {DL} says {D.he} was at home. Damage was put at $1,300.",

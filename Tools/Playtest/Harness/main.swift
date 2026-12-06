@@ -1691,3 +1691,88 @@ if args.count > 3 && args[1] == "changed" {
     print("PROFILE AUDIT: \(n) builds, \(flagged) contradictions. Transcript: \(out)")
 }
 MainActor.assumeIsolated { runCareer() }
+if args.count > 1 && args[1] == "countaudit" {
+    MainActor.assumeIsolated {
+        let reps = args.count > 2 ? Int(args[2]) ?? 4 : 4
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let gunWords = ["gun", "pistol", "firearm", "handgun", "revolver", "rifle", "shotgun"]
+        let rules: [(String, [String], [String])] = [
+            // (words in the extra count/evidence, words the rest of the case must contain)
+            ("handgun", gunWords, gunWords), ("pistol", gunWords, gunWords), ("firearm", gunWords, gunWords),
+            ("marijuana", ["marijuana", "cannabis", "weed"], ["marijuana", "cannabis", "weed", "pot"]),
+            ("pipe", ["pipe", "paraphernalia", "scale"], ["pipe", "paraphernalia", "scale", "drug"]),
+            ("threatened to", ["threat", "kill", "warned", "shouted", "yelled", "swore"], ["threat", "kill", "warned", "shouted", "yelled", "swore"]),
+            ("damaged", ["damag", "smash", "broke", "windshield", "window", "shatter", "slash", "vandal", "wreck", "dent"], ["damag", "smash", "broke", "windshield", "window", "shatter", "slash", "vandal", "wreck", "dent", "crash", "fire", "burn"]),
+            ("dna", ["dna", "swab", "blood", "hair", "saliva", "sweat", "fingerprint", "forensic"], ["dna", "swab", "blood", "hair", "saliva", "sweat", "fingerprint", "forensic"]),
+                        ("messages", ["message", "text", "email", "online", "social", "stalk", "harass"], ["message", "text", "email", "online", "social", "stalk", "harass"])
+        ]
+        let legalese = ["about the person", "aforesaid", "heedless", "pursuant", "instrument", "wantonly", "subterfuge", "in a manner", "herein", "thereof", "premises", "reasonable grounds", "consideration", "intent to defraud", "in a manner", "reasonable person"]
+        var flags: [String] = []
+        var specs: [String: Set<String>] = [:]
+        var n = 0, multi = 0
+        var singles: [String: Int] = [:]
+        let all = CaseTemplates.all + StoryCases.all + StoryVariants.all + FollowUpCases.all
+        for (i, t) in all.enumerated() {
+            for r in 0..<(t.story == nil ? reps : 2) {
+                var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 9000 + i * 10 + r, recentTemplateKeys: [])
+                ctx.reservedNames = game.namesInPlay()
+                var trng = SeededRNG(seed: UInt64(i * 97 + r) &+ 13)
+                let band: CaseGenerator.Band = [.strong, .close, .weak][r % 3]
+                let c = CaseGenerator.build(t, seed: UInt64(i * 7 + r) &+ 3, band: band, context: ctx, rng: &trng)
+                n += 1
+                if c.charges.count > 1 { multi += 1 } else { singles["\(t.category.rawValue)|\(c.charges[0].lawID)", default: 0] += 1 }
+                let base = ([c.summary, c.charges.first?.specification ?? ""] + c.evidence.filter { e in t.prosecutionEvidence.contains { $0.title == e.title } || t.defenseEvidence.contains { $0.title == e.title } }.flatMap { [$0.title, $0.detail] }).joined(separator: " ").lowercased()
+                for ch in c.charges.dropFirst() {
+                    specs[ch.lawID, default: []].insert(ch.specification)
+                    let sp = ch.specification.lowercased()
+                    for w in legalese where sp.contains(w) { flags.append("LEGALESE[\(w)] \(t.key): \(ch.specification)") }
+                    for (trig, _, need) in rules where sp.contains(trig) && !need.contains(where: { base.contains($0) }) {
+                        flags.append("UNSUPPORTED[\(trig)] \(t.key): \(ch.specification)")
+                    }
+                }
+                let extraEv = c.evidence.filter { e in !t.prosecutionEvidence.contains { $0.title == e.title } && !t.defenseEvidence.contains { $0.title == e.title } }
+                for e in extraEv {
+                    let text = (e.title + " " + e.detail).lowercased()
+                    for (trig, _, need) in rules where text.contains(trig) && !need.contains(where: { base.contains($0) }) {
+                        flags.append("UNSUPPORTED-EVIDENCE[\(trig)] \(t.key): \(e.title) — \(e.detail)")
+                    }
+                }
+                if args.count > 3 && c.charges.count > 1 && c.charges.count < 5 && (i * 7 + r) % 41 == 3 {
+                    print("=== \(t.key)\n\(c.summary)")
+                    for ch in c.charges { print("  Count \(ch.count): \(ch.specification)") }
+                    for e in c.evidence { print("    [\(e.title)] \(e.detail)") }
+                }
+                let lawIDs = c.charges.map { $0.lawID }
+                if Set(lawIDs).count != lawIDs.count { flags.append("DUPLICATE-LAW \(t.key): \(lawIDs)") }
+            }
+        }
+        print("cases \(n), multi-count \(multi)")
+        for f in Set(flags).sorted() { print(f) }
+        print("--- distinct extra-count wordings: \(specs.values.reduce(0) { $0 + $1.count })")
+        for (k, v) in specs.sorted(by: { $0.key < $1.key }) { for s in v.sorted().prefix(3) { print("\(k): \(s)") } }
+        print("flags: \(Set(flags).count)")
+        var byCat: [String: Int] = [:]
+        for (k, v) in singles { byCat[String(k.split(separator: "|")[0]), default: 0] += v }
+        print("SINGLES by category: \(byCat.sorted { $0.value > $1.value })")
+        print("SINGLES top laws: \(singles.sorted { $0.value > $1.value }.prefix(25).map { "\($0.key)=\($0.value)" })")
+    }
+    exit(0)
+}
+if args.count > 2 && args[1] == "countdebug" {
+    MainActor.assumeIsolated {
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let all = CaseTemplates.all + StoryCases.all + StoryVariants.all + FollowUpCases.all
+        for (i, t) in all.enumerated() where t.key == args[2] {
+            for r in 0..<6 {
+                var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 9000 + i * 10 + r, recentTemplateKeys: [])
+                ctx.reservedNames = game.namesInPlay()
+                var trng = SeededRNG(seed: UInt64(i * 97 + r) &+ 13)
+                let c = CaseGenerator.build(t, seed: UInt64(i * 7 + r) &+ 3, band: .close, context: ctx, rng: &trng)
+                print(c.summary); for ch in c.charges { print("  \(ch.lawID): \(ch.specification)") }
+            }
+        }
+    }
+    exit(0)
+}

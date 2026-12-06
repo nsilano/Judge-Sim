@@ -194,7 +194,7 @@ extension StoryCases {
         primaryLaw: "invManslaughter", lesserLaw: nil, threshold: 9, lesserThreshold: 7,
         specification: "Unlawfully and unintentionally killed {V} by culpable negligence, racing another vehicle at more than 100 mph on Industrial Boulevard.",
         secondary: [
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly in willful disregard of the rights and safety of others by racing another vehicle on a public street.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove recklessly, with no regard for the safety of others by racing another vehicle on a public street.", chance: 1.0, threshold: 0)
         ],
         ageRange: 18...24, occupations: ["auto parts clerk", "college student", "mechanic's apprentice"], hasVictim: true,
         summaries: [
@@ -353,7 +353,7 @@ extension StoryCases {
         primaryLaw: "cyberstalking", lesserLaw: nil, threshold: 9, lesserThreshold: 7,
         specification: "Electronically communicated with {V} repeatedly from anonymous accounts for the purpose of abusing, annoying, threatening, and harassing {V.him}.",
         secondary: [
-            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to physically injure {V}, writing, \"Coach better watch the parking lot after practice,\" in a manner that made {V} believe the threat would be carried out.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to physically injure {V}, writing, \"Coach better watch the parking lot after practice,\" in a way that made {V} believe the threat would be carried out.", chance: 1.0, threshold: 0)
         ],
         ageRange: 36...50, occupations: ["dental hygienist", "accountant", "sales manager", "pharmacist"], hasVictim: true,
         summaries: [

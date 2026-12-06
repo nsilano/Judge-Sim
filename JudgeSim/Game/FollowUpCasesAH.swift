@@ -99,7 +99,7 @@ extension FollowUpCases {
     static let schoolZoneSpeeding = followUp(
         key: "story.followup.schoolZoneSpeeding", category: .traffic,
         headlines: ["Driver in Crossing Guard Case Clocked at 52 in School Zone", "Reckless Driving Charge Near Same Elementary School"],
-        law: "recklessDriving", threshold: 4, spec: "Drove a vehicle carelessly and heedlessly in willful or wanton disregard of the rights or safety of others, at 52 miles per hour in a 25 mile-per-hour school zone near {PLACE.SCHOOL}, on {DATE}.", ages: 24...65, victim: false,
+        law: "recklessDriving", threshold: 4, spec: "Drove a vehicle recklessly, with no regard for the safety of others, at 52 miles per hour in a 25 mile-per-hour school zone near {PLACE.SCHOOL}, on {DATE}.", ages: 24...65, victim: false,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, a deputy running radar outside {PLACE.SCHOOL} on {DATE} clocked {D}'s SUV at 52 miles per hour in the 25 zone during morning drop-off, passing a stopped bus. {DL} says the radar was wrong and {D.he} was going \"maybe 35.\"",
         state: [E(.document, 3, "Radar Log", "52 miles per hour at 7:41 a.m., with the calibration certificate current."),
                 E(.video, 2, "Bus Stop-Arm Camera", "{D}'s SUV passes the bus as its stop arm swings out.")],
@@ -184,7 +184,7 @@ extension FollowUpCases {
     static let forgedLienRelease = followUp(
         key: "story.followup.forgedLienRelease", category: .whiteCollar,
         headlines: ["Truck Sold With Forged Lien Release", "Buyer Says Bank Still Holds Title to Truck"],
-        law: "forgery", spec: "Falsely made a lien release, purporting to be from a bank, on the title to a pickup truck sold to {V}, with intent to defraud, on or about {DATE}.", ages: 35...66, victim: true,
+        law: "forgery", spec: "Forged a lien release, purporting to be from a bank, on the title to a pickup truck sold to {V}, intending to cheat someone, on or about {DATE}.", ages: 35...66, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} sold a 2016 pickup to {V} for $11,000 on {DATE}, with a lien release on the title that appeared to come from a credit union. When {V} went to register the truck, the DMV said the credit union still held the lien. The credit union says the release is not theirs: the signer retired two years ago, and the seal is the wrong design.",
         state: [E(.document, 3, "The Release", "A lien release on credit union letterhead signed by an officer who retired two years earlier, with an outdated seal."),
                 E(.document, 2, "Loan Records", "{DL} still owes the credit union $8,400 on the truck.")],

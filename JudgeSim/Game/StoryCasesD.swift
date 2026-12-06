@@ -397,7 +397,7 @@ extension StoryCases {
         primaryLaw: "massViolenceThreat", lesserLaw: "communicatingThreats", threshold: 1, lesserThreshold: 1,
         specification: "Threatened to commit an act of mass violence on educational property.",
         secondary: [
-            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened students of {SCHOOL} with gun violence in a manner a reasonable person would believe.", chance: 1.0, threshold: 1),
+            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened students of {SCHOOL} with gun violence in a way that made the threat believable.", chance: 1.0, threshold: 1),
             SecondaryCharge(lawID: "disorderly", specification: "Disrupted the operation of {SCHOOL} by a post that caused half the student body to stay home.", chance: 1.0, threshold: 1)
         ],
         ageRange: 19...19, occupations: ["high school senior"], hasVictim: false,

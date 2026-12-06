@@ -55,7 +55,7 @@ extension FollowUpCases {
     static let socialWorkerThreat = followUp(
         key: "story.followup.socialWorkerThreat", category: .publicOrder,
         headlines: ["Social Worker Says Former Foster Parent Made Threats", "Threat Charge Follows Foster License Revocation"],
-        law: "communicatingThreats", threshold: 5, spec: "Willfully threatened to physically injure {V}, a DSS social worker, in a manner a reasonable person would believe would be carried out, on {DATE}.", ages: 32...62, victim: true,
+        law: "communicatingThreats", threshold: 5, spec: "Threatened to physically injure {V}, a DSS social worker, in a way that made the threat believable, on {DATE}.", ages: 32...62, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, the county revoked {D}'s foster care license. On {DATE}, {DL} waited in the DSS parking lot for {V}, the social worker on the case, and said, \"You took my family. I know where you live. You'll find out what that feels like.\" A security camera recorded {DL} waiting forty minutes by {V}'s car.",
         state: [E(.video, 3, "Parking Lot Camera", "{D} waits forty minutes beside {V}'s car, then steps in front of {V} and points as {V} approaches."),
                 E(.statement, 2, "Coworker's Account", "A coworker heard \"you'll find out what that feels like.\"")],
@@ -174,7 +174,7 @@ extension FollowUpCases {
     static let cutNets = followUp(
         key: "story.followup.cutNets", category: .property,
         headlines: ["Gill Nets Slashed at Bayard Landing", "Waterman From Crab Pot Case Charged With Cutting Nets"],
-        law: "injuryPersonalProperty", threshold: 5, spec: "Willfully and wantonly damaged two gill nets belonging to {V}, valued at $1,400, on {DATE}.", ages: 25...62, victim: true,
+        law: "injuryPersonalProperty", threshold: 5, spec: "Deliberately damaged two gill nets belonging to {V}, valued at $1,400, on {DATE}.", ages: 25...62, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, two gill nets belonging to {V}, another waterman, were slashed where they hung drying at the {PLACE.LANDING} overnight on {DATE}. The landing's new camera shows a figure in white rubber boots walking the dock at 3 a.m. with a knife, and {D}'s truck in the lot. {DL} says {D.he} was checking {D.his} own boat.",
         state: [E(.video, 3, "Landing Camera", "A figure in white boots cuts the nets at 3:06 a.m.; {DL}'s truck is the only one in the lot.", .search),
                 E(.physical, 2, "Net Damage", "Fourteen cuts with a straight blade; $1,400 to replace.")],

@@ -405,7 +405,7 @@ extension StoryCases {
         key: "story.alibiWitness", category: .publicOrder,
         headlines: ["Alibi Witness Charged With Perjury", "Video Contradicts Sworn Testimony"],
         primaryLaw: "perjury", lesserLaw: nil, threshold: 6, lesserThreshold: 4,
-        specification: "Willfully and falsely testified under oath, in a material matter, that {ALT} was with {DL} on the night of a robbery.",
+        specification: "Knowingly lied under oath, in a material matter, saying that {ALT} was with {DL} on the night of a robbery.",
         ageRange: 22...40, occupations: ["hair stylist"], hasVictim: false,
         summaries: [
             "Last year {ALT} was tried for an armed robbery in {CITY}. {D}, {ALT}'s partner, testified under oath that the two were at home watching a movie all night. The jury hung. Before the retrial, a detective found security video from a casino two hours away showing {DL} at a slot machine at 10:40 p.m. that night, alone. {DL} is now charged with perjury. {DL} says {D.he} confused the night with another, testified honestly, and was coached by no one."

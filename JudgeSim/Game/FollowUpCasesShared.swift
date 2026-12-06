@@ -14,7 +14,7 @@ extension FollowUpCases {
         key: "story.followup.harassAgain", category: .violent,
         headlines: ["Accused Again: Messages and a Car Outside the Same Home", "Same Defendant, Same Target, Deputies Say"],
         primaryLaw: "stalking", lesserLaw: "cyberstalking", threshold: 7, lesserThreshold: 5,
-        specification: "Willfully engaged in a course of conduct directed at {V}, without legal purpose, that would cause a reasonable person to fear for {V.his} safety and caused {V.him} substantial emotional distress.",
+        specification: "Engaged in a course of conduct directed at {V}, without legal purpose, that would make a reasonable person fear for {V.his} safety and caused {V.him} substantial emotional distress.",
         ageRange: 19...70, occupations: [], hasVictim: true,
         summaries: [
             "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {V} told deputies on {DATE} that it had started again. Over three weeks, {V} received 61 messages from two new social media accounts with no names, and a car like {DL}'s was parked across from {V}'s home on three nights, recorded by {V}'s doorbell camera. Records obtained by warrant put {DL}'s phone within a block of {V}'s home on all three nights. {DL} says {D.he} lives two miles away, drives that road to work, and had nothing to do with the accounts."

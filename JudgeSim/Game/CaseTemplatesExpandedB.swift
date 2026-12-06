@@ -264,7 +264,7 @@ extension CaseTemplates {
             key: "perjuryTrial", category: .publicOrder,
             headlines: ["The Alibi That Wasn't", "Lied Under Oath"],
             primaryLaw: "perjury", lesserLaw: nil, threshold: 5, lesserThreshold: 5,
-            specification: "Willfully and corruptly testified falsely, under oath, in a prior Hollis County criminal trial.",
+            specification: "Knowingly lied under oath in a prior Hollis County criminal trial.",
             ageRange: 22...55, hasVictim: false,
             summaries: [
                 "Last year, {D} testified at a cousin's robbery trial in this courthouse that the cousin was at {D.his} apartment all night. Phone records later put {D} in Raleigh that night.",
@@ -430,7 +430,7 @@ extension CaseTemplates {
             key: "landlordArson", category: .property,
             headlines: ["The Eviction and the Fire", "Tenants Asleep Upstairs"],
             primaryLaw: "arson1", lesserLaw: nil, threshold: 6, lesserThreshold: 6,
-            specification: "Willfully and maliciously burned an occupied dwelling on {STREET}.",
+            specification: "Deliberately set fire to an occupied dwelling on {STREET}.",
             ageRange: 25...60, hasVictim: true,
             summaries: [
                 "Two days after being evicted from the downstairs unit of a duplex on {STREET}, {D} was seen near the building at 2 a.m. Minutes later the porch was in flames. {V} and two children escaped from the upstairs unit.",
@@ -774,7 +774,7 @@ extension CaseTemplates {
             key: "statueToppled", category: .publicOrder,
             headlines: ["The Monument on the Courthouse Lawn", "Ropes at Midnight"],
             primaryLaw: "injuryRealProperty", lesserLaw: nil, threshold: 5, lesserThreshold: 5,
-            specification: "Willfully and wantonly damaged a monument on the grounds of the {CH}.",
+            specification: "Deliberately damaged a monument on the grounds of the {CH}.",
             secondary: [SecondaryCharge(lawID: "riot", specification: "Willfully engaged in a riot on the courthouse grounds.", chance: 0.4, threshold: 0)],
             ageRange: 19...35, hasVictim: false,
             summaries: [

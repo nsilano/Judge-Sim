@@ -280,7 +280,7 @@ extension StoryCases {
         key: "story.hailClaim", category: .whiteCollar,
         headlines: ["Homeowner Charged After Hail Claim: Insurer Says Damage Was Hammered", "Neighbor Saw Homeowner on Roof With Hammer After Storm"],
         primaryLaw: "insuranceFraud", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "With intent to defraud, presented a claim to {D.his} homeowner's insurer for $23,600 to replace {D.his} roof, knowing the claim contained false information about hail damage that {D.he} had caused.",
+        specification: "Presented a claim to {D.his} homeowner's insurer for $23,600 to replace {D.his} roof, intending to cheat the insurer, knowing the claim contained false information about hail damage that {D.he} had caused.",
         ageRange: 30...62, occupations: ["warehouse supervisor"], hasVictim: false,
         summaries: [
             "A hailstorm crossed {HOOD} on {DATE}. Three days later, {D} filed a claim for $23,600 to replace the roof of {D.his} house on {STREET}. The insurer's adjuster found 46 round marks on the shingles, nearly all the same size, many cut through the mat, and almost none on the north slope where the storm came from. An engineer hired by the insurer says the marks match a ball-peen hammer. The National Weather Service logged pea- to nickel-sized hail in {HOOD} that night, and two neighbors' minor claims were paid. A neighbor saw {DL} on the roof with a hammer two days after the storm. {DL} says {D.he} was nailing down a lifted ridge cap, and that a twenty-year-old roof bruises easily."

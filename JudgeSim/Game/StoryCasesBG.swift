@@ -10,10 +10,10 @@ extension StoryCases {
         key: "story.streetTakeover", category: .traffic,
         headlines: ["Street Takeover Ends With Car Sliding Into Dealership Lot", "Organizer of Intersection Takeover Charged After Cars Wrecked"],
         primaryLaw: "injuryPersonalProperty", lesserLaw: nil, threshold: 9, lesserThreshold: 0,
-        specification: "Willfully and wantonly injured personal property of {V}, four vehicles on {V}'s lot, causing damage of $15,900, when a car {D} drove in a street takeover {D} organized slid into them.",
+        specification: "Deliberately damaged property belonging to {V} (four vehicles on {V}'s lot), causing $15,900, in damage when a car {D} drove in a street takeover {D} organized slid into them.",
         secondary: [
-            SecondaryCharge(lawID: "injuryRealProperty", specification: "Willfully and wantonly injured real property of {V}, a fence, gate and light pole, causing damage of $5,500.", chance: 1.0, threshold: 8),
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly in willful disregard of the rights and safety of others, spinning a car in circles at the crowded intersection of Dunmore Road and Tanner Lane.", chance: 1.0, threshold: 6),
+            SecondaryCharge(lawID: "injuryRealProperty", specification: "Deliberately damaged property belonging to {V} (a fence, gate and light pole), causing $5,500 in damage.", chance: 1.0, threshold: 8),
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove recklessly, with no regard for the safety of others, spinning a car in circles at the crowded intersection of Dunmore Road and Tanner Lane.", chance: 1.0, threshold: 6),
             SecondaryCharge(lawID: "riot", specification: "Willfully engaged in a riot, a public disturbance by an assemblage of three or more persons that, by disorderly conduct, damaged property at Dunmore Road and Tanner Lane.", chance: 0.5, threshold: 8)
         ],
         ageRange: 20...34, occupations: ["tire technician"], hasVictim: true,
