@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-12 Charges that match what the defendant did](2026-12-12-charges-that-match-the-facts.md) | Every victim gets a count, police chases stack the counts the facts support, stories include crimes they describe, plea questions tied to real defendants, calendar and tab fixes |
 | [2026-12-11 Calendar call: no duplicate defendant link](2026-12-11-calendar-call-less-clutter.md) | Matters with a case file no longer show a separate "About the defendant" link, since the file already has it |
 | [2026-12-10 Counts that make sense](2026-12-10-counts-that-make-sense.md) | Extra counts rest on facts the case states, about 85% of cases have two or more counts with the supporting sentence and exhibit written in, and charge wording is plain English |
 | [2026-12-09 A victim who died no longer speaks](2026-12-09-dead-victims-do-not-speak.md) | Family speaks at bond, plea and continuance for death cases; hallway and year-later news lines are about the family |

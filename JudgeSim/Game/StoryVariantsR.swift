@@ -404,6 +404,7 @@ extension StoryVariants {
         law: "disorderly",
         threshold: 6,
         spec: "Disturbed the peace of the court by fighting, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "simpleAssault", specification: "Punched another person in the lobby during the fight, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: false,
         summary: "Two families fought in a courthouse lobby near the metal detector on {DATE}, minutes after a custody hearing. A security camera caught {D} throwing a punch. {DL} says another relative hit {D.him} with a lanyard first.",

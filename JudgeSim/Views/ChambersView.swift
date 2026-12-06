@@ -168,6 +168,7 @@ struct ChambersView: View {
             }
             .background(Theme.background)
             .navigationTitle("Chambers")
+            .navigationBarTitleDisplayMode(.inline)
             .settingsGear()
             .sheet(isPresented: $showLeave) { leaveSheet }
             .fullScreenCover(item: $activeItem) { item in

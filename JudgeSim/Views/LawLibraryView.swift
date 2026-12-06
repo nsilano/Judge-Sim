@@ -75,6 +75,7 @@ struct LawLibraryView: View {
             .listStyle(.insetGrouped)
             .benchBackground()
             .navigationTitle("Law Library")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Search statutes, rules, defenses")
             .overlay {
                 if filtered.isEmpty {

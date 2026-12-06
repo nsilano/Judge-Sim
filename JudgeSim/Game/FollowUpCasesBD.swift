@@ -846,6 +846,7 @@ extension FollowUpCases {
         headlines: ["Relatives Brawl in Courthouse Lot After Sentencing", "Prior Courthouse Brawler Back in Court"],
         law: "disorderly",
         spec: "Disturbed the peace of the court by fighting, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "simpleAssault", specification: "Punched a man in the courthouse lot during the fight, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: false,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, relatives fought in a courthouse lot after a sentencing. {D} punched a man on camera. {DL} says {D.he} was shoved first.",

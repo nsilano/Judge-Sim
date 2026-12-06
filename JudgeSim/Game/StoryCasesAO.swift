@@ -630,6 +630,7 @@ extension StoryCases {
         law: "assaultLEO",
         threshold: 6,
         spec: "Assaulted {V}, a sworn law enforcement officer, inflicting physical injury, while {V.he} was discharging official duties, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "resisting", specification: "Ran from a deputy who was lawfully detaining {D.him}, after shoving the deputy, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 19...45,
         victim: true,
         summary: "A deputy stopped {D} for a revoked tag on {DATE} and asked {D.him} to step out for a pat-down after smelling marijuana. {DL} shoved the deputy in the chest and ran. The deputy fell against the car and sprained a wrist. {D.He} was caught after a short chase. {DL} says {D.he} flinched when touched and didn't mean to shove.",

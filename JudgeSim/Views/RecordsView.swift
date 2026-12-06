@@ -90,6 +90,7 @@ struct RecordsView: View {
             }
             .benchBackground()
             .navigationTitle("Records")
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Names, dockets, charges, headlines")
             .settingsGear()
             .onChange(of: peopleFilter) { peopleShown = Self.pageSize }

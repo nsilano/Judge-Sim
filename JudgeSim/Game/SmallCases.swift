@@ -4,7 +4,7 @@ import Foundation
 /// sentencing factors, and the public's mood. The shorter form keeps petty-crime stories cheap to write without
 /// dropping the parts the trial needs.
 enum SmallCases {
-    static func make(key: String, category: LawCategory, headlines: [String], law: String, threshold: Int = 5, spec: String,
+    static func make(key: String, category: LawCategory, headlines: [String], law: String, threshold: Int = 5, spec: String, secondary: [SecondaryCharge] = [],
                      ages: ClosedRange<Int>, occupations: [String] = [], victim: Bool, summary: String, state: [EvidenceSeed], defense: [EvidenceSeed],
                      role: String, exam: [ExamLine], defenseRole: String? = nil, defenseExam: [ExamLine] = [],
                      theory: (String, String), allocution: String, truths: (String, String), defendant: [ExamLine],
@@ -34,6 +34,7 @@ enum SmallCases {
                                prosecutionClosing: closings.0, defenseClosing: closings.1, genders: genders)
         )
         template.shortForm = true
+        template.secondary = secondary
         return template
     }
 }

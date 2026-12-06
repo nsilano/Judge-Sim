@@ -818,7 +818,8 @@ enum CaseGenerator {
         var charges = [Charge(count: 1, lawID: repeatStalker ? "stalkingFelony" : t.primaryLaw, lesserLawID: repeatStalker ? "stalking" : t.lesserLaw,
                               specification: fill(t.specification), threshold: primaryThreshold,
                               lesserThreshold: max(1, t.lesserThreshold + shift))]
-        for extra in t.secondary where !charges.contains(where: { $0.lawID == extra.lawID }) && rng.chance(extra.chance)
+        // The same offense may be charged once for each victim, so only an identical count is skipped.
+        for extra in t.secondary where !charges.contains(where: { $0.lawID == extra.lawID && $0.specification == fill(extra.specification) }) && rng.chance(extra.chance)
             && (t.story != nil || CompanionCharges.supports(extra.lawID, primary: t.primaryLaw, text: filledFacts, hasVictim: t.hasVictim)) {
             let threshold = extra.threshold == 0 ? primaryThreshold : max(1, extra.threshold + shift)
             charges.append(Charge(count: charges.count + 1, lawID: extra.lawID, lesserLawID: nil,
@@ -888,6 +889,12 @@ enum CaseGenerator {
             grounded = extra
             let threshold = max(1, primaryThreshold + extra.delta)
             charges.append(Charge(count: 2, lawID: extra.lawID, lesserLawID: nil, specification: fill(extra.specification), threshold: threshold, lesserThreshold: threshold))
+        }
+        // Every act the case says the defendant committed in front of the police is charged.
+        for extra in PoliceCharges.extras(text: filledFacts, existing: Set(charges.map(\.lawID))) {
+            let threshold = max(1, primaryThreshold + extra.delta)
+            charges.append(Charge(count: charges.count + 1, lawID: extra.lawID, lesserLawID: nil, specification: fill(extra.specification),
+                                  threshold: threshold, lesserThreshold: threshold))
         }
         let isFelonyCase = charges.contains { $0.law.ncClass?.isFelony ?? false }
         let court: CourtKind = isFelonyCase ? .felony : .misdemeanorAppeal

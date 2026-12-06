@@ -1759,6 +1759,89 @@ if args.count > 1 && args[1] == "countaudit" {
     }
     exit(0)
 }
+if args.count > 1 && args[1] == "missingaudit" {
+    MainActor.assumeIsolated {
+        let reps = args.count > 2 ? Int(args[2]) ?? 2 : 2
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let assaults: Set<String> = ["simpleAssault", "assaultFemale", "awdw", "awdwisi", "awdwik", "awdwikisi", "aisi", "assaultLEO", "assaultGovOfficial", "strangulation", "habitualMisdAssault", "murder1", "murder2", "volManslaughter", "invManslaughter", "attemptedMurder1", "dangerousRobbery", "commonLawRobbery", "kidnapping1", "kidnapping2", "rape2", "sexualBattery", "felonyChildAbuse", "childAbuseMisd", "assaultPointingGun", "dischargingOccupied", "dvpoViolation", "patientNeglect", "felonyDBV", "seriousInjuryVehicle", "misdDBV"]
+        let thefts: Set<String> = ["felonyLarceny", "misdLarceny", "larcenyMerchant", "larcenyFirearm", "possStolen", "dangerousRobbery", "commonLawRobbery", "burglary1", "burglary2", "feloniousBE", "breakingVehicle", "embezzlement", "embezzlement100k", "falsePretenses", "falsePretenses100k", "extortion", "exploitationElder", "identityTheft", "cardFraud", "insuranceFraud", "securitiesFraud", "forgery", "uttering", "prescriptionFraud", "bribery"]
+        let drugs: Set<String> = ["possSchedII", "pwisd", "deliverSchedII", "saleSchedII", "traffickingCocaine", "traffickingOpioid", "traffickingOpioid28", "deathByDistribution", "prescriptionFraud", "maintainingDwelling", "possParaphernalia", "possMarijuana", "felonFirearm"]
+        let dui: Set<String> = ["dwi", "habitualDWI", "felonyDBV", "misdDBV", "seriousInjuryVehicle", "boatingImpaired", "invManslaughter", "murder2"]
+        let rules: [(String, String, Set<String>)] = [
+            ("drunk-driving", #"blood alcohol|\bbac\b|breathalyzer|intoxilyzer|drove drunk|drunk driv|impaired driv|driving while impaired"#, dui),
+            ("fled-police", #"\\bled (the )?(officers|deputies|troopers|police) on|high-speed chase|fled (in|from) (the )?(officers|deputies|troopers|police)|ran from (the )?(officer|deputy|trooper)|sped away from"#, Set(["fleeing", "resisting", "recklessDriving", "obstruction", "assaultLEO"])),
+            ("theft", #"\bstole\b|stolen from|shoplift|without paying|walked out with|pocketed|took (the |a |an )?(cash|money|wallet|purse|phone|jewelry|tools|laptop)"#, thefts),
+            ("pointed-gun", #"pointed (a |the |his |her )?(gun|pistol|handgun|rifle|shotgun)|brandish"#, Set(["assaultPointingGun", "awdw", "awdwisi", "awdwik", "dangerousRobbery", "murder1", "murder2", "attemptedMurder1", "kidnapping1", "kidnapping2", "volManslaughter", "dischargingOccupied", "awdwikisi"])),
+            ("drugs", #"cocaine|heroin|fentanyl|methamphetamine|\bmeth\b|oxycodone|\bcrack\b|marijuana|\bpills\b|schedule ii|opioid"#, drugs.union(["patientNeglect", "murder2", "invManslaughter", "felonyDBV", "dwi"])),
+            ("threat", #"threatened|threatening|threat to|said (he|she) would kill|promised to kill|death threat"#, Set(["communicatingThreats", "witnessIntimidation", "extortion", "stalking", "stalkingFelony", "stalkingCourtOrder", "cyberstalking", "massViolenceThreat", "dangerousRobbery", "commonLawRobbery", "kidnapping1", "kidnapping2", "dvpoViolation", "assaultPointingGun", "awdw", "assaultFemale", "simpleAssault", "murder1", "murder2", "attemptedMurder1", "interferingEmergency", "riot", "disorderly"])),
+            ("assault", #"punched|slapped|choked|stabbed|shot (him|her|the|a|an|at)|beat (him|her|the)|struck (him|her|the)|hit (him|her|the)|kicked (him|her|the)|bit (him|her)"#, assaults),
+            ("property-damage", #"smashed|slashed|vandaliz|spray-painted|keyed|set fire|broke (the |a )?(window|windshield|door)|shattered"#, Set(["injuryPersonalProperty", "injuryRealProperty", "arson1", "burningBuildings", "damagingComputers", "burglary1", "burglary2", "feloniousBE", "breakingVehicle", "dischargingOccupied", "hitAndRunProperty", "riot"]).union(assaults)),
+            ("resisting", #"resisted arrest|resisting|fought (with )?(the )?(officer|deputy)|gave (a )?false name|lied to (the )?(officer|deputy|police)|refused to (show|give) (his|her)? ?(hands|id)"#, Set(["resisting", "obstruction", "falseReport", "assaultLEO", "fleeing", "impersonatingLEO", "perjury"])),
+            ("break-in", #"broke in\b|broke into|kicked in the (front |back )?door|forced (open )?(the|a) (door|window|lock)|climbed (in|through) (a|the) window"#, Set(["burglary1", "burglary2", "feloniousBE", "breakingVehicle", "trespass2", "arson1", "burningBuildings"])),
+            ("ran-off", #"\\band ran\\b|ran off|fled on foot|took off running|ran from"#, Set(["resisting", "fleeing", "hitAndRun", "hitAndRunProperty", "obstruction", "dangerousRobbery", "commonLawRobbery", "murder1", "murder2", "felonyLarceny", "misdLarceny", "larcenyMerchant", "burglary1", "burglary2", "feloniousBE", "falseReport", "kidnapping1", "kidnapping2"]).union(assaults).union(drugs)),
+            ("destroyed-evidence", #"deleted (the )?(messages|texts|video|footage|files|photos)|destroyed (the )?(evidence|video|phone|records)|threw away (the )?(clothes|gun|phone|evidence)|burned (the )?(clothes|records|evidence)"#, ["obstruction", "perjury", "concealingDeath", "resisting", "witnessIntimidation", "falseReport", "arson1", "burningBuildings"]),
+            ("push-grab", #"shoved|pushed (him|her|the|a)|grabbed (him|her|the)|spit (on|at)|slammed"#, assaults.union(["disorderly", "resisting", "riot", "sexualBattery", "stalking"])),
+            ("unlicensed", #"unlicensed|never (had|held) a (driver'?s )?license|no (valid )?driver'?s license"#, ["dwlr", "dwlrImpaired", "habitualDWI", "fleeing", "falseReport"]),
+            ("forgery", #"forged|counterfeit|fake (check|id|signature|prescription)|altered (a |the )?(check|prescription|document)"#, Set(["forgery", "uttering", "falsePretenses", "falsePretenses100k", "identityTheft", "cardFraud", "prescriptionFraud", "embezzlement", "embezzlement100k", "securitiesFraud", "insuranceFraud", "perjury"])),
+            ("death", #"\bdied\b|killed|\bdeath\b|\bdead\b|fatal"#, Set(["murder1", "murder2", "volManslaughter", "invManslaughter", "felonyDBV", "misdDBV", "deathByDistribution", "patientNeglect", "concealingDeath", "arson1", "burningBuildings", "firefighterInjury", "felonyChildAbuse", "rape2", "kidnapping1", "attemptedMurder1", "dangerousRobbery", "hitAndRun", "boatingImpaired"])),
+            ("left-scene", #"left the scene|drove away|hit-and-run|hit and run|fled the scene"#, Set(["hitAndRun", "hitAndRunProperty", "dwi", "felonyDBV", "misdDBV", "seriousInjuryVehicle", "fleeing", "resisting", "obstruction"])),
+            ("revoked", #"license (was |had been )?(revoked|suspended)|driving (while )?(his|her)? ?license revoked|no (valid )?(driver'?s )?license"#, Set(["dwlr", "dwlrImpaired", "habitualDWI", "fleeing"])),
+            ("concealed-gun", #"concealed (handgun|weapon|gun|pistol)|gun (in|under) (his|her) (waistband|jacket|coat)|carrying a (gun|pistol|handgun)"#, Set(["concealedWeapon", "felonFirearm", "assaultPointingGun", "awdw", "dangerousRobbery", "murder1", "murder2", "firearmStorage"])),
+            ("animal", #"kicked the dog|beat (his|her|the) dog|starved|abandon(ed)? (the|his|her) (dog|horse|animals)"#, Set(["animalCruelty"])),
+            ("trespass", #"trespass|refused to leave|ignored (the )?(no trespassing|ban)"#, Set(["trespass2", "burglary1", "burglary2", "feloniousBE", "disorderly", "resisting", "stalking", "assaultFemale", "simpleAssault"])),
+            ("false-statement", #"lied under oath|false (report|statement|911)|made up a story|filed a false"#, Set(["perjury", "falseReport", "obstruction", "falsePretenses", "insuranceFraud", "interferingEmergency", "impersonatingLEO", "embezzlement"])),
+        ]
+        let all = CaseTemplates.all + StoryCases.all + StoryVariants.all + FollowUpCases.all
+        var hits: [String: [String: String]] = [:]
+        var checked = 0
+        for (i, t) in all.enumerated() {
+            for r in 0..<(t.story == nil ? reps : 2) {
+                var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 9000 + i * 10 + r, recentTemplateKeys: [])
+                ctx.reservedNames = game.namesInPlay()
+                var trng = SeededRNG(seed: UInt64(i * 97 + r) &+ 13)
+                let band: CaseGenerator.Band = [.strong, .close, .weak][r % 3]
+                let c = CaseGenerator.build(t, seed: UInt64(i * 7 + r) &+ 3, band: band, context: ctx, rng: &trng)
+                checked += 1
+                let text = c.summary.lowercased()
+                let laws = Set(c.charges.map(\.lawID)).union(c.charges.compactMap(\.lesserLawID))
+                for (name, pattern, accepted) in rules {
+                    guard let range = text.range(of: pattern, options: .regularExpression) else { continue }
+                    if laws.isDisjoint(with: accepted) {
+                        let lo = text.index(range.lowerBound, offsetBy: -60, limitedBy: text.startIndex) ?? text.startIndex
+                        let hi = text.index(range.upperBound, offsetBy: 60, limitedBy: text.endIndex) ?? text.endIndex
+                        hits[name, default: [:]][t.key] = String(text[lo..<hi]).replacingOccurrences(of: "\n", with: " ") + "  => " + laws.sorted().joined(separator: ",")
+                    }
+                }
+            }
+        }
+        print("checked \(checked) cases")
+        for (name, keys) in hits.sorted(by: { $0.key < $1.key }) {
+            print("=== \(name): \(keys.count) keys")
+            for (k, v) in keys.sorted(by: { $0.key < $1.key }) { print("  \(k): \(v)") }
+        }
+    }
+    exit(0)
+}
+if args.count > 1 && args[1] == "policeaudit" {
+    MainActor.assumeIsolated {
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let all = CaseTemplates.all + StoryCases.all + StoryVariants.all + FollowUpCases.all
+        var seen = Set<String>()
+        for (i, t) in all.enumerated() where !seen.contains(t.key) {
+            var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 9000 + i * 10, recentTemplateKeys: [])
+            ctx.reservedNames = game.namesInPlay()
+            var trng = SeededRNG(seed: UInt64(i * 97) &+ 13)
+            let c = CaseGenerator.build(t, seed: UInt64(i * 7) &+ 3, band: .close, context: ctx, rng: &trng)
+            let text = c.summary.lowercased()
+            let officer = text.range(of: #"\b(officer|deputy|deputies|trooper|police|patrol)\b"#, options: .regularExpression) != nil
+            let act = text.range(of: #"\b(fled|flee|ran from|ran off|chase|drove off|sped away|stole (a|an|the) (car|truck|bus|van|vehicle|suv|motorcycle)|stolen (car|truck|bus|van|vehicle|suv)|resist|struck (the )?(officer|deputy|trooper)|dragged|rammed|took off)\b"#, options: .regularExpression) != nil
+            if officer && act { seen.insert(t.key); print("\(c.charges.count)|\(t.key)|\(c.charges.map(\.lawID).joined(separator: ","))") }
+        }
+    }
+    exit(0)
+}
 if args.count > 2 && args[1] == "countdebug" {
     MainActor.assumeIsolated {
         let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
