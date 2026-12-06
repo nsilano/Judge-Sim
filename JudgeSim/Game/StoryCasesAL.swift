@@ -308,6 +308,7 @@ extension StoryCases {
         headlines: ["Deputies Find Marijuana in Glove Box During Traffic Stop", "Driver Says Marijuana Belonged to a Former Passenger"],
         primaryLaw: "possMarijuana", lesserLaw: nil, threshold: 5, lesserThreshold: 0,
         specification: "Knowingly possessed marijuana, a Schedule VI controlled substance, in an amount of half an ounce or less, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "possParaphernalia", specification: "Possessed a grinder kept in the console for use with marijuana, on {DATE}.", chance: 1.0, threshold: 0)],
         ageRange: 19...44, occupations: ["line cook", "tire shop worker", "college student"], hasVictim: false,
         summaries: [
             "A deputy stopped {D} on {DATE} for a rolling stop at a four-way. The deputy smelled marijuana, searched the car, and found a sandwich bag with 6 grams in the glove box and a grinder in the console. {DL} says the car is a shared family car, that {D.his} cousin used it all week and left the bag, and that {D.he} never opened the glove box. The defense moves to suppress: the deputy had the smell of marijuana but hemp products also smell the same, and the State has no lab report separating legal hemp from marijuana."

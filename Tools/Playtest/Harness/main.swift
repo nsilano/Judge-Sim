@@ -1842,6 +1842,24 @@ if args.count > 1 && args[1] == "policeaudit" {
     }
     exit(0)
 }
+if args.count > 2 && args[1] == "dumpcases" {
+    MainActor.assumeIsolated {
+        let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())
+        guard let county = game.county else { return }
+        let all = StoryCases.all + StoryVariants.all + FollowUpCases.all
+        var out = ""
+        for (i, t) in all.enumerated() {
+            var ctx = CaseGenerator.Context(county: county, judgeName: "Morgan Hale", date: game.currentDate, docketSequence: 9000 + i * 10, recentTemplateKeys: [])
+            ctx.reservedNames = game.namesInPlay()
+            var trng = SeededRNG(seed: UInt64(i * 97) &+ 13)
+            let c = CaseGenerator.build(t, seed: UInt64(i * 7) &+ 3, band: .close, context: ctx, rng: &trng)
+            out += "## \(t.key) [\(t.primaryLaw)]\n\(c.summary)\n" + c.charges.map { "  - \($0.lawID): \($0.specification)" }.joined(separator: "\n") + "\n\n"
+        }
+        try? out.write(toFile: args[2], atomically: true, encoding: .utf8)
+        print("wrote \(all.count)")
+    }
+    exit(0)
+}
 if args.count > 2 && args[1] == "countdebug" {
     MainActor.assumeIsolated {
         let game = GameState(); game.resetCareer(); game.startCareer(name: "Morgan Hale", start: Date())

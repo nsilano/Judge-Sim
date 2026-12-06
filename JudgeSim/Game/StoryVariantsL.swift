@@ -705,6 +705,7 @@ extension StoryVariants {
         law: "concealingDeath",
         threshold: 8,
         spec: "Failed to notify law enforcement of the death of {V}, with the intent to conceal the death.",
+        secondary: [SecondaryCharge(lawID: "falsePretenses", specification: "Obtained $19,800 in Social Security payments meant for {V} by hiding {V.his} death so the deposits kept coming, on or about {DATE}.", chance: 1.0, threshold: 0)],
         ages: 45...62,
         victim: true,
         summary: "A meals delivery volunteer was turned away at a door five times before deputies made a welfare check on {DATE}. They found {V}, 79, who lived with {D}, {V.his} adult child, dead in a sunroom recliner under blankets. The medical examiner estimated death ten months earlier from natural causes. In that time, $19,800 in Social Security deposits went into a joint account. {DL} says {D.he} could not accept the loss and was severely depressed.",

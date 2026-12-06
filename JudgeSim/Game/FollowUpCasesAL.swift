@@ -12,7 +12,7 @@ extension FollowUpCases {
     static let aisleResisting = followUp(
         key: "story.followup.aisleResisting", category: .publicOrder,
         headlines: ["Shoplifting Suspect Pushed Past Security, Then Resisted Deputy", "Woman From Earlier Shoplifting Case Charged With Resisting"],
-        law: "resisting", threshold: 5, spec: "Willfully resisted, delayed, and obstructed a public officer, a sheriff's deputy, in discharging a duty of the officer's office, on {DATE}.", ages: 38...66, victim: false,
+        law: "resisting", threshold: 5, spec: "Willfully resisted, delayed, and obstructed a public officer, a sheriff's deputy, in discharging a duty of the officer's office, on {DATE}.", secondary: [SecondaryCharge(lawID: "larcenyMerchant", specification: "Took a scarf from a department store without paying for it, on {DATE}.", chance: 1.0, threshold: 0)], ages: 38...66, victim: false,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} was stopped by a store's loss prevention officer at a department store with a scarf in {D.his} bag. When a deputy arrived, {DL} pulled away, dropped to the floor, and refused to stand or give {D.his} name for twelve minutes, then tried to run for the door. The deputy said {DL} was crying and shaking throughout.",
         state: [E(.video, 3, "Store Camera and Body Camera", "{D} refuses to stand, pulls away twice, and starts for the door before the deputy blocks it."),
                 E(.document, 2, "Deputy's Report", "Three verbal commands and a request to give a name, none obeyed.")],

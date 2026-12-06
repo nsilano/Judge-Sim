@@ -12,6 +12,7 @@ extension FollowUpCases {
         headlines: ["Another Vending Machine Pried Open Behind Laundromat", "Same Method, New Machine for Defendant From Earlier Case"],
         law: "injuryPersonalProperty",
         spec: "Deliberately damaged property belonging to {V}: a vending machine, causing $510 in damage, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "misdLarceny", specification: "Took the quarters from the pried-open vending machine, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...45,
         victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, another vending machine was pried open behind a laundromat. A deputy found {D} nearby with a screwdriver and $22 in quarters. {D.He} says {D.he} found the quarters.",

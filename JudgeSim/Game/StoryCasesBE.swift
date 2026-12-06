@@ -306,6 +306,7 @@ extension StoryCases {
         law: "resisting",
         threshold: 7,
         spec: "Resisted, delayed, and obstructed a public officer in the discharge of duty, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "assaultLEO", specification: "Assaulted the deputy, a law enforcement officer performing official duties, by driving off and dragging him thirty feet, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: false,
         summary: "{D} refused to produce a license on {DATE}, claiming sovereign status, then drove off while a deputy held the door. The deputy was dragged thirty feet. {DL} says {D.he} feared for {D.his} safety.",

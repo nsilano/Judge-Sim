@@ -419,6 +419,7 @@ extension StoryVariants {
         law: "damagingComputers",
         threshold: 8,
         spec: "Willfully caused damage to computers of {V}, a library system, on or about {DATE}.",
+        secondary: [SecondaryCharge(lawID: "extortion", specification: "Threatened to keep {V}'s records locked unless {V} paid a $25,000 ransom, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: true,
         summary: "A library system's records were locked on {DATE} with a $25,000 note. A contractor login tied to {D} was used. {DL} says the login was shared.",

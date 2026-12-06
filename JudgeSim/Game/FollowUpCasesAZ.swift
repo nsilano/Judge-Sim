@@ -385,6 +385,7 @@ extension FollowUpCases {
         headlines: ["Skaters Use Closed Tennis Court"],
         law: "trespass2",
         spec: "Entered and remained on the premises of {V}, a town park, after being notified not to, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Damaged the net on the closed tennis court by dragging it down with {D.his} skates, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} skated a closed court and damaged the net.",

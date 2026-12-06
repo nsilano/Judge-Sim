@@ -38,6 +38,7 @@ extension StoryCases {
         law: "fleeing",
         threshold: 5,
         spec: "Operated a motor vehicle on a street while fleeing from a law enforcement officer who was attempting to stop the vehicle, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "injuryRealProperty", specification: "Drove through about ninety feet of {V}'s farm fence, tearing it down, while fleeing the deputy, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 21...42,
         occupations: ["poultry plant worker"],
         victim: true,

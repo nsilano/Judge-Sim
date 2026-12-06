@@ -83,6 +83,7 @@ extension FollowUpCases {
         headlines: ["Man Sprays Brush Killer on Neighbor's Hedge"],
         law: "disorderly",
         spec: "Willfully injured property of {V}, a neighbor, with chemicals, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "injuryRealProperty", specification: "Killed a neighbor's hedge by spraying it with brush killer, causing about $400 in damage, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} sprayed brush killer on a neighbor's hedge.",
