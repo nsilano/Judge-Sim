@@ -467,6 +467,7 @@ extension StoryCases {
         law: "attemptedMurder1",
         threshold: 9,
         spec: "Attempted to kill {V} with malice, premeditation, and deliberation, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened {V} with harm in messages sent in the weeks before the shooting, in a way that made the threat believable.", chance: 1.0, threshold: 0)],
         ages: 24...55,
         victim: true,
         summary: "At 11:30 p.m. on {DATE}, five shots came through the front window of {V}'s home. One bullet grazed {V}'s shoulder. {V} named {D}, {V.his} ex, who had sent threats for weeks. A pistol matching the casings was found in {DL}'s car. {DL} says the pistol was sold earlier and {D.he} was at a bar.",

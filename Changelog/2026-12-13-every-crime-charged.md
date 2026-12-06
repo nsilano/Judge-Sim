@@ -1,0 +1,4 @@
+# 2026-12-13 Every crime a case describes is charged
+
+- Two reviewers read all 2,630 written cases and follow-ups against their charges, and 36 stories gained counts for crimes their summaries describe. Examples: a boat-crash skipper at a 0.12 reading now faces boating while impaired; a road-rage defendant who smashed a window faces property damage on top of the assault; a 95 mph chase adds reckless driving; a dragged deputy adds assault on an officer; a fake license shown to buy beer adds uttering; an arson that killed four horses adds animal cruelty.
+- Removed counts the facts did not support: pointing a gun added to killings and shootings with no pointing, a Schedule II drug count beside a marijuana-only case, obtaining property by false pretenses beside a badge impersonation with no money involved, and felon-in-possession for defendants who are officers.

@@ -14,7 +14,7 @@ extension FollowUpCases {
         key: "story.followup.roadRageBat", category: .violent,
         headlines: ["Driver Smashes Mirror With Bat in Traffic Dispute", "Bat Comes Out Again: Softball Case Defendant Charged in Road Rage"],
         law: "awdw", threshold: 5,
-        spec: "Assaulted {V} with a deadly weapon, a softball bat, on {STREET}, on {DATE}.", victim: true,
+        spec: "Assaulted {V} with a deadly weapon, a softball bat, on {STREET}, on {DATE}.", secondary: [SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Smashed the side mirror of {V}'s car with a bat, on {DATE}.", chance: 1.0, threshold: 0)], victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {V} cut in front of {D} at a lane closure on {STREET} on {DATE}. At the next light {DL} got out with a bat, swung it at {V}'s open window, and smashed the side mirror when {V} pulled away. {V}'s dash camera recorded the swing and {DL}'s plate. {DL} says {D.he} swung at the mirror, never at {V}, and only after {V} brake-checked {D.him} twice.",
         state: [E(.video, 3, "Dash Camera", "{D} walks up with a bat and swings at the open driver's window as the car pulls away; the bat hits the mirror."),
                 E(.physical, 2, "The Mirror", "The driver's side mirror on {V}'s car, shattered and hanging by its wire.")],

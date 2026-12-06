@@ -354,6 +354,7 @@ extension StoryVariants {
         law: "extortion",
         threshold: 7,
         spec: "Threatened to continue damage to computers of {V} unless paid $6,000, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "accessingComputers", specification: "Used a former receptionist's old login to get into {V}'s scheduling system without authority, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: true,
         summary: "A dental office's scheduling system locked up on {DATE} just as the first patients arrived. A message demanded $6,000 and warned that records would be 'wiped' if not paid. The access log showed the lock was started with a login belonging to {D}, a former receptionist fired a month earlier. The message traced to an internet address assigned to {D.his} home. {DL} says someone used {D.his} old login and a shared connection.",

@@ -159,6 +159,7 @@ extension StoryCases {
         law: "invManslaughter",
         threshold: 8,
         spec: "Unlawfully killed {V} without malice by a culpably negligent act, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "dwi", specification: "Drove a truck on a lake road while impaired, with an alcohol concentration of 0.08 or more, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 21...55,
         victim: true,
         summary: "A truck left a curved lake road at 11:50 p.m. on {DATE} and hit a tree. {V}, a passenger, died. {D}, the driver, had a 0.11 reading after the crash and a text open on {D.his} phone. {DL} says a deer ran across the road and the road was wet.",

@@ -1401,6 +1401,7 @@ extension StoryCases {
         law: "invManslaughter",
         threshold: 7,
         spec: "Unintentionally killed {V} without malice through culpable negligence while operating a vessel, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "boatingImpaired", specification: "Operated a boat on the lake while impaired, with a breath result of .11, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: true,
         summary: "A speedboat hit a dock at night on {DATE}, killing {V}, a passenger. {D}, the operator, blew .11 and was running without lights. {DL} says a dock light was off.",

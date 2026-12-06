@@ -473,6 +473,7 @@ extension StoryCases {
         law: "invManslaughter",
         threshold: 8,
         spec: "Unlawfully killed {V} without malice by a culpably negligent act, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "boatingImpaired", specification: "Operated a boat on the water while impaired, with a 0.12 alcohol reading, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 25...62,
         victim: true,
         summary: "A boat driven by {D} struck a dock at 9:30 p.m. on {DATE} at about 35 mph, killing {V}, a passenger. A marine officer found {DL} with a 0.12. No navigation lights were on. {DL} says a wake threw the boat and the lights burned out.",

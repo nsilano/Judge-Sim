@@ -437,6 +437,7 @@ extension StoryCases {
         law: "awdw",
         threshold: 6,
         spec: "Assaulted {V} with a deadly weapon, a baseball bat, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Smashed the rear window of {V}'s car with a baseball bat, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 21...55,
         victim: true,
         summary: "After {V} cut in front of {D} on {DATE}, {DL} followed {V} to a red light, got out with a baseball bat, and smashed {V}'s rear window. {V} was cut on the neck by glass. {DL} says {V} slammed the brakes and {D.he} only swung at the car.",

@@ -81,14 +81,14 @@ extension FollowUpCases {
     /// A short follow-up: one investigating witness, two exhibits for the State, one for the defense.
     /// Shared by the later batches.
     static func followUp(key: String, category: LawCategory, headlines: [String], law: String, lesser: String? = nil,
-                                 threshold: Int = 6, spec: String, ages: ClosedRange<Int> = 22...55, victim: Bool,
+                                 threshold: Int = 6, spec: String, secondary: [SecondaryCharge] = [], ages: ClosedRange<Int> = 22...55, victim: Bool,
                                  summary: String, state: [EvidenceSeed], defense: [EvidenceSeed], witnessRole: String,
                                  exam: [ExamLine], theory: (String, String), allocution: String, truths: (String, String),
                                  defendant: [ExamLine], openings: (String, String), closings: (String, String),
                                  timeline: [(Int, String)], identified: String, notDone: [String] = [],
                                  impact: String? = nil, doctrines: [String] = ["burdenOfProof"],
                                  extras: [String: [String]] = [:]) -> CaseTemplate {
-        CaseTemplate(
+        var template = CaseTemplate(
             key: key, category: category, headlines: headlines, primaryLaw: law, lesserLaw: lesser,
             threshold: threshold, lesserThreshold: lesser == nil ? 0 : threshold - 2, specification: spec,
             ageRange: ages, occupations: [], hasVictim: victim, summaries: [summary],
@@ -102,6 +102,8 @@ extension FollowUpCases {
                                prosecutionOpening: openings.0, defenseOpening: openings.1,
                                prosecutionClosing: closings.0, defenseClosing: closings.1)
         )
+        template.secondary = secondary
+        return template
     }
 
     // MARK: - After the outboard motors

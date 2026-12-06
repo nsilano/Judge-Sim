@@ -536,6 +536,7 @@ extension FollowUpCases {
         headlines: ["Boarding Stable Burned With Horses Inside", "Prior Kennel Fire Owner Linked to Stable Fire"],
         law: "burningBuildings",
         spec: "Deliberately burned a stable owned by {V}, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "animalCruelty", specification: "Killed four horses boarded in the stable by setting the fire that burned it, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 18...60,
         victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, a boarding stable burned overnight, killing four horses. {D} had raised insurance. {DL} says wiring failed.",

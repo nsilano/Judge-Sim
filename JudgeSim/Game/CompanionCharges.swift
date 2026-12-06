@@ -77,8 +77,8 @@ enum CompanionCharges {
         func hasW(_ stems: [String]) -> Bool { tokens.contains { token in stems.contains { token.hasPrefix($0) } } }
         if pick.always { return has(officerWords) && !has(remoteWords) && has(["fled", "resist", "ran from", "ran off", "chase", "pursu", "refused to leave", "refused to comply", "refused to get out", "refused to stop", "refused to put", "wouldn't leave", "would not leave", "ignored the", "ignored officers", "ignored deputies"]) }
         switch pick.lawID {
-        case "assaultPointingGun": return has(gunWords) && !has(["knife", "stab", "asleep", "sleeping", "mercy", "conspir"])
-        case "possSchedII", "deliverSchedII": return !law.hasPrefix("trafficking") && law != "pwisd" && has(drugWords) && !has(noDrugs)
+        case "assaultPointingGun": return has(gunWords) && hasW(["pointed", "aimed", "raised", "leveled", "brandished", "waved", "pulled out", "drew"]) && !has(["knife", "stab", "asleep", "sleeping", "mercy", "conspir"])
+        case "possSchedII", "deliverSchedII": return !law.hasPrefix("trafficking") && law != "pwisd" && law != "possMarijuana" && has(drugWords) && !has(noDrugs)
         case "possParaphernalia": return has(["pipe", "scale", "baggie", "syringe", "paraphernalia", "needle"]) && !has(noDrugs)
         case "recklessDriving":
             guard has(["driv", " car ", "truck", "vehicle", "highway", "crash", "wreck"]) && !has(notRoad) else { return false }
@@ -94,7 +94,7 @@ enum CompanionCharges {
         case "injuryPersonalProperty", "injuryRealProperty": return !law.hasPrefix("injury") && !law.hasPrefix("arson") && law != "burningBuildings" && !has(["no damage", "undamaged", "not damaged", "without damage", "unharmed"]) && (hasW(["damag", "smash", "shatter", "slash", "vandal", "wreck", "dented", "keyed", "graffiti", "pried", "crashed", "ripped", "torn"]) || has(["flat tire", "spray-paint", "kicked in", "broken window", "broke the window", "broke a window"]))
         case "damagingComputers": return has(["delet", "erase", "wipe", "corrupt", "encrypt", "ransom", "altered", "destroy"])
         case "trespass2": return hasVictim && ["injuryPersonalProperty", "injuryRealProperty"].contains(law) && has(["yard", "shed", "porch", "garage", "driveway", "lawn", "backyard", "barn", "greenhouse"]) && !has(["hospital", "church", "school", "store"])
-        case "falsePretenses": return !["embezzlement", "embezzlement100k", "identityTheft", "exploitationElder"].contains(law) && has(["lied", "lie ", "false", "fake", "pretend", "claimed", "misrepresent", "deceiv", "scam", "fraud", "posed as", "impersonat"]) && !has(["accident"])
+        case "falsePretenses": return !["embezzlement", "embezzlement100k", "identityTheft", "exploitationElder"].contains(law) && has(["lied", "lie ", "false", "fake", "pretend", "claimed", "misrepresent", "deceiv", "scam", "fraud", "posed as", "impersonat"]) && !has(["accident"]) && (law != "impersonatingLEO" || has(["money", "$", "paid", "cash", "deposit", "handed over"]))
         case "possStolen": return ["felonyLarceny", "misdLarceny", "larcenyMerchant", "larcenyFirearm"].contains(law) && has(["stole", "stolen", "theft", "took", "taken", "missing", "disappeared", "shoplift"]) && !has(["services", "fuel", "gasoline", "drive off", "drove off", "meal", "skipped", "never paid", "tab "])
         case "uttering", "forgery": return law != "worthlessCheck" && has(["forg", "fake", "counterfeit", "altered", "falsif", "phony"])
         default: return true

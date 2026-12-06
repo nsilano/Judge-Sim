@@ -279,6 +279,7 @@ extension FollowUpCases {
         headlines: ["Man Told Deputy He Was an Officer, Charged Again", "Obstruction Charge After Second Badge Incident"],
         law: "obstruction",
         spec: "Interfered with a public officer by claiming to be an officer, on {DATE}.",
+        secondary: [SecondaryCharge(lawID: "impersonatingLEO", specification: "Falsely told a deputy at a traffic stop that {D.he} was an off-duty officer, on {DATE}.", chance: 1.0, threshold: 0)],
         ages: 22...60,
         victim: false,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} told a deputy at a traffic stop that {D.he} was an off-duty officer and asked to be let go. A call to the sheriff's office confirmed {DL} was not an employee.",

@@ -400,6 +400,7 @@ extension StoryVariants {
         law: "murder1",
         threshold: 10,
         spec: "With premeditation and deliberation, killed {V}, a lottery winner, by shooting {V.him} once in the head.",
+        secondary: [SecondaryCharge(lawID: "embezzlement100k", specification: "Embezzled over $100,000 entrusted to {D.him} as business manager for {V}'s lottery winnings by moving it into {D.his} own companies.", chance: 1.0, threshold: 0)],
         ages: 34...40,
         victim: true,
         summary: "{V} won a $9 million jackpot and hired {D}, a self-described business manager, to handle {V.his} money. Within two years most of it had moved to {DL}'s companies. {V} vanished. For ten months texts from {V}'s phone said {V.he} was traveling. On {DATE}, a landscaper clearing a drainage pond found a body, identified as {V}, shot once in the head. {DL} says {V} chose to disappear and that the money was a loan.",

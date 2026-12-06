@@ -876,7 +876,7 @@ enum CaseGenerator {
         // Nearly every indictment has a second count: about one case in twenty is a single charge.
         if charges.count == 1, !rng.chance(0.015),
            let companion = CompanionCharges.pick(for: charges[0].lawID, category: t.category, hasVictim: t.hasVictim,
-                                                 text: filledFacts, felon: defendant.priors.contains { $0.ncClass.isFelony }, variety: rng.int(0...999)),
+                                                 text: filledFacts, felon: defendant.priors.contains { $0.ncClass.isFelony } && !CaseComplexity.isLawEnforcement(defendant.occupation), variety: rng.int(0...999)),
            companion.lawID != charges[0].lawID {
             let threshold = max(1, primaryThreshold + companion.delta)
             charges.append(Charge(count: 2, lawID: companion.lawID, lesserLawID: nil, specification: fill(companion.specification),
