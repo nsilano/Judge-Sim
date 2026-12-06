@@ -5172,6 +5172,8 @@ final class GameState: ObservableObject {
             people[index].status = .free
             people[index].probation = nil
         }
+        // A leftover probation hold (an older save revoked during one) can't keep someone in custody who has walked out.
+        if probationHolds[person.id.uuidString] != nil { liftProbationHold(personID: person.id, on: release) }
         if !hospital && !jail { stats.releasedFromPrison += 1 }
         // A few days on a probation sanction isn't news.
         guard announce, !sanction, rng.chance(0.4) else { return }

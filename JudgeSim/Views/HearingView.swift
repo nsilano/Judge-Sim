@@ -218,8 +218,11 @@ struct HearingView: View {
 
         SectionTitle(text: "Order", icon: "hammer.fill")
         VStack(alignment: .leading, spacing: 8) {
-            // Holding the violation for the new case is only a choice when the new case is in this court.
-            ForEach(HearingDecision.allCases.filter { $0 != .holdForNewCase || h.newCaseDocket != nil }, id: \.self) { decision in
+            // Holding the violation for the new case is only a choice when the new case is in this court, and while that case is
+            // undecided no sentence is activated or served: the probationer stays on the hold until the new case is decided.
+            ForEach(HearingDecision.allCases.filter { d in
+                h.newCaseDocket == nil ? d != .holdForNewCase : ![.revoke, .crv, .quickDip].contains(d)
+            }, id: \.self) { decision in
                 ChoiceRow(title: decision.label,
                           subtitle: decision == .crv ? "\(ViolationHearings.crvDays(h)) days here. " + decision.detail
                             : (decision == .revoke ? "Activates \(ViolationHearings.exposureText(h.probation)) after CRV credit. " + decision.detail : decision.detail),
