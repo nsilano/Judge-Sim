@@ -248,7 +248,7 @@ private struct MatterCard: View {
                     }
                 }
             }
-            if ![.searchWarrant, .ethics, .pleaColloquy, .jurySelection].contains(matter.kind) {
+            if matter.pendingCase == nil, ![.searchWarrant, .ethics, .pleaColloquy, .jurySelection].contains(matter.kind) {
                 let person = game.person(matter.personID)
                 NavigationLink {
                     DefendantProfilePage(name: matter.personName,
