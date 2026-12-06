@@ -61,7 +61,7 @@ enum FollowUpCases {
         primaryLaw: "stalkingCourtOrder", lesserLaw: "stalking", threshold: 9, lesserThreshold: 7,
         specification: "While a court order prohibiting contact was in effect, engaged in a course of conduct directed at {V}, appearing at {V.his} workplace and following {V.him} to {V.his} car, causing {V.him} to fear for {V.his} safety.",
         secondary: [
-            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to physically injure {V}, saying, \"You don't get to just erase me. Next time you won't walk to your car,\" in a manner that made {V} believe {D.he} would act on it.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to physically injure {V}, saying, \"You don't get to just erase me. Next time you won't walk to your car,\" in a way that made {V} believe {D.he} would act on it.", chance: 1.0, threshold: 0)
         ],
         ageRange: 20...65, occupations: [], hasVictim: true,
         summaries: [
@@ -295,7 +295,7 @@ enum FollowUpCases {
         primaryLaw: "stalkingCourtOrder", lesserLaw: "stalking", threshold: 6, lesserThreshold: 4,
         specification: "While a court order prohibiting contact was in effect, engaged in a course of conduct directed at {V} by leaving written messages on {V.his} car and damaging it, causing {V.him} to fear for {V.his} safety.",
         secondary: [
-            SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Willfully and wantonly slashed a tire on {V}'s car.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Deliberately slashed a tire on {V}'s car.", chance: 1.0, threshold: 0)
         ],
         ageRange: 20...65, occupations: [], hasVictim: true,
         summaries: [
@@ -592,7 +592,7 @@ enum FollowUpCases {
         key: "story.followup.occupiedHouse", category: .property,
         headlines: ["Family Asleep as Burglar Climbed Through Window", "Earlier Case, Now a Nighttime Break-In With People Home"],
         primaryLaw: "burglary1", lesserLaw: "burglary2", threshold: 7, lesserThreshold: 5,
-        specification: "In the nighttime, broke and entered the occupied dwelling of {V} with the intent to commit larceny therein.",
+        specification: "In the nighttime, broke and entered the occupied dwelling of {V} intending to steal something inside.",
         secondary: [
             SecondaryCharge(lawID: "felonyLarceny", specification: "Took a laptop, jewelry, and a handgun from {V}'s home.", chance: 1.0, threshold: 0)
         ],
@@ -674,7 +674,7 @@ enum FollowUpCases {
         key: "story.followup.gasStationKnife", category: .robbery,
         headlines: ["Clerk Held at Knifepoint; Defendant Was Recently Before Same Judge", "Knife to the Clerk's Neck for $340"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 7, lesserThreshold: 5,
-        specification: "Took $340 from the person and presence of {V} by the use of a dangerous weapon, a knife, whereby {V.his} life was threatened.",
+        specification: "Took $340 from the person and presence of {V} by the use of a dangerous weapon, a knife, threatening {V.his} life.",
         secondary: [],
         ageRange: 20...65, occupations: [], hasVictim: true,
         summaries: [
@@ -749,7 +749,7 @@ enum FollowUpCases {
         primaryLaw: "felonyDBV", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
         specification: "Unintentionally caused the death of {V} while driving while impaired, the impaired driving being the proximate cause of the death.",
         secondary: [
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly through a red light at 58 mph in a 35 zone.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly through a red light at 58 mph in a 35 zone.", chance: 1.0, threshold: 0)
         ],
         ageRange: 21...65, occupations: [], hasVictim: true,
         summaries: [
@@ -1095,7 +1095,7 @@ enum FollowUpCases {
         key: "story.followup.carBreakIns", category: .property,
         headlines: ["Car Break-Ins at Apartment Complex; Suspect Known to Court", "Window Punch, Grab, Run: Six Cars in One Night"],
         primaryLaw: "breakingVehicle", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "Broke and entered a motor vehicle belonging to {V}, containing goods and things of value, with intent to commit larceny therein.",
+        specification: "Broke and entered a motor vehicle belonging to {V}, containing goods and things of value, intending to steal something inside.",
         secondary: [
             SecondaryCharge(lawID: "misdLarceny", specification: "Took a laptop bag and a wallet from {V}'s car.", chance: 1.0, threshold: 0)
         ],

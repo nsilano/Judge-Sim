@@ -339,7 +339,7 @@ extension FollowUpCases {
         key: "story.followup.barThreat", category: .violent,
         headlines: ["Bartender Says Man Threatened to \"Finish What the Stool Started\"", "Threat Charge After Late-Night Visit to the Loose Caboose"],
         primaryLaw: "communicatingThreats", lesserLaw: nil, threshold: 6, lesserThreshold: 4,
-        specification: "Willfully threatened to physically injure {V}, communicating the threat orally in a manner and under circumstances that would cause a reasonable person to believe it was likely to be carried out, and {V} believed it would be.",
+        specification: "Threatened to physically injure {V}, saying so out loud in a way that made the threat believable, and {V} believed it.",
         ageRange: 24...50, occupations: [], hasVictim: true,
         summaries: [
             "On {DATE} at about 12:30 a.m., {D} came into the Loose Caboose bar, where {V}, who tended bar on the night of the incident in {PRIOR}, was working. {DL}'s case was in this court in {PRIORDATE}. {V} told officers {DL} leaned over the bar and said, \"You talk to the cops about me again, I'll finish what the stool started, on you.\" {DL} left after {V} picked up the phone to call 911. A regular at the bar heard the words. {DL} says {D.he} came in to say there were no hard feelings and said nothing like that."

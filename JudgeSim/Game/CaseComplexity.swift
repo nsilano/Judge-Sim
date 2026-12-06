@@ -15,82 +15,100 @@ enum CaseComplexity {
         var needsFelonyPrior = false
         /// Template keys this count would contradict.
         var excludedKeys: Set<String> = []
+        /// Words at least one of which the case itself must contain, so a count never rests on facts the case does not state.
+        var requires: [String] = []
+        /// Words that rule this count out when the case contains any of them.
+        var forbids: [String] = []
     }
 
     static let addOns: [AddOn] = [
         AddOn(lawID: "resisting",
-              specification: "Resisted, delayed, and obstructed {OFF} by pulling away and refusing to be handcuffed during the arrest.",
+              specification: "Resisted arrest by pulling away from {OFF} and refusing to be handcuffed.",
               categories: [.violent, .robbery, .property, .drugs, .traffic, .publicOrder, .family],
               thresholdDelta: -3,
-              evidence: EvidenceSeed(.video, 1, "Arrest Bodycam", "Bodycam shows {DL} twisting away twice before being taken to the ground and handcuffed.")),
+              evidence: EvidenceSeed(.video, 1, "Arrest Bodycam", "Bodycam shows {DL} twisting away twice before being taken to the ground and handcuffed."),
+              requires: ["fled", "resist", "struggl", "ran from", "ran off", "chase", "pursu", "refused to leave", "refused to comply", "wouldn't leave"],
+              forbids: ["group chat", "posted", "online", "email", "voicemail", "text message", "under oath", "testified"]),
         AddOn(lawID: "communicatingThreats",
-              specification: "Threatened to kill {V}, in a manner and under circumstances that would cause a reasonable person to believe the threat would be carried out.",
+              specification: "Threatened to kill {V} in a way that made the threat believable.",
               categories: [.violent, .robbery, .family],
               thresholdDelta: -2,
               evidence: EvidenceSeed(.digital, 2, "Threatening Message", "A text from {DL}'s number days earlier: \"You'll regret this. I mean it.\""),
-              needsVictim: true),
+              needsVictim: true,
+              requires: ["threat", "threatened", "kill", "killed", "warned", "shouted", "yelled", "swore"]),
         AddOn(lawID: "felonFirearm",
-              specification: "Possessed a handgun after having been convicted of a felony.",
+              specification: "Had a handgun even though {D.he} has a prior felony conviction, which bars {D.him} from owning one.",
               categories: [.violent, .robbery, .drugs, .publicOrder],
               thresholdDelta: -1,
-              evidence: EvidenceSeed(.physical, 2, "Handgun Under the Seat", "A loaded 9mm handgun recovered from under the driver's seat of the car {DL} was driving.", .search),
+              evidence: EvidenceSeed(.physical, 2, "Recovered Handgun", "A loaded 9mm handgun recovered when {DL} was searched.", .search),
               needsFelonyPrior: true,
-              excludedKeys: ["felonGun", "hiddenGun"]),
+              excludedKeys: ["felonGun", "hiddenGun"],
+              requires: ["gun", "guns", "pistol", "pistols", "firearm", "firearms", "rifle", "shotgun", "handgun", "revolver"]),
         AddOn(lawID: "concealedWeapon",
-              specification: "Carried a concealed handgun about the person, off the defendant's own premises, without a permit.",
+              specification: "Carried a handgun hidden on {D.his} person in public, away from {D.his} own home, without a concealed handgun permit.",
               categories: [.violent, .robbery, .drugs, .publicOrder],
               thresholdDelta: -2,
-              evidence: EvidenceSeed(.physical, 1, "Waistband Pistol", "A small pistol found tucked in {DL}'s waistband under a jacket during the arrest.", .search),
-              excludedKeys: ["felonGun", "hiddenGun", "unsecuredGun"]),
+              evidence: EvidenceSeed(.physical, 1, "Pistol on Defendant", "A small pistol found hidden under {DL}'s jacket when {D.he} was searched.", .search),
+              excludedKeys: ["felonGun", "hiddenGun", "unsecuredGun"],
+              requires: ["gun", "guns", "pistol", "pistols", "firearm", "firearms", "rifle", "shotgun", "handgun", "revolver"]),
         AddOn(lawID: "injuryPersonalProperty",
-              specification: "Willfully and wantonly damaged {V}'s cell phone and car window.",
+              specification: "Deliberately damaged property belonging to {V} during the incident described in the first count.",
               categories: [.violent, .robbery, .family],
               thresholdDelta: -3,
-              evidence: EvidenceSeed(.physical, 1, "Damaged Property", "Photographs of a shattered phone screen and a cracked car window, with a repair estimate of $640."),
-              needsVictim: true),
+              evidence: EvidenceSeed(.physical, 1, "Damaged Property", "Photographs of the damage to {V}'s property, with a repair estimate of $640."),
+              needsVictim: true,
+              requires: ["damag", "smash", "windshield", "shatter", "slash", "vandal", "wreck", "dented", "keyed", "tires", "tire"]),
         AddOn(lawID: "possStolen",
-              specification: "Possessed property belonging to {V}, knowing or having reasonable grounds to believe it was stolen.",
+              specification: "Possessed property belonging to {V}, knowing, or having good reason to know, it was stolen.",
               categories: [.property, .robbery],
               thresholdDelta: -1,
-              evidence: EvidenceSeed(.physical, 2, "Items in the Trunk", "A laptop and jewelry later identified by {V} were found in the trunk of {DL}'s car.", .search),
-              needsVictim: true),
+              evidence: EvidenceSeed(.physical, 2, "Items Identified by Owner", "{V} identified items found in {DL}'s possession as {V.his} property.", .search),
+              needsVictim: true,
+              requires: ["stole", "stolen", "theft", "robbed", "burglar", "larceny", "pawn", "shoplift"]),
         AddOn(lawID: "injuryRealProperty",
-              specification: "Willfully and wantonly damaged the rear door and window frame of the building.",
+              specification: "Deliberately damaged the door and window frame of the building during the break-in.",
               categories: [.property],
               thresholdDelta: -2,
-              evidence: EvidenceSeed(.physical, 1, "Pry Marks", "Fresh pry marks on the door frame, photographed the morning after.")),
+              evidence: EvidenceSeed(.physical, 1, "Pry Marks", "Fresh pry marks on the door frame, photographed the morning after."),
+              requires: ["door", "window", "pry", "pried", "prying", "break-in", "broke in", "burglar", "fence", "wall"]),
         AddOn(lawID: "possParaphernalia",
-              specification: "Possessed a glass pipe and digital scale with intent to use them with a controlled substance.",
+              specification: "Had a glass pipe and a digital scale meant for use with illegal drugs.",
               categories: [.drugs],
               thresholdDelta: -3,
-              evidence: EvidenceSeed(.physical, 1, "Pipe and Scale", "A glass pipe with burnt residue and a digital scale, found in the center console.", .search)),
+              evidence: EvidenceSeed(.physical, 1, "Pipe and Scale", "A glass pipe with burnt residue and a digital scale, found during the search.", .search),
+              requires: ["drug", "cocaine", "heroin", "fentanyl", "meth", "pill", "marijuana", "opioid", "pipe"]),
         AddOn(lawID: "possMarijuana",
               specification: "Possessed less than one-half ounce of marijuana.",
               categories: [.drugs, .traffic],
               thresholdDelta: -3,
-              evidence: EvidenceSeed(.forensic, 1, "Green Plant Material", "A small bag of plant material, 4.1 grams. The lab report doesn't measure THC concentration.", .search)),
+              evidence: EvidenceSeed(.forensic, 1, "Green Plant Material", "A small bag of plant material, 4.1 grams. The lab report doesn't measure THC concentration.", .search),
+              requires: ["marijuana", "cannabis", "weed"]),
         AddOn(lawID: "dwlr",
-              specification: "Drove a motor vehicle on a public highway while the defendant's driver's license was revoked.",
+              specification: "Drove on a public road while {D.his} driver's license was revoked.",
               categories: [.traffic, .drugs],
               thresholdDelta: -3,
-              evidence: EvidenceSeed(.document, 1, "DMV Record", "A certified DMV record showing {DL}'s license revoked, with a notice mailed to an old address.")),
+              evidence: EvidenceSeed(.document, 1, "DMV Record", "A certified DMV record showing {DL}'s license revoked, with a notice mailed to an old address."),
+              requires: ["drive", "driving", "driver", "drove", "driven", "car", "truck", "vehicle", "highway", "traffic stop", "pulled over"]),
         AddOn(lawID: "obstruction",
-              specification: "Obstructed justice by destroying records after learning of the investigation.",
+              specification: "Destroyed records after learning of the investigation, to keep police from finding them.",
               categories: [.whiteCollar, .cyber],
               thresholdDelta: -1,
-              evidence: EvidenceSeed(.digital, 2, "Deleted Files", "Forensic recovery shows hundreds of files deleted from {DL}'s work laptop the day after the first subpoena.")),
+              evidence: EvidenceSeed(.digital, 2, "Deleted Files", "Forensic recovery shows records deleted from {DL}'s work computer after {D.he} learned of the investigation."),
+              requires: ["record", "file", "document", "audit", "investigation", "subpoena", "books", "email"]),
         AddOn(lawID: "identityTheft",
-              specification: "Used {V}'s personal identifying information to open accounts without consent.",
+              specification: "Used {V}'s personal information to open accounts without {V.his} permission.",
               categories: [.whiteCollar],
               thresholdDelta: 0,
               evidence: EvidenceSeed(.document, 2, "Account Applications", "Two credit applications in {V}'s name, listing {DL}'s mailing address."),
-              needsVictim: true),
+              needsVictim: true,
+              requires: ["identity", "credit", "account", "social security", "bank"]),
         AddOn(lawID: "cyberstalking",
-              specification: "Repeatedly sent electronic messages to {V} for the purpose of abusing, annoying, threatening, or harassing.",
+              specification: "Repeatedly sent messages to {V} meant to harass or frighten {V.him}.",
               categories: [.cyber],
               thresholdDelta: -2,
               evidence: EvidenceSeed(.digital, 1, "Message Log", "Forty-one messages to {V} over nine days, most of them after {V.he} blocked {DL}'s first account."),
-              needsVictim: true)
+              needsVictim: true,
+              requires: ["message", "text", "texts", "texted", "texting", "email", "online", "social media", "stalk", "harass"])
     ]
 
     /// Charges for taking the property itself.
@@ -108,8 +126,18 @@ enum CaseComplexity {
             && !o.contains("insurance") && !o.contains("travel") && !o.contains("sales") && !o.contains("customer service") && !o.contains("security")
     }
 
+    /// Whole-word matching, so "gun" never matches inside a surname like Gunter or a word like "begun".
+    /// A short word must match a whole word; one of five or more letters may also start a longer word ("damag" for damaged).
+    /// Words with a space or hyphen are matched as written.
+    static func matches(_ facts: String, _ word: String) -> Bool {
+        if word.contains(" ") || word.contains("-") { return facts.contains(word) }
+        return facts.split(whereSeparator: { !$0.isLetter }).contains { token in token == word || (word.count >= 5 && token.hasPrefix(word)) }
+    }
+
     static func pickAddOns(for t: CaseTemplate, hasFelonyPrior: Bool, existing: Set<String>, lawEnforcement: Bool = false,
-                           rng: inout SeededRNG) -> [AddOn] {
+                           filledFacts: String? = nil, rng: inout SeededRNG) -> [AddOn] {
+        // What the case itself says: its summaries, its charge and its evidence.
+        let facts = (filledFacts ?? (t.summaries + [t.specification] + t.prosecutionEvidence.flatMap { [$0.title, $0.detail] }).joined(separator: " ")).lowercased()
         let fitting = addOns.filter { addOn in
             addOn.categories.contains(t.category)
                 && !existing.contains(addOn.lawID)
@@ -118,6 +146,8 @@ enum CaseComplexity {
                 // Stalking charges already cover the pattern of contact; a second stalking count would double it.
                 && !(addOn.lawID == "cyberstalking" && t.primaryLaw.lowercased().contains("stalking"))
                 && (!addOn.needsVictim || t.hasVictim)
+                && (addOn.requires.isEmpty || addOn.requires.contains { matches(facts, $0) })
+                && !addOn.forbids.contains { matches(facts, $0) }
                 && (!addOn.needsFelonyPrior || hasFelonyPrior)
                 && !(lawEnforcement && addOn.lawID == "concealedWeapon")
                 // A defendant can't be convicted of both stealing goods and possessing the same stolen goods (State v. Perry).
@@ -136,34 +166,44 @@ enum CaseComplexity {
         let evidence: EvidenceSeed
         /// Paper crimes (fraud, computer) get their own set.
         let paper: Bool
+        /// Only for these kinds of case (nil means any).
+        var categories: [LawCategory]? = nil
+        /// Words at least one of which the case itself must contain, so a complication never invents what the case lacks.
+        var requires: [String] = []
     }
 
     static let complications: [Complication] = [
         // Points toward the defense
-        Complication(side: .defense, evidence: EvidenceSeed(.forensic, 3, "Second DNA Profile", "The lab also found a second, unidentified person's DNA on the same item. It was never run through the database."), paper: false),
-        Complication(side: .defense, evidence: EvidenceSeed(.digital, 3, "Phone Location Gap", "Phone records place {DL}'s phone across town 14 minutes before the incident. The drive takes at least 12 minutes without traffic."), paper: false),
-        Complication(side: .defense, evidence: EvidenceSeed(.document, 3, "Uninvestigated Tip", "A Crime Stoppers tip named another person, {ALT}, who matches the description. Detectives never followed up."), paper: false),
-        Complication(side: .defense, evidence: EvidenceSeed(.video, 2, "Missing Bodycam Minutes", "The first eleven minutes of the responding officer's bodycam were never uploaded. The department says the battery died."), paper: false),
-        Complication(side: .defense, evidence: EvidenceSeed(.document, 2, "Witness's Second Statement", "A State's witness gave a second written statement saying, \"I'm not as sure as I was. It happened fast.\""), paper: false),
+        Complication(side: .defense, evidence: EvidenceSeed(.forensic, 3, "Second DNA Profile", "The lab also found a second, unidentified person's DNA on the same item. It was never run through the database."), paper: false, categories: [.violent, .robbery, .property], requires: ["dna","swab","blood","hair","saliva","sweat","fingerprint","forensic"]),
+        Complication(side: .defense, evidence: EvidenceSeed(.digital, 3, "Phone Location Gap", "Phone records place {DL}'s phone across town 14 minutes before the incident. The drive takes at least 12 minutes without traffic."), paper: false, categories: [.violent, .robbery, .property]),
+        Complication(side: .defense, evidence: EvidenceSeed(.document, 3, "Uninvestigated Tip", "A Crime Stoppers tip named another person, {ALT}, who matches the description. Detectives never followed up."), paper: false, categories: [.violent, .robbery, .property]),
+        Complication(side: .defense, evidence: EvidenceSeed(.video, 2, "Missing Bodycam Minutes", "The first eleven minutes of the responding officer's bodycam were never uploaded. The department says the battery died."), paper: false, requires: ["officer","deputy","trooper","bodycam","body camera","police","arrest","stop"]),
+        Complication(side: .defense, evidence: EvidenceSeed(.document, 2, "Witness's Second Statement", "A State's witness gave a second written statement saying, \"I'm not as sure as I was. It happened fast.\""), paper: false, categories: [.violent, .robbery, .property, .publicOrder], requires: ["witness","saw","eyewitness","identif","described","neighbor","clerk"]),
         Complication(side: .defense, evidence: EvidenceSeed(.digital, 3, "Shared Credentials", "Audit logs show three other employees used the same login during the relevant months."), paper: true),
         Complication(side: .defense, evidence: EvidenceSeed(.document, 3, "Supervisor's Approval", "An email from a supervisor appears to approve the transactions the State calls theft."), paper: true),
         Complication(side: .defense, evidence: EvidenceSeed(.document, 2, "Accounting Errors", "The State's forensic accountant corrected their own totals twice before trial."), paper: true),
         // Points toward the State
-        Complication(side: .prosecution, evidence: EvidenceSeed(.statement, 3, "Jail Phone Call", "On a recorded jail call after the arrest, {DL} told a relative to \"make sure that thing stays gone.\""), paper: false),
+        Complication(side: .prosecution, evidence: EvidenceSeed(.statement, 3, "Jail Phone Call", "On a recorded jail call after the arrest, {DL} told a relative not to talk to anyone about what happened."), paper: false),
         Complication(side: .prosecution, evidence: EvidenceSeed(.statement, 2, "Two Different Stories", "{DL} told the first officer one account of the evening, and told the detective a different one an hour later."), paper: false),
-        Complication(side: .prosecution, evidence: EvidenceSeed(.document, 3, "Gas Station Receipt", "A receipt from {DL}'s debit card, timestamped nine minutes before the incident, two blocks away."), paper: false),
+        Complication(side: .prosecution, evidence: EvidenceSeed(.document, 3, "Gas Station Receipt", "A receipt from {DL}'s debit card, timestamped nine minutes before the incident, from a business a few blocks from the scene."), paper: false, categories: [.violent, .robbery, .property]),
         Complication(side: .prosecution, evidence: EvidenceSeed(.digital, 2, "Deleted Account", "{DL} deleted social media accounts the night of the incident and changed phone numbers two days later."), paper: false),
         Complication(side: .prosecution, evidence: EvidenceSeed(.document, 3, "Spending Records", "Bank records show {DL} paid off a car loan and two credit cards in the same months the money went missing."), paper: true),
         Complication(side: .prosecution, evidence: EvidenceSeed(.digital, 2, "After-Hours Logins", "Every disputed transaction was entered between 11 p.m. and 2 a.m. from {DL}'s home IP address."), paper: true)
     ]
 
     /// One complication on each side, so a close case pulls both ways.
-    static func pickComplications(for t: CaseTemplate, rng: inout SeededRNG) -> [Complication] {
+    static func pickComplications(for t: CaseTemplate, filledFacts: String? = nil, rng: inout SeededRNG) -> [Complication] {
         let paper = t.category == .whiteCollar || t.category == .cyber
-        let pool = complications.filter { $0.paper == paper }
+        let facts = (filledFacts ?? (t.summaries + [t.specification] + t.prosecutionEvidence.flatMap { [$0.title, $0.detail] }).joined(separator: " ")).lowercased()
+        let pool = complications.filter {
+            $0.paper == paper && ($0.categories?.contains(t.category) ?? true)
+                && ($0.requires.isEmpty || $0.requires.contains { matches(facts, $0) })
+        }
         let defense = pool.filter { $0.side == .defense }
         let state = pool.filter { $0.side == .prosecution }
-        guard !defense.isEmpty, !state.isEmpty else { return [] }
-        return [rng.pick(defense), rng.pick(state)]
+        var picks: [Complication] = []
+        if !defense.isEmpty { picks.append(rng.pick(defense)) }
+        if !state.isEmpty { picks.append(rng.pick(state)) }
+        return picks
     }
 }

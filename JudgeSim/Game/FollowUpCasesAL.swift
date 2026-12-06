@@ -122,7 +122,7 @@ extension FollowUpCases {
     static let managerThreat = followUp(
         key: "story.followup.managerThreat", category: .publicOrder,
         headlines: ["Customer Charged With Threatening Store Manager", "Return Dispute Customer Charged Again"],
-        law: "communicatingThreats", threshold: 5, spec: "Willfully threatened to physically injure {V}, a store manager, in a manner a reasonable person would believe would be carried out, on {DATE}.", ages: 28...62, victim: true,
+        law: "communicatingThreats", threshold: 5, spec: "Threatened to physically injure {V}, a store manager, in a way that made the threat believable, on {DATE}.", ages: 28...62, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} called the home goods store three times in one week, asking for the manager, {V}. On the third call, {DL} said, \"I know where you park. I'll be waiting.\" {V} recorded the call and changed {V.his} parking spot.",
         state: [E(.digital, 3, "Call Recording", "{D}: \"I know where you park. I'll be waiting.\""),
                 E(.document, 2, "Phone Records", "Three calls from {D}'s number in one week.")],
@@ -162,7 +162,7 @@ extension FollowUpCases {
     static let pondGateChain = followUp(
         key: "story.followup.pondGateChain", category: .property,
         headlines: ["Gate Chain Cut at Farm Pond; Fisherman Charged", "Pond Dispute Escalates to Property Damage"],
-        law: "injuryRealProperty", threshold: 5, spec: "Willfully and wantonly damaged real property of {V}, a gate chain and lock, on {DATE}.", ages: 24...64, victim: true,
+        law: "injuryRealProperty", threshold: 5, spec: "Deliberately damaged property belonging to {V}: a gate chain and lock, on {DATE}.", ages: 24...64, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, the gate chain at {V}'s farm pond was found cut with bolt cutters, and a trail camera caught a man's truck at the gate. {DL}'s truck matches. {D} says {D.he} was nowhere near the farm and that many local trucks look alike.",
         state: [E(.video, 3, "Trail Camera", "A truck like {D}'s stops at the gate; a man cuts the chain at 5:10 a.m."),
                 E(.physical, 2, "Cut Chain", "A hardened chain cut cleanly; replacement cost $140.")],
@@ -283,7 +283,7 @@ extension FollowUpCases {
     static let keyedCar = followUp(
         key: "story.followup.keyedCar", category: .property,
         headlines: ["Car Keyed in Church Parking Lot Weeks After Assault Case", "Damaged Vehicle Brings Second Charge for Church Lot Dispute"],
-        law: "injuryPersonalProperty", threshold: 5, spec: "Willfully and wantonly injured personal property of {V}, a car, causing damage of $1,100, on {DATE}.", ages: 28...68, victim: true,
+        law: "injuryPersonalProperty", threshold: 5, spec: "Deliberately damaged property belonging to {V}: a car, causing $1,100 in damage, on {DATE}.", ages: 28...68, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {V}'s car was found keyed along both doors and the hood in the church parking lot during a Sunday service. A church camera caught a man in a gray jacket near the car, and {V} says {D} was the only person who had a grudge. {DL} says {D.he} was inside the sanctuary the entire service.",
         state: [E(.video, 2, "Church Camera", "A man in a gray jacket walks along the driver's side; his face isn't visible."),
                 E(.document, 2, "Repair Estimate", "$1,100 to repaint both doors and the hood.")],

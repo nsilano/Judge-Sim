@@ -207,7 +207,7 @@ extension StoryCases {
         key: "story.forgedCheck", category: .whiteCollar,
         headlines: ["Sibling Charged With Cashing Late Parent's $22,000 Check", "Estate Dispute Becomes Forgery Case"],
         primaryLaw: "uttering", lesserLaw: nil, threshold: 5, lesserThreshold: 3,
-        specification: "Knowingly passed a forged check for $22,000 drawn on the account of the late {PARENT}, with intent to defraud.",
+        specification: "Knowingly passed a forged check for $22,000 drawn on the account of the late {PARENT}, intending to cheat someone.",
         secondary: [
             SecondaryCharge(lawID: "forgery", specification: "Forged the signature of {PARENT} on a $22,000 check.", chance: 1.0, threshold: 5),
             SecondaryCharge(lawID: "falsePretenses", specification: "Obtained $22,000 from the estate of {PARENT} by presenting the forged check.", chance: 1.0, threshold: 4)
@@ -307,7 +307,7 @@ extension StoryCases {
         headlines: ["Child, 6, Dies After Finding Gun in Nightstand", "Parent Charged After Accidental Shooting of Cousin"],
         primaryLaw: "invManslaughter", lesserLaw: nil, threshold: 4, lesserThreshold: 2,
         specification: "Unintentionally killed {V}, age 6, by culpable negligence in leaving a loaded handgun unsecured where children were present.",
-        secondary: [SecondaryCharge(lawID: "firearmStorage", specification: "Stored a loaded firearm in a manner that a minor could gain access to it, and a minor did gain access.", chance: 1.0, threshold: 0)],
+        secondary: [SecondaryCharge(lawID: "firearmStorage", specification: "Left a loaded firearm where a minor could reach it, and a minor did get hold of it.", chance: 1.0, threshold: 0)],
         ageRange: 28...42, occupations: ["sales manager", "welder"], hasVictim: true,
         summaries: [
             "On {DATE}, during a birthday party at {D}'s house on {STREET} in {HOOD}, {DL}'s eight-year-old found a loaded 9mm handgun in an unlocked nightstand drawer in the main bedroom. While showing it to cousins, the child fired once, killing {V}, 6. {DL} kept the gun loaded with a round in the chamber for home protection, had a lockbox in the closet that was not used, and had told family the drawer was \"off limits.\" {DL} says the bedroom door was closed and the children had been told to stay in the yard."

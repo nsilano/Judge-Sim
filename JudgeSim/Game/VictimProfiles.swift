@@ -64,8 +64,11 @@ enum VictimProfiles {
         // What the game has already shown about this person stands; the written case's own words come first.
         let sessionYear = CourtCalendar.calendar.component(.year, from: c.sessionDate)
         let remembered = VictimMemory.known[name]
+        // A name seen before as a child cannot become the spouse or partner in a case that says so.
+        let spouseTie = ["spouse", "wife", "husband", "girlfriend", "boyfriend", "fiancé", "fiance", "ex-wife", "ex-husband", "pregnant"].contains { summary.lowercased().contains($0) }
+        let rememberedAge: Int? = remembered.map { max(0, sessionYear - $0.birthYear) }.flatMap { spouseTie && $0 < 18 ? nil : $0 }
         // An age the written facts give ("Name, 58"), or a fitting one.
-        let ageFirst = statedAge(summary, name: name, last: last) ?? told?.age ?? ageInWords(told?.occupation) ?? describedAge(inTheFile.joined(separator: " ")) ?? remembered.map { max(0, sessionYear - $0.birthYear) } ?? {
+        let ageFirst = statedAge(summary, name: name, last: last) ?? told?.age ?? ageInWords(told?.occupation) ?? describedAge(inTheFile.joined(separator: " ")) ?? rememberedAge ?? {
             // No age is stated: the victim's age comes from what the case says about them, so it never clashes with the story.
             let toldJob = (told?.occupation ?? statedOccupation(summary, name: name, last: last))?.lowercased()
             if let job = toldJob {
@@ -115,6 +118,8 @@ enum VictimProfiles {
             if ["nursing home", "dementia", "resident", "hospice"].contains(where: jobText.contains) && ageFirst < 65 { return 65 + abs(ageFirst) % 25 }
             let childWords = ["student", "toddler", "child", "kindergarten", "school", "year-old", "boy", "girl", "teen", "fan", "visitor", "passenger", "rider", "camper", "swimmer", "player"]
             if !jobText.isEmpty, ageFirst < 18, !childWords.contains(where: jobText.contains) { return 19 + abs(ageFirst) % 20 }
+            // An age the written case states is never bent to fit a family tie.
+            if statedAge(summary, name: name, last: last) != nil || told?.age != nil { return ageFirst }
             if kin.contains("defendant's grandmother") || kin.contains("defendant's grandfather") { return max(ageFirst, c.defendant.age + 38) }
             if kin.contains("defendant's mother") || kin.contains("defendant's father") || kin.contains("defendant's parent") { return max(ageFirst, c.defendant.age + 18) }
             if kin.contains("defendant's son") || kin.contains("defendant's daughter") || kin.contains("defendant's child") { return min(ageFirst, max(1, c.defendant.age - 18)) }
@@ -221,11 +226,15 @@ enum VictimProfiles {
 
     /// "Three-year-old", "a 9-year-old": the age a written job line gives.
     static func ageInWords(_ text: String?) -> Int? {
-        guard let t = text?.lowercased(), let r = t.range(of: #"([a-z]+|[0-9]+)-year-old"#, options: .regularExpression) else { return nil }
+        guard let t = text?.lowercased(), let r = t.range(of: #"([a-z]+(?:-[a-z]+)?|[0-9]+)-year-old"#, options: .regularExpression) else { return nil }
         let word = String(t[r]).replacingOccurrences(of: "-year-old", with: "")
-        let words = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+        let units = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
                      "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19]
-        return Int(word) ?? words[word]
+        let tens = ["twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90]
+        if let n = Int(word) ?? units[word] ?? tens[word] { return n }
+        let parts = word.split(separator: "-").map(String.init)
+        if parts.count == 2, let ten = tens[parts[0]], let unit = units[parts[1]], unit < 10 { return ten + unit }
+        return nil
     }
 
     static func statedAge(_ text: String, name: String, last: String) -> Int? {
@@ -236,6 +245,13 @@ enum VictimProfiles {
                   let range = Range(match.range(at: 1), in: text), let age = Int(text[range]) else { continue }
             return age
         }
+        for key in [name, last] {
+            let pattern = NSRegularExpression.escapedPattern(for: key) + ", (?:a|an) ([a-z]+(?:-[a-z]+)?-year-old|\\d{1,3}-year-old)"
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+                  let range = Range(match.range(at: 1), in: text), let age = ageInWords(String(text[range])) else { continue }
+            return age
+        }
         return nil
     }
 
@@ -243,7 +259,7 @@ enum VictimProfiles {
     static func describedAge(_ text: String) -> Int? {
         guard let regex = try? NSRegularExpression(pattern: "\\b(\\d{1,2})-year-old\\b"),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(match.range(at: 1), in: text) else { return nil }
+              let range = Range(match.range(at: 1), in: text) else { return ageInWords(text) }
         return Int(text[range])
     }
 

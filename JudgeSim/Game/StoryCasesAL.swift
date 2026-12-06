@@ -428,7 +428,7 @@ extension StoryCases {
         key: "story.truckBedTools", category: .property,
         headlines: ["Unlocked Trucks Hit Overnight in Contractor Subdivision", "Man With Flashlight Seen Going Door to Door at Parked Trucks"],
         primaryLaw: "breakingVehicle", lesserLaw: nil, threshold: 5, lesserThreshold: 0,
-        specification: "Broke into and entered a motor vehicle belonging to {V}, with intent to commit larceny therein, on {DATE}.",
+        specification: "Broke into and entered a motor vehicle belonging to {V}, intending to steal something inside, on {DATE}.",
         ageRange: 19...42, occupations: ["unemployed", "line cook", "day laborer"], hasVictim: true,
         summaries: [
             "Overnight on {DATE}, five trucks parked in a subdivision were entered and ransacked. {V}'s truck lost a $400 cordless drill set and a nail gun. A doorbell camera two houses down recorded a man in a gray hoodie with a flashlight moving from truck to truck at 2:10 a.m. A deputy saw {D} walking nearby twenty minutes later with a duffel bag containing a drill set, a nail gun, and a flashlight. {DL} says {D.he} found the bag on the roadside and was walking home."

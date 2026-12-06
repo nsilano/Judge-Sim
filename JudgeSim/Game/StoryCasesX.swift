@@ -13,7 +13,7 @@ extension StoryCases {
         primaryLaw: "falsePretenses", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
         specification: "Obtained $62,000 from {BUYER} by falsely representing that {D.he} had authority to sell a waterfront lot in {HOOD} owned by {V}.",
         secondary: [
-            SecondaryCharge(lawID: "forgery", specification: "Falsely made a general warranty deed bearing the signature of {V}.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "forgery", specification: "Forged a general warranty deed bearing the signature of {V}.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "uttering", specification: "Presented the forged deed for recording at the Hollis County Register of Deeds, knowing it was forged.", chance: 1.0, threshold: 0)
         ],
         ageRange: 34...60, occupations: ["handyman", "property manager", "self-employed contractor"], hasVictim: true,
@@ -102,7 +102,7 @@ extension StoryCases {
         primaryLaw: "assaultPointingGun", lesserLaw: nil, threshold: 5, lesserThreshold: 3,
         specification: "Assaulted {V}, age 15, by pointing a shotgun at {V.him}.",
         secondary: [
-            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to shoot {V}, saying, \"Next one of you on my porch gets buried,\" in a manner that made {V} believe the threat would be carried out.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to shoot {V}, saying, \"Next one of you on my porch gets buried,\" in a way that made {V} believe the threat would be carried out.", chance: 1.0, threshold: 0)
         ],
         ageRange: 55...78, occupations: ["retired welder", "retired trucker", "farmer"], hasVictim: true,
         summaries: [
@@ -198,7 +198,7 @@ extension StoryCases {
         primaryLaw: "dwi", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
         specification: "Drove a vehicle, a farm tractor, on Highway 17 while under the influence of an impairing substance and with an alcohol concentration of 0.08 or more.",
         secondary: [
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove a farm tractor on Highway 17 carelessly and heedlessly in willful disregard of the rights and safety of others, crossing the center line twice.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove a farm tractor on Highway 17 recklessly, with no regard for the safety of others, crossing the center line twice.", chance: 1.0, threshold: 0)
         ],
         ageRange: 48...72, occupations: ["farmer", "dairy farmer", "tobacco farmer"], hasVictim: false,
         summaries: [

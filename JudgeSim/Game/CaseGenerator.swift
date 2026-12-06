@@ -812,10 +812,14 @@ enum CaseGenerator {
         let primaryThreshold = max(1, t.threshold + shift)
         // Stalking after a stalking conviction is a felony (G.S. 14-277.3A(d)); the plain offense is its lesser.
         let repeatStalker = t.primaryLaw == "stalking" && (context.priorOffense?.lowercased().contains("stalking") ?? false)
+        // The summary the player will read, chosen now so every extra count can be checked against it.
+        let summaryIndex = rng.int(0...(t.summaries.count - 1))
+        let filledFacts = fill(t.summaries[summaryIndex]) + " " + fill(t.specification)
         var charges = [Charge(count: 1, lawID: repeatStalker ? "stalkingFelony" : t.primaryLaw, lesserLawID: repeatStalker ? "stalking" : t.lesserLaw,
                               specification: fill(t.specification), threshold: primaryThreshold,
                               lesserThreshold: max(1, t.lesserThreshold + shift))]
-        for extra in t.secondary where !charges.contains(where: { $0.lawID == extra.lawID }) && rng.chance(extra.chance) {
+        for extra in t.secondary where !charges.contains(where: { $0.lawID == extra.lawID }) && rng.chance(extra.chance)
+            && (t.story != nil || CompanionCharges.supports(extra.lawID, primary: t.primaryLaw, text: filledFacts, hasVictim: t.hasVictim)) {
             let threshold = extra.threshold == 0 ? primaryThreshold : max(1, extra.threshold + shift)
             charges.append(Charge(count: charges.count + 1, lawID: extra.lawID, lesserLawID: nil,
                                   specification: fill(extra.specification), threshold: threshold,
@@ -825,7 +829,7 @@ enum CaseGenerator {
         let addOns = CaseComplexity.pickAddOns(for: t, hasFelonyPrior: defendant.priors.contains { $0.ncClass.isFelony },
                                                existing: Set(charges.map(\.lawID)),
                                                lawEnforcement: CaseComplexity.isLawEnforcement(defendant.occupation),
-                                               rng: &rng).filter { _ in t.story == nil }
+                                               filledFacts: filledFacts, rng: &rng).filter { _ in t.story == nil }
 
         // Sometimes the State indicts a whole series of incidents: a big case with 7 to 9 counts.
         var seriesCount = 0
@@ -871,11 +875,19 @@ enum CaseGenerator {
         // Nearly every indictment has a second count: about one case in twenty is a single charge.
         if charges.count == 1, !rng.chance(0.015),
            let companion = CompanionCharges.pick(for: charges[0].lawID, category: t.category, hasVictim: t.hasVictim,
-                                                 text: t.summaries.joined(separator: " ") + " " + t.specification, felon: defendant.priors.contains { $0.ncClass.isFelony }, variety: rng.int(0...999)),
+                                                 text: filledFacts, felon: defendant.priors.contains { $0.ncClass.isFelony }, variety: rng.int(0...999)),
            companion.lawID != charges[0].lawID {
             let threshold = max(1, primaryThreshold + companion.delta)
             charges.append(Charge(count: 2, lawID: companion.lawID, lesserLawID: nil, specification: fill(companion.specification),
                                   threshold: threshold, lesserThreshold: threshold))
+        }
+        // Where the story supports no second count, one is written into the case: the count, the sentence that states it, and an exhibit.
+        var grounded: GroundedCharges.Pick? = nil
+        if charges.count == 1, rng.chance(0.95),
+           let extra = GroundedCharges.pick(law: charges[0].lawID, category: t.category, hasVictim: t.hasVictim, victimDies: t.victimDies, text: filledFacts, rng: &rng) {
+            grounded = extra
+            let threshold = max(1, primaryThreshold + extra.delta)
+            charges.append(Charge(count: 2, lawID: extra.lawID, lesserLawID: nil, specification: fill(extra.specification), threshold: threshold, lesserThreshold: threshold))
         }
         let isFelonyCase = charges.contains { $0.law.ncClass?.isFelony ?? false }
         let court: CourtKind = isFelonyCase ? .felony : .misdemeanorAppeal
@@ -883,7 +895,7 @@ enum CaseGenerator {
         // Evidence
         let prosecutionCount = t.story != nil ? t.prosecutionEvidence.count : min(t.prosecutionEvidence.count, band == .weak ? rng.int(2...3) : (band == .strong ? rng.int(4...5) : rng.int(3...4)))
         let defenseCount = t.story != nil ? t.defenseEvidence.count : min(t.defenseEvidence.count, band == .weak ? rng.int(2...3) : (band == .strong ? rng.int(0...1) : 2))
-        var prosecutionSeeds = rng.pick(t.prosecutionEvidence, count: prosecutionCount) + addOns.map(\.evidence)
+        var prosecutionSeeds = rng.pick(t.prosecutionEvidence, count: prosecutionCount) + addOns.map(\.evidence) + (grounded.map { [$0.evidence] } ?? [])
         var defenseSeeds = rng.pick(t.defenseEvidence, count: defenseCount)
         if seriesCount > 0 {
             prosecutionSeeds.append(EvidenceSeed(.document, 2, "Pattern Chart",
@@ -893,7 +905,7 @@ enum CaseGenerator {
         }
         if band == .close && t.story == nil {
             // A case on the line pulls both ways: something real for each side.
-            for complication in CaseComplexity.pickComplications(for: t, rng: &rng) {
+            for complication in CaseComplexity.pickComplications(for: t, filledFacts: filledFacts, rng: &rng) {
                 if complication.side == .prosecution { prosecutionSeeds.append(complication.evidence) } else { defenseSeeds.append(complication.evidence) }
             }
         }
@@ -963,6 +975,7 @@ enum CaseGenerator {
         var profiledDefendant = defendant
         let deathLaws: Set<String> = ["murder1", "murder2", "volManslaughter", "invManslaughter", "felonyDBV", "misdDBV", "deathByDistribution"]
         var written: [String] = t.summaries
+        if let g = grounded { written.append(fill(g.fact)) }
         written += t.prosecutionEvidence.map(\.detail)
         written += t.defenseEvidence.map(\.detail)
         for seed in t.prosecutionWitnesses + t.defenseWitnesses {
@@ -1375,7 +1388,6 @@ enum CaseGenerator {
         let truth = HiddenTruth(actuallyGuilty: actuallyGuilty,
                                 revelation: fill(rng.pick(actuallyGuilty ? t.guiltyTruths : t.innocentTruths)))
 
-        let summaryIndex = rng.int(0...(t.summaries.count - 1))
         let headlineIndex = rng.int(0...(t.headlines.count - 1))
         let extrasSignature = t.extras.keys.sorted().compactMap { values[$0] }.joined(separator: ",")
         let addOnSignature = addOns.map(\.lawID).joined(separator: ",") + (seriesCount > 0 ? ",x\(seriesCount)" : "")
@@ -1490,7 +1502,7 @@ enum CaseGenerator {
             sessionDate: context.date,
             headline: fill(t.headlines[headlineIndex]),
             category: t.category,
-            summary: fill(t.summaries[summaryIndex]) + (seriesCount > 0 ? seriesSummary(count: seriesCount, victims: seriesVictims.map(\.name), defendant: defendant) : ""),
+            summary: fill(t.summaries[summaryIndex]) + (grounded.map { " " + fill($0.fact) } ?? "") + (seriesCount > 0 ? seriesSummary(count: seriesCount, victims: seriesVictims.map(\.name), defendant: defendant) : ""),
             defendant: profiledDefendant,
             victimName: victimName,
             charges: charges,
@@ -1501,7 +1513,7 @@ enum CaseGenerator {
             defenseAttorney: usePublicDefender ? "\(defenseLawyer), Assistant Public Defender" : "\(defenseLawyer), retained counsel",
             investigatingAgency: detective.agency,
             // The lawyers speak to the judge they have: what the courthouse thinks of this judge colors how they open and close.
-            prosecutionOpening: Reputation.opening(fill(t.story?.prosecutionOpening ?? rng.pick(t.prosecutionTheory)), side: .prosecution, seed: seed),
+            prosecutionOpening: Reputation.opening(fill(t.story?.prosecutionOpening ?? rng.pick(t.prosecutionTheory)), side: .prosecution, seed: seed) + (grounded.map { " " + fill($0.fact) } ?? ""),
             defenseOpening: Reputation.opening(fill(t.story?.defenseOpening ?? rng.pick(t.defenseTheory)), side: .defense, seed: seed),
             // Without a written closing, one is built from the evidence when it's delivered (Allocutions.closing).
             prosecutionClosing: t.story.map { Reputation.closing(fill($0.prosecutionClosing), side: .prosecution, seed: seed) } ?? "",

@@ -332,7 +332,7 @@ extension FollowUpCases {
         primaryLaw: "cyberstalking", lesserLaw: nil, threshold: 7, lesserThreshold: 5,
         specification: "Electronically posted a dating profile in {V}'s name with {V}'s photographs and phone number, and sent messages from it, for the purpose of abusing, embarrassing, and harassing {V}.",
         secondary: [
-            SecondaryCharge(lawID: "stalking", specification: "Willfully engaged in a course of conduct directed at {V}, causing strangers to come to {V}'s home, that would cause a reasonable person to fear for {V.his} safety.", chance: 0.6, threshold: 8)
+            SecondaryCharge(lawID: "stalking", specification: "Engaged in a course of conduct directed at {V}, causing strangers to come to {V}'s home, that would make a reasonable person fear for {V.his} safety.", chance: 0.6, threshold: 8)
         ],
         ageRange: 24...42, occupations: [], hasVictim: true,
         summaries: [
@@ -415,7 +415,7 @@ extension FollowUpCases {
         key: "story.followup.managerInbox", category: .cyber,
         headlines: ["Fake Resignation Email Sent From Manager's Account", "Night-Shift Worker Charged in Workplace Email Break-In"],
         primaryLaw: "accessingComputers", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "Willfully and without authorization accessed {V}'s work email account and sent messages from it.",
+        specification: "Without permission, accessed {V}'s work email account and sent messages from it.",
         ageRange: 24...42, occupations: [], hasVictim: true,
         summaries: [
             "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {DL} took a night-shift job at a distribution center in {HOOD}. A week after shift manager {V} gave {DL} a written warning, at 2:14 a.m. on {DATE}, someone signed into {V}'s work email from the break-room computer and sent every employee a fake resignation from {V}, full of insults about coworkers, along with {V}'s private notes on three employees' discipline. {V} kept the password on a sticky note in the shared office. The break-room camera, aimed at the door, shows {DL} entering at 2:09 and leaving at 2:22; another worker came in from 2:11 to 2:13. {DL} says {D.he} was eating at the table and never touched the computer."

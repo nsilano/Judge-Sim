@@ -419,7 +419,7 @@ extension StoryVariants {
         headlines: ["Emergency Dispatcher Set Brush Fires to Respond First, Investigators Say", "Lighters in the Dispatch Car"],
         law: "arson1",
         threshold: 8,
-        spec: "Willfully and maliciously burned the dwelling of {V}, on {DATE}.",
+        spec: "Deliberately burned the dwelling of {V}, on {DATE}.",
         ages: 18...60,
         victim: true,
         summary: "Four fires burned abandoned buildings in a season. {D}, a reserve deputy, responded first to three. A lighter and rags were found in {D.his} car on {DATE}. {DL} says {D.he} carries them for work.",

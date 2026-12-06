@@ -389,7 +389,7 @@ enum CaseTemplates {
         headlines: ["Vacation Break-In on {STREET}", "The Broken Window"],
         primaryLaw: "burglary2", lesserLaw: "feloniousBE", threshold: 7, lesserThreshold: 5,
         specification: "Broke and entered the {VL} home at night with intent to commit larceny.",
-        secondary: [SecondaryCharge(lawID: "felonyLarceny", specification: "Larceny of {LOOT} pursuant to a breaking or entering.", chance: 0.8, threshold: 0)],
+        secondary: [SecondaryCharge(lawID: "felonyLarceny", specification: "Larceny of {LOOT} after breaking in.", chance: 0.8, threshold: 0)],
         ageRange: 18...45, hasVictim: true,
         summaries: [
             "While the {VL} family was on vacation, someone broke a back window of their home on {STREET} and took {LOOT}. A week later, {D} tried to sell some of the items.",

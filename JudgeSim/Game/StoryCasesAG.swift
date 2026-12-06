@@ -192,7 +192,7 @@ extension StoryCases {
         key: "story.lockoutBreakIn", category: .property,
         headlines: ["Tenant Charged With Breaking Into Own Apartment After Lockout", "Landlord Changed Locks; Tenant Broke Window to Get Back In"],
         primaryLaw: "feloniousBE", lesserLaw: "trespass2", threshold: 7, lesserThreshold: 4,
-        specification: "Broke and entered the apartment at Unit 4, {PLACE.APARTMENTS}, with intent to commit larceny therein, on {DATE}.",
+        specification: "Broke and entered the apartment at Unit 4, {PLACE.APARTMENTS}, intending to steal something inside, on {DATE}.",
         secondary: [
             SecondaryCharge(lawID: "injuryRealProperty", specification: "Willfully damaged a window of Unit 4, the property of {V}.", chance: 1.0, threshold: 0)
         ],
@@ -370,7 +370,7 @@ extension StoryCases {
         key: "story.parkingDeckRobbery", category: .robbery,
         headlines: ["Nurse Robbed at Knifepoint in Hospital Parking Deck", "Arrest in Parking Deck Robbery After Stolen Card Used at Gas Station"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 7, lesserThreshold: 5,
-        specification: "Took a purse and its contents from the person of {V}, by the use of a knife, whereby {V}'s life was threatened, at the parking deck of {PLACE.HOSPITAL} on {DATE}.",
+        specification: "Took a purse and its contents from the person of {V}, by the use of a knife, threatening {V}'s life, at the parking deck of {PLACE.HOSPITAL} on {DATE}.",
         secondary: [
             SecondaryCharge(lawID: "cardFraud", specification: "Used {V}'s debit card without consent to obtain goods.", chance: 1.0, threshold: 0)
         ],

@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.sweepstakesParlor", category: .robbery,
         headlines: ["Clerk Robbed at Gunpoint in Sweepstakes Parlor", "Robbery Suspect's Gun Was a BB Pistol, Lawyer Says"],
         primaryLaw: "dangerousRobbery", lesserLaw: "commonLawRobbery", threshold: 7, lesserThreshold: 5,
-        specification: "Took $1,840 in cash from the person and presence of {V}, an employee of Lucky 7 Sweepstakes, by the use and threatened use of a dangerous weapon, a black pistol, whereby {V}'s life was endangered and threatened, on {DATE}.",
+        specification: "Took $1,840 in cash from the person and presence of {V}, an employee of Lucky 7 Sweepstakes, by the use and threatened use of a dangerous weapon, a black pistol, threatening {V}'s life, on {DATE}.",
         ageRange: 19...40, occupations: [], hasVictim: true,
         summaries: [
             "Just after 1 a.m. on {DATE}, a man in a gray hoodie walked into Lucky 7 Sweepstakes on {STREET} in {HOOD}, pointed a black pistol at the clerk, {V}, and said, \"Drawer. Now.\" {V} handed over $1,840. Deputies stopped {D} eleven minutes later two miles away and found $1,790 in a sock in the console and a black pistol under the seat. The pistol is a Daisy BB pistol made to look like a Glock, with the orange tip painted black. {DL} admits nothing. The defense says a BB pistol, unloaded when found, isn't a dangerous weapon, and the State has to prove {V}'s life was actually endangered."
@@ -100,7 +100,7 @@ extension StoryCases {
         key: "story.tobaccoBarnFire", category: .property,
         headlines: ["Century-Old Tobacco Barn Burns on Family Farm", "Farmer Charged After Fire Investigator Finds Gasoline Trail"],
         primaryLaw: "burningBuildings", lesserLaw: nil, threshold: 7, lesserThreshold: 0,
-        specification: "Willfully and wantonly set fire to and burned a barn, a building used for curing tobacco and storing farm equipment, on {DATE}.",
+        specification: "Deliberately set fire to a barn, a building used for curing tobacco and storing farm equipment, on {DATE}.",
         ageRange: 50...70, occupations: ["farmer", "farm equipment dealer", "feed store owner"], hasVictim: false,
         summaries: [
             "A 1920s log tobacco barn on {D}'s farm outside {HOOD} burned to the ground around 2 a.m. on {DATE}, along with a tractor and a hay baler inside. Six weeks earlier {DL} had raised the barn's insurance from $40,000 to $185,000, listing it as \"historic.\" The farm was three payments behind on its equipment loan. The State fire investigator found a pour pattern across the dirt floor and a gas can melted near the doorway, and a lab found gasoline in the soil samples. {DL} says the barn had a wood stove for curing and an old wiring run, that the tractor always leaked fuel, and that {D.he} was asleep at home a mile away when the fire started."

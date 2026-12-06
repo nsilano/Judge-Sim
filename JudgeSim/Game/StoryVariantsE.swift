@@ -159,7 +159,7 @@ extension StoryVariants {
         headlines: ["Church School Annex Burns After Teacher's Dismissal", "Fire Starts at Back Windows"],
         law: "arson1",
         threshold: 8,
-        spec: "Willfully and maliciously burned the dwelling of {V}, a church school, on {DATE}.",
+        spec: "Deliberately burned the dwelling of {V}, a church school, on {DATE}.",
         ages: 18...60,
         victim: true,
         summary: "A church school annex burned overnight on {DATE}. Accelerant was found at the back windows. {D}, a dismissed teacher, was seen nearby. {DL} says {D.he} was visiting a friend.",

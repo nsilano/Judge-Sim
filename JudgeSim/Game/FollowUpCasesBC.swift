@@ -181,7 +181,7 @@ extension FollowUpCases {
         category: .violent,
         headlines: ["Brush Fires Linked to Reserve Firefighter", "Former Volunteer Firefighter Again First on Scene"],
         law: "burningBuildings",
-        spec: "Willfully and maliciously burned a barn owned by {V}, on {DATE}.",
+        spec: "Deliberately burned a barn owned by {V}, on {DATE}.",
         ages: 18...60,
         victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, three barns burned in a month. {D}, now a reserve firefighter, was first on scene at two. {DL} says {D.he} lives close.",

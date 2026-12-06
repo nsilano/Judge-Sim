@@ -126,7 +126,7 @@ extension FollowUpCases {
     static let leashThreat = followUp(
         key: "story.followup.leashThreat", category: .publicOrder,
         headlines: ["Dog Walk Dispute Turns to Threats", "Park Threat Charge After Earlier Assault Case"],
-        law: "communicatingThreats", threshold: 5, spec: "Willfully threatened to physically injure {V}, in a manner a reasonable person would believe would be carried out, on {DATE}.", ages: 24...68, victim: true,
+        law: "communicatingThreats", threshold: 5, spec: "Threatened to physically injure {V}, in a way that made the threat believable, on {DATE}.", ages: 24...68, victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} saw {V} at the same park and said, \"I'll put you on the ground again.\" {V} recorded the last words on a phone.",
         state: [E(.digital, 3, "Phone Recording", "{D}: \"I'll put you on the ground again.\""), E(.statement, 2, "Walker", "A walker heard it.")],
         defense: [E(.statement, 1, "Joke", "{D} says it was a joke between neighbors.")],
@@ -147,7 +147,7 @@ extension FollowUpCases {
     static let carClaimFalse = followUp(
         key: "story.followup.carClaimFalse", category: .whiteCollar,
         headlines: ["Insurance Claim Filed on Car Found at Girlfriend's House", "Insurance Fraud Charge After False Stolen Car Report"],
-        law: "insuranceFraud", threshold: 6, spec: "Knowingly and with intent to defraud presented a written statement to an insurer, that {D.his} car had been stolen, in support of a claim for $9,400, on {DATE}.", ages: 20...58, victim: false,
+        law: "insuranceFraud", threshold: 6, spec: "Presented a written statement to an insurer, intending to cheat it, claiming that {D.his} car had been stolen, in support of a claim for $9,400, on {DATE}.", ages: 20...58, victim: false,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {D} filed a claim with the insurer saying the car had never been recovered, though a deputy had found it. The insurer paid $9,400, then learned the truth.",
         state: [E(.document, 3, "Claim Form", "{D} swore the car was not recovered; the deputy report says it was."), E(.document, 2, "Payment", "$9,400 paid to {D}.")],
         defense: [E(.statement, 1, "Paperwork Mix-Up", "{D} says the insurer never told {D.him} the car had been found.")],

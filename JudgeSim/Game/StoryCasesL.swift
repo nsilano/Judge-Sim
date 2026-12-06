@@ -408,7 +408,7 @@ extension StoryCases {
         key: "story.exHouseKey", category: .property,
         headlines: ["Ex-Partner Charged With Burglary After Late-Night Entry", "'It Was Still My Stuff,' Burglary Defendant Says"],
         primaryLaw: "burglary2", lesserLaw: "feloniousBE", threshold: 3, lesserThreshold: 1,
-        specification: "Broke and entered the dwelling house of {V} on {STREET} in the nighttime with intent to commit larceny therein.",
+        specification: "Broke and entered the dwelling house of {V} on {STREET} in the nighttime intending to steal something inside.",
         secondary: [
             SecondaryCharge(lawID: "felonyLarceny", specification: "Stole a television and jewelry box valued over $1,000 belonging to {V}.", chance: 1.0, threshold: 2),
             SecondaryCharge(lawID: "trespass2", specification: "Entered {V}'s home after being told in writing not to.", chance: 1.0, threshold: 1)

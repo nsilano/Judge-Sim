@@ -11,10 +11,10 @@ extension StoryCases {
         key: "story.churchArsonist", category: .property,
         headlines: ["Third Rural Church Burns in Six Weeks", "Volunteer Firefighter Charged in Church Fires"],
         primaryLaw: "burningBuildings", lesserLaw: "injuryRealProperty", threshold: 10, lesserThreshold: 8,
-        specification: "Willfully and wantonly set fire to and burned Mount Zion Missionary Baptist Church, a building used for public worship.",
+        specification: "Deliberately set fire to Mount Zion Missionary Baptist Church, a building used for public worship.",
         secondary: [
-            SecondaryCharge(lawID: "burningBuildings", specification: "Willfully and wantonly set fire to and burned Cane Creek Free Will Baptist Church.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "burningBuildings", specification: "Willfully and wantonly set fire to and burned Bethel A.M.E. Zion Church.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "burningBuildings", specification: "Deliberately set fire to Cane Creek Free Will Baptist Church.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "burningBuildings", specification: "Deliberately set fire to Bethel A.M.E. Zion Church.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "firefighterInjury", specification: "Set a fire that seriously injured a volunteer firefighter when the Bethel church roof collapsed.", chance: 1.0, threshold: 0)
         ],
         ageRange: 23...31, occupations: ["volunteer firefighter and convenience store clerk"], hasVictim: false,

@@ -358,7 +358,7 @@ extension StoryCases {
         primaryLaw: "prescriptionFraud", lesserLaw: nil, threshold: 6, lesserThreshold: 0,
         specification: "Obtained oxycodone by fraud, by presenting forged prescriptions on the prescription pad of a Hollis County dentist, on {DATE} and on five earlier dates.",
         secondary: [
-            SecondaryCharge(lawID: "forgery", specification: "Falsely made prescriptions bearing the signature of a licensed dentist, with intent to defraud.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "forgery", specification: "Forged prescriptions bearing the signature of a licensed dentist, intending to cheat the pharmacy.", chance: 1.0, threshold: 0)
         ],
         ageRange: 23...40, occupations: ["dental assistant", "dental office receptionist"], hasVictim: false,
         summaries: [

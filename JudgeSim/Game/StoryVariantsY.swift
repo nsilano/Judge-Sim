@@ -11,10 +11,10 @@ extension StoryVariants {
         key: "story.streetTakeover", category: .traffic,
         headlines: ["Lot Takeover Ends With Car Plowing Into Apartment Parking", "Organizer Charged After Spinning Car Hits Residents' Vehicles"],
         primaryLaw: "injuryPersonalProperty", lesserLaw: nil, threshold: 9, lesserThreshold: 0,
-        specification: "Willfully and wantonly injured personal property of {V}, a Honda Civic and a Ford Ranger parked at Willow Run Apartments, causing damage of $11,800, when a car {D} drove in a takeover {D} organized struck them.",
+        specification: "Deliberately damaged property belonging to {V} (a Honda Civic and a Ford Ranger parked at Willow Run Apartments), causing $11,800, in damage when a car {D} drove in a takeover {D} organized struck them.",
         secondary: [
-            SecondaryCharge(lawID: "injuryRealProperty", specification: "Willfully and wantonly injured real property of Willow Run Apartments, a mail kiosk and a dumpster enclosure, causing damage of $4,100.", chance: 1.0, threshold: 8),
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly in willful disregard of the rights and safety of others, spinning a car at speed in a lot full of spectators and parked cars.", chance: 1.0, threshold: 6),
+            SecondaryCharge(lawID: "injuryRealProperty", specification: "Deliberately damaged property belonging to Willow Run Apartments (a mail kiosk and a dumpster enclosure), causing $4,100 in damage.", chance: 1.0, threshold: 8),
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove recklessly, with no regard for the safety of others, spinning a car at speed in a lot full of spectators and parked cars.", chance: 1.0, threshold: 6),
             SecondaryCharge(lawID: "riot", specification: "Willfully engaged in a riot, a public disturbance by an assemblage of three or more persons that, by disorderly conduct, damaged property at the Parkside Plaza lot.", chance: 0.5, threshold: 8)
         ],
         ageRange: 20...34, occupations: ["welder", "forklift operator", "HVAC installer"], hasVictim: true,
@@ -156,10 +156,10 @@ extension StoryVariants {
         key: "story.streetTakeover", category: .traffic,
         headlines: ["Rainy Fairgrounds Takeover Ends With Car Hitting Food Truck", "Meet Organizer Charged After Car Slides Into Vendor Row"],
         primaryLaw: "injuryPersonalProperty", lesserLaw: nil, threshold: 9, lesserThreshold: 0,
-        specification: "Willfully and wantonly injured personal property of {V}, a food truck and a pickup truck parked at the county fairgrounds, causing damage of $13,700, when a car {D} drove in a takeover {D} organized slid into them.",
+        specification: "Deliberately damaged property belonging to {V} (a food truck and a pickup truck parked at the county fairgrounds), causing $13,700, in damage when a car {D} drove in a takeover {D} organized slid into them.",
         secondary: [
-            SecondaryCharge(lawID: "injuryRealProperty", specification: "Willfully and wantonly injured real property of the county agricultural society, a section of fence and a light pole at the fairgrounds, causing damage of $2,800.", chance: 1.0, threshold: 8),
-            SecondaryCharge(lawID: "recklessDriving", specification: "Drove carelessly and heedlessly in willful disregard of the rights and safety of others, spinning a car on wet pavement near parked vehicles and spectators.", chance: 1.0, threshold: 6),
+            SecondaryCharge(lawID: "injuryRealProperty", specification: "Deliberately damaged property belonging to the county agricultural society (a section of fence and a light pole at the fairgrounds), causing $2,800 in damage.", chance: 1.0, threshold: 8),
+            SecondaryCharge(lawID: "recklessDriving", specification: "Drove recklessly, with no regard for the safety of others, spinning a car on wet pavement near parked vehicles and spectators.", chance: 1.0, threshold: 6),
             SecondaryCharge(lawID: "riot", specification: "Willfully engaged in a riot, a public disturbance by an assemblage of three or more persons that, by disorderly conduct, damaged property at the county fairgrounds.", chance: 0.5, threshold: 8)
         ],
         ageRange: 20...34, occupations: ["auto body technician", "delivery driver", "diesel mechanic"], hasVictim: true,

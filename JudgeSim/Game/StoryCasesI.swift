@@ -11,7 +11,7 @@ extension StoryCases {
         key: "story.restaurantFire", category: .property,
         headlines: ["Fire Destroys {REST} After Hours", "Restaurant Owner Charged With Burning Own Business"],
         primaryLaw: "burningBuildings", lesserLaw: nil, threshold: 8, lesserThreshold: 6,
-        specification: "Willfully and wantonly set fire to {REST}, a business building on {STREET} in {HOOD}.",
+        specification: "Deliberately set fire to {REST}, a business building on {STREET} in {HOOD}.",
         secondary: [SecondaryCharge(lawID: "burningBuildings", specification: "Willfully set fire spreading to the dental office adjoining {REST}.", chance: 1.0, threshold: 7),
                     SecondaryCharge(lawID: "insuranceFraud", specification: "Knowingly presented a false insurance claim for fire damage to {REST} in the amount of $310,000.", chance: 1.0, threshold: 0)],
         ageRange: 38...60, occupations: ["restaurant owner"], hasVictim: false,
@@ -110,9 +110,9 @@ extension StoryCases {
         key: "story.deletedServer", category: .cyber,
         headlines: ["Fired IT Manager Accused of Wiping Company Servers", "Logistics Firm Loses Three Years of Records"],
         primaryLaw: "damagingComputers", lesserLaw: nil, threshold: 6, lesserThreshold: 4,
-        specification: "Willfully and without authorization destroyed data on the computer network of {CO}, causing damage over $1,000.",
+        specification: "Without permission, destroyed data on the computer network of {CO}, causing damage over $1,000.",
         secondary: [
-            SecondaryCharge(lawID: "damagingComputers", specification: "Willfully and without authorization deleted the backup volumes on {CO}'s backup server.", chance: 1.0, threshold: 6)
+            SecondaryCharge(lawID: "damagingComputers", specification: "Without permission, deleted the backup volumes on {CO}'s backup server.", chance: 1.0, threshold: 6)
         ],
         ageRange: 30...50, occupations: ["IT systems administrator"], hasVictim: false,
         summaries: [
@@ -216,7 +216,7 @@ extension StoryCases {
         primaryLaw: "witnessIntimidation", lesserLaw: nil, threshold: 6, lesserThreshold: 4,
         specification: "By threats, attempted to intimidate {V}, a State's witness in a pending felony case, from testifying.",
         secondary: [
-            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened {V} with harm in a manner a reasonable person would believe.", chance: 1.0, threshold: 5)
+            SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened {V} with harm in a way that made the threat believable.", chance: 1.0, threshold: 5)
         ],
         ageRange: 22...40, occupations: ["barber", "delivery driver"], forcedPriorOffenses: ["Possession of Schedule II (cocaine)"], hasVictim: true,
         summaries: [
@@ -312,7 +312,7 @@ extension StoryCases {
         key: "story.voicemailThreat", category: .violent,
         headlines: ["Neighbor Charged Over Voicemail: 'You'll Be Sorry'", "Property Line Feud Ends Up in Superior Court"],
         primaryLaw: "communicatingThreats", lesserLaw: nil, threshold: 4, lesserThreshold: 2,
-        specification: "Willfully threatened to physically injure {V} in a voicemail, in a manner that a reasonable person would believe the threat was likely to be carried out.",
+        specification: "Threatened to physically injure {V} in a voicemail, in a way that made the threat believable.",
         ageRange: 70...70, occupations: ["retired machinist"], hasVictim: true,
         summaries: [
             "After {V} built a fence that {D} said was two feet onto {D.his} land on {STREET} in {HOOD}, {DL} left a voicemail on {DATE}: \"Take that fence down by Friday or you'll be sorry. I've got a shotgun and I know how to use it, and I've got nothing to lose.\" {VL} called the sheriff. {DL} owns a shotgun and had shot a raccoon in {D.his} yard a month earlier. {DL} says {D.he} meant {D.he}'d sue and that the shotgun line was about raccoons. {DL} was convicted in district court and appealed."
@@ -408,7 +408,7 @@ extension StoryCases {
         key: "story.storageUnits", category: .property,
         headlines: ["Nine Storage Units Broken Into Overnight", "Self-Storage Break-Ins: Keypad Code Leads to Tenant"],
         primaryLaw: "feloniousBE", lesserLaw: nil, threshold: 5, lesserThreshold: 3,
-        specification: "Broke and entered storage units at {FAC} on {STREET} with intent to commit larceny therein.",
+        specification: "Broke and entered storage units at {FAC} on {STREET} intending to steal something inside.",
         secondary: [SecondaryCharge(lawID: "feloniousBE", specification: "Broke and entered a second storage unit at {FAC} with intent to commit larceny.", chance: 1.0, threshold: 5),
                     SecondaryCharge(lawID: "feloniousBE", specification: "Broke and entered a third storage unit at {FAC} with intent to commit larceny.", chance: 1.0, threshold: 5),
                     SecondaryCharge(lawID: "feloniousBE", specification: "Broke and entered a fourth storage unit at {FAC} with intent to commit larceny.", chance: 1.0, threshold: 5),

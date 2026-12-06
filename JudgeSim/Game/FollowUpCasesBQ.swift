@@ -68,7 +68,7 @@ extension FollowUpCases {
         category: .publicOrder,
         headlines: ["Threatening Texts Sent to Former Supervisor", "Texts Threaten to 'Find You After Work'"],
         law: "communicatingThreats",
-        spec: "Willfully threatened to physically injure {V}, a former supervisor, in a manner a reasonable person would believe would be carried out, on {DATE}.",
+        spec: "Threatened to physically injure {V}, a former supervisor, in a way that made the threat believable, on {DATE}.",
         ages: 20...58,
         victim: true,
         summary: "After {DL}'s case in this court in {PRIORDATE} for {PRIOR}, {V} received three text messages between 11 p.m. and 11:40 p.m. on {DATE} from a number registered to {D}. The messages said {D.he} knew where {V} parked after work. {DL} says {D.he} was drinking and never meant any harm.",

@@ -366,7 +366,7 @@ extension StoryCases {
         primaryLaw: "attemptedMurder1", lesserLaw: nil, threshold: 9, lesserThreshold: 7,
         specification: "With malice, premeditation, and deliberation, attempted to kill {V} by cutting the brake lines of {V.his} truck.",
         secondary: [
-            SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Willfully and wantonly damaged {V}'s pickup truck by cutting its brake lines.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "injuryPersonalProperty", specification: "Deliberately damaged {V}'s pickup truck by cutting its brake lines.", chance: 1.0, threshold: 0)
         ],
         ageRange: 35...60, occupations: ["general contractor", "construction business owner"], hasVictim: true,
         summaries: [
