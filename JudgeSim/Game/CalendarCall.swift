@@ -1260,7 +1260,7 @@ enum CalendarCalls {
     static func warrantMatter(_ w: WarrantApplication, for c: CourtCase) -> CalendarMatter {
         CalendarMatter(kind: .searchWarrant, personID: c.defendant.personID, personName: c.defendant.name, personAge: c.defendant.age,
                        occupation: c.defendant.occupation, docket: "Warrant application",
-                       summary: "\(w.affiant) of the \(w.agency) asks you to sign a search warrant. To be searched: \(w.place). Read the affidavit before you rule.",
+                       summary: "\(w.affiant) of the \(w.agency) asks you to sign a search warrant in the investigation of \(w.offense ?? "a crime"), with \(w.target) as the suspect. To be searched: \(w.place). Read the affidavit before you rule.",
                        stateAsk: w.flaw == .unsworn ? "The officer asks you to issue the warrant on the affidavit as submitted."
                                                     : "The officer swears to the affidavit before you (G.S. 15A-244).",
                        defenseAsk: "No one appears for the person to be searched; a warrant is issued ex parte.",

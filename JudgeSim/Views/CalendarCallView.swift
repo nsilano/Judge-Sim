@@ -192,7 +192,7 @@ private struct MatterCard: View {
                 ChoiceRow(title: option, selected: choice == index) { choice = index }
             }
             if let choice, matter.amountOptions?.contains(choice) == true, let range = matter.amountRange {
-                BondAmountPicker(amount: $amount, range: range)
+                BondAmountPicker(amount: $amount, range: range, stateAsk: matter.stateAsk, defenseAsk: matter.defenseAsk)
             }
             if matter.kind == .quickPlea && choice == 0 {
                 PleaTermsEditor(terms: $terms, matter: matter)
@@ -416,6 +416,7 @@ struct WarrantApplicationView: View {
                 DocRule(double: true)
                 DocField(label: "Applicant", value: "\(w.affiant), \(w.agency)")
                 DocField(label: "Date", value: SentenceFormat.date(w.applied))
+                if let offense = w.offense { DocField(label: "Investigating", value: "\(offense.prefix(1).uppercased() + offense.dropFirst()); suspect: \(w.target)") }
                 DocSection(title: "Place to be searched")
                 DocText(w.place)
                 DocSection(title: "Items to be seized")
@@ -445,10 +446,49 @@ struct WarrantApplicationView: View {
 private struct BondAmountPicker: View {
     @Binding var amount: Int
     let range: ClosedRange<Int>
+    var stateAsk: String = ""
+    var defenseAsk: String = ""
     @FocusState private var typing: Bool
 
+    /// The first dollar figure in what a side asks for, e.g. 200000 from "$200,000 secured".
+    private static func figure(in text: String) -> Int? {
+        guard let r = text.range(of: #"\$[0-9][0-9,]*"#, options: .regularExpression) else { return nil }
+        return Int(text[r].dropFirst().replacingOccurrences(of: ",", with: ""))
+    }
+
+    private var state: Int? { Self.figure(in: stateAsk) }
+    private var defense: Int? { Self.figure(in: defenseAsk) }
+
+    /// Round to a figure a judge would actually say: nearest $500 under $10,000, then $1,000, $5,000, $10,000 as the sums grow.
+    private static func nice(_ value: Int) -> Int {
+        let unit = value < 10_000 ? 500 : (value < 50_000 ? 1_000 : (value < 250_000 ? 5_000 : 10_000))
+        return max(unit, Int((Double(value) / Double(unit)).rounded()) * unit)
+    }
+
+    /// Quick amounts built around what the two sides ask for: each side's figure, the middle, and steps from a quarter of the
+    /// larger ask up past it. Without asks, the usual round figures.
     private var presets: [Int] {
-        [500, 1_000, 2_500, 5_000, 10_000, 15_000, 25_000, 50_000, 75_000, 100_000, 250_000].filter { range.contains($0) }
+        let asks = [state, defense].compactMap { $0 }.filter { $0 > 0 }
+        guard let top = asks.max() else {
+            return [500, 1_000, 2_500, 5_000, 10_000, 15_000, 25_000, 50_000, 75_000, 100_000, 250_000].filter { range.contains($0) }
+        }
+        var values = Set(asks)
+        if asks.count == 2 { values.insert(Self.nice((asks[0] + asks[1]) / 2)) }
+        for share in [0.25, 0.5, 0.75, 1.5] { values.insert(Self.nice(Int(Double(top) * share))) }
+        return values.filter { range.contains($0) }.sorted()
+    }
+
+    /// The step grows with the sums at issue: about 1% of the larger ask.
+    private var step: Int {
+        let top = max(state ?? 0, defense ?? 0, amount)
+        return max(500, Self.nice(top / 100))
+    }
+
+    private func label(_ value: Int) -> String {
+        var tags: [String] = []
+        if value == state { tags.append("State") }
+        if value == defense { tags.append("Defense") }
+        return "$\(value.formatted())" + (tags.isEmpty ? "" : " · " + tags.joined(separator: "/"))
     }
 
     var body: some View {
@@ -473,15 +513,15 @@ private struct BondAmountPicker: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(presets, id: \.self) { value in
-                        Button("$\(value.formatted())") { amount = value; typing = false }
+                        Button(label(value)) { amount = value; typing = false }
                             .buttonStyle(.bordered)
                             .tint(amount == value ? Theme.gold : .secondary)
                             .font(.caption.weight(.semibold))
                     }
                 }
             }
-            Stepper("Adjust by $500", value: Binding(get: { amount }, set: { amount = min(max($0, range.lowerBound), range.upperBound) }),
-                    in: range, step: 500)
+            Stepper("Adjust by $\(step.formatted())", value: Binding(get: { amount }, set: { amount = min(max($0, range.lowerBound), range.upperBound) }),
+                    in: range, step: step)
                 .font(.caption)
         }
         .padding(10)
