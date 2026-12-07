@@ -981,6 +981,7 @@ final class GameState: ObservableObject {
         for i in scheduled.indices {
             if case .trial(var cc) = scheduled[i].entry.matter, cc.docket == docket { change(&cc); scheduled[i].entry.matter = .trial(cc) }
         }
+        for i in heldCases.indices where heldCases[i].courtCase.docket == docket { change(&heldCases[i].courtCase) }
     }
 
     /// A case still marked as held on a probation hold after the hold ended (the case was between lists when the hold was lifted).
@@ -1371,9 +1372,18 @@ final class GameState: ObservableObject {
         let cal = CourtCalendar.calendar
         for item in heldCases where item.until <= cal.startOfDay(for: date) {
             var c = item.courtCase
-            creditJailTime(&c, through: item.until)
+            var logged = item.note
+            if item.atHospital {
+                let days = max(0, cal.dateComponents([.day], from: cal.startOfDay(for: item.since), to: item.until).day ?? 0)
+                // Held on a bond, the jail days already count; anyone else is credited for the days at the hospital (G.S. 15-196.1).
+                if c.background?.isJailed == true { creditJailTime(&c, through: item.until) }
+                else if days > 0, var bg = c.background { bg.custodyDays += days; c.background = bg }
+                if days > 0 { logged += " The \(days) day\(days == 1 ? "" : "s") at the hospital count as time served." }
+            } else {
+                creditJailTime(&c, through: item.until)
+            }
             c.sessionDate = item.until
-            log(.court, c, on: item.until, item.note)
+            log(.court, c, on: item.until, logged)
             awaitCase(c, note: item.note, on: item.until)
         }
         heldCases.removeAll { $0.until <= cal.startOfDay(for: date) }
@@ -1988,9 +1998,11 @@ final class GameState: ObservableObject {
             if !bondReviews.isEmpty {
                 let pending = scheduled.map(\.entry) + awaiting.map(\.entry)
                 for id in bondReviews {
+                    // A defendant at the hospital can have conditions of release reviewed too.
+                    let atHospital = heldCases.first { $0.atHospital && $0.courtCase.id == id }?.courtCase
                     guard let c = pending.compactMap({ entry -> CourtCase? in
                         if case .trial(let t) = entry.matter, t.id == id { return t } else { return nil }
-                    }).first, c.background?.isJailed == true,
+                    }).first ?? atHospital, c.background?.isJailed == true,
                           !bondCall.matters.contains(where: { $0.personID == c.defendant.personID }) else { continue }
                     bondCall.matters.append(CalendarCalls.bondReductionMatter(for: c, on: date, courtOrdered: true, rng: &rng))
                     usedPeople.insert(c.defendant.personID)
@@ -3356,7 +3368,7 @@ final class GameState: ObservableObject {
                     // The case leaves the calendar until the hospital reports, about ten weeks out.
                     let cal = CourtCalendar.calendar
                     let found = cal.date(byAdding: .day, value: 7 * rng.int(9...11), to: call.date) ?? call.date
-                    log(.court, c, on: call.date, "Forensic evaluation ordered at Central Regional Hospital (G.S. 15A-1002); the case is off the calendar until the report.")
+                    log(.court, c, on: call.date, "Forensic evaluation ordered at Central Regional Hospital (G.S. 15A-1002). The defendant is taken to the hospital, which counts as custody for time served (G.S. 15-196.1), and is off the jail roster until discharge; the case is off the calendar until the report.")
                     if rng.chance(0.25) {
                         pending.append(PendingEvent(due: found, news: NewsItem(
                             date: found, kind: .community, headline: "\(c.defendant.name) found incapable to proceed",
@@ -5472,13 +5484,62 @@ final class GameState: ObservableObject {
         if let call = currentCalendar { cases += call.matters.compactMap(\.pendingCase) }
         if let tried = currentCase { cases.append(tried) }
         cases += arraignQueue.map(\.courtCase)
-        cases += heldCases.map(\.courtCase)
+        // At the hospital for an evaluation, the defendant is not in a jail bed; the hospital roster lists them.
+        cases += heldCases.filter { !$0.atHospital }.map(\.courtCase)
         for c in cases {
             guard let bg = c.background, bg.isJailed, bg.heldOnCourtBond == true,
                   person(c.defendant.personID)?.status != .incarcerated, seen.insert(c.defendant.personID).inserted else { continue }
             held.append(c)
         }
         return held
+    }
+
+    /// A defendant held on a bond (or without one) for trial, as the jail roster lists them.
+    private func pretrialInmate(_ c: CourtCase, on date: Date) -> JailInmate {
+        let d = c.defendant
+        let charge = c.charges.first?.law.title ?? "Unknown charge"
+        let violent = [LawCategory.violent, .robbery, .family].contains(c.category) || Corrections.soundsViolent(charge)
+        let felony = c.charges.contains { $0.law.ncClass?.isFelony ?? false }
+        let orders = person(d.personID)?.activeOrders(on: date).count ?? 0
+        let failures = d.priors.filter { $0.offense.lowercased().contains("failure to appear") }.count
+        let days = max(1, c.background?.custodyDays ?? 1)
+        // The night the defendant was booked, as the log has it; otherwise counted back from the days held.
+        let since = caseLog.last { $0.docket == c.docket && $0.kind == .jailIn }.map { CourtCalendar.calendar.startOfDay(for: $0.date) }
+            ?? CourtCalendar.calendar.date(byAdding: .day, value: -days, to: date)
+        var flags: [String] = []
+        if violent { flags.append("Violent charge") }
+        if felony { flags.append("Felony charge") }
+        if orders > 0 { flags.append("Stay-away order in force") }
+        if !d.priors.isEmpty { flags.append("\(d.priors.count) prior conviction\(d.priors.count == 1 ? "" : "s")") }
+        if c.background?.bondStatus.hasPrefix("Held without bond") == true { flags.append("Held without bond") }
+        if probationHolds[d.personID.uuidString] != nil { flags.append("Probation hold") }
+        if failures > 0 { flags.append("\(failures) earlier failure\(failures == 1 ? "" : "s") to appear") }
+        return JailInmate(personID: d.personID, caseID: c.id, name: d.name, age: d.age, docket: c.docket, charge: charge,
+                                 kind: .pretrial, since: since, releaseDate: nil, bedDate: nil, bond: c.background?.bondStatus,
+                                 violent: violent, felony: felony, priors: d.priors.count,
+                                 risk: Corrections.risk(violent: violent, felony: felony, priors: d.priors.count, orders: orders, failures: failures),
+                                 flags: flags, releasable: !(c.background?.bondStatus.hasPrefix("Held without bond") ?? false)
+                                    && probationHolds[d.personID.uuidString] == nil
+                                    && !c.charges.contains { charge in charge.law.ncClass.map { [NCClass.A, .B1, .B2, .C].contains($0) } ?? false },
+                                 trialDate: scheduled.first { if case .trial(let t) = $0.entry.matter { return t.id == c.id } else { return false } }?.date,
+                                 waitingToPlead: arraignQueue.contains { $0.courtCase.id == c.id },
+                                 canPost: c.background?.canPost, reviewSet: bondReviews.contains(c.id),
+                                 bondsmanRate: c.background?.bondsmanRate, bondsmanWilling: c.background?.bondsmanWilling,
+                                 bondsmanCeiling: c.background?.bondsmanCeiling, bondsmanReason: c.background?.bondsmanReason)
+    }
+
+    /// Everyone at Central Regional Hospital for an evaluation or treatment: still in custody on the case, but not in a jail bed.
+    func hospitalRoster() -> [HospitalPatient] {
+        let date = currentDate
+        return heldCases.filter(\.atHospital).map { item in
+            let c = item.courtCase
+            let held = c.background?.isJailed == true
+            return HospitalPatient(personID: c.defendant.personID, caseID: c.id, name: c.defendant.name, age: c.defendant.age,
+                                   docket: c.docket, charge: c.charges.first?.law.title ?? "Unknown charge",
+                                   since: item.since, expectedBack: item.until, treatment: item.reason.hasPrefix("Evaluation, then treatment"),
+                                   heldOnBond: held, bond: c.background?.bondStatus ?? "", reviewSet: bondReviews.contains(c.id),
+                                   inmate: held ? pretrialInmate(c, on: date) : nil)
+        }.sorted { $0.expectedBack < $1.expectedBack }
     }
 
     /// Everyone in the county jail tonight because of this court: sentenced, waiting for a prison bed, or held for trial.
@@ -5511,36 +5572,7 @@ final class GameState: ObservableObject {
                                      flags: flags, sanction: sanction))
         }
         for c in heldForTrial() where !seen.contains(c.defendant.personID) {
-            let d = c.defendant
-            let charge = c.charges.first?.law.title ?? "Unknown charge"
-            let violent = [LawCategory.violent, .robbery, .family].contains(c.category) || Corrections.soundsViolent(charge)
-            let felony = c.charges.contains { $0.law.ncClass?.isFelony ?? false }
-            let orders = person(d.personID)?.activeOrders(on: date).count ?? 0
-            let failures = d.priors.filter { $0.offense.lowercased().contains("failure to appear") }.count
-            let days = max(1, c.background?.custodyDays ?? 1)
-            // The night the defendant was booked, as the log has it; otherwise counted back from the days held.
-            let since = caseLog.last { $0.docket == c.docket && $0.kind == .jailIn }.map { CourtCalendar.calendar.startOfDay(for: $0.date) }
-                ?? CourtCalendar.calendar.date(byAdding: .day, value: -days, to: date)
-            var flags: [String] = []
-            if violent { flags.append("Violent charge") }
-            if felony { flags.append("Felony charge") }
-            if orders > 0 { flags.append("Stay-away order in force") }
-            if !d.priors.isEmpty { flags.append("\(d.priors.count) prior conviction\(d.priors.count == 1 ? "" : "s")") }
-            if c.background?.bondStatus.hasPrefix("Held without bond") == true { flags.append("Held without bond") }
-            if probationHolds[d.personID.uuidString] != nil { flags.append("Probation hold") }
-            if failures > 0 { flags.append("\(failures) earlier failure\(failures == 1 ? "" : "s") to appear") }
-            roster.append(JailInmate(personID: d.personID, caseID: c.id, name: d.name, age: d.age, docket: c.docket, charge: charge,
-                                     kind: .pretrial, since: since, releaseDate: nil, bedDate: nil, bond: c.background?.bondStatus,
-                                     violent: violent, felony: felony, priors: d.priors.count,
-                                     risk: Corrections.risk(violent: violent, felony: felony, priors: d.priors.count, orders: orders, failures: failures),
-                                     flags: flags, releasable: !(c.background?.bondStatus.hasPrefix("Held without bond") ?? false)
-                                        && probationHolds[d.personID.uuidString] == nil
-                                        && !c.charges.contains { charge in charge.law.ncClass.map { [NCClass.A, .B1, .B2, .C].contains($0) } ?? false },
-                                     trialDate: scheduled.first { if case .trial(let t) = $0.entry.matter { return t.id == c.id } else { return false } }?.date,
-                                     waitingToPlead: arraignQueue.contains { $0.courtCase.id == c.id },
-                                     canPost: c.background?.canPost, reviewSet: bondReviews.contains(c.id),
-                                     bondsmanRate: c.background?.bondsmanRate, bondsmanWilling: c.background?.bondsmanWilling,
-                                     bondsmanCeiling: c.background?.bondsmanCeiling, bondsmanReason: c.background?.bondsmanReason))
+            roster.append(pretrialInmate(c, on: date))
         }
         return roster
     }
@@ -5760,7 +5792,7 @@ final class GameState: ObservableObject {
         bondReviews.append(caseID)
         if let c = (scheduled.map(\.entry) + awaiting.map(\.entry)).compactMap({ entry -> CourtCase? in
             if case .trial(let t) = entry.matter, t.id == caseID { return t } else { return nil }
-        }).first {
+        }).first ?? heldCases.first(where: { $0.courtCase.id == caseID })?.courtCase {
             log(.court, c, on: currentDate, "The court set a review of conditions of release for the next bond session.")
         }
         save()

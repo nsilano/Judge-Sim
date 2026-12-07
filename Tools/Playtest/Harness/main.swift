@@ -1702,8 +1702,8 @@ if args.count > 1 && args[1] == "countaudit" {
             ("handgun", gunWords, gunWords), ("pistol", gunWords, gunWords), ("firearm", gunWords, gunWords),
             ("marijuana", ["marijuana", "cannabis", "weed"], ["marijuana", "cannabis", "weed", "pot"]),
             ("pipe", ["pipe", "paraphernalia", "scale"], ["pipe", "paraphernalia", "scale", "drug"]),
-            ("threatened to", ["threat", "kill", "warned", "shouted", "yelled", "swore"], ["threat", "kill", "warned", "shouted", "yelled", "swore"]),
-            ("damaged", ["damag", "smash", "broke", "windshield", "window", "shatter", "slash", "vandal", "wreck", "dent"], ["damag", "smash", "broke", "windshield", "window", "shatter", "slash", "vandal", "wreck", "dent", "crash", "fire", "burn"]),
+            ("threatened to", ["threat", "kill", "warned", "shouted", "yelled", "swore"], ["threat", "kill", "warned", "shouted", "yelled", "swore", "vowed", "menac", "or else", "next time", "said he would", "said she would", "ransom", "unless"]),
+            ("damaged", ["damag", "smash", "broke", "windshield", "window", "shatter", "slash", "vandal", "wreck", "dent"], ["damag", "smash", "broke", "windshield", "window", "shatter", "slash", "vandal", "wreck", "dent", "crash", "fire", "burn", "pried", "ripped", "torn", "keyed", "graffiti", "spray", "kicked in", "flat tire", "cut the", "smashed"]),
             ("dna", ["dna", "swab", "blood", "hair", "saliva", "sweat", "fingerprint", "forensic"], ["dna", "swab", "blood", "hair", "saliva", "sweat", "fingerprint", "forensic"]),
                         ("messages", ["message", "text", "email", "online", "social", "stalk", "harass"], ["message", "text", "email", "online", "social", "stalk", "harass"])
         ]

@@ -5,7 +5,7 @@ struct RootView: View {
 
     var body: some View {
         if game.judgeName == nil || game.county == nil {
-            OnboardingView()
+            OnboardingView().readableColumn()
         } else {
             TabView {
                 ChambersView()
@@ -25,6 +25,7 @@ struct RootView: View {
                     .onAppear { Breadcrumbs.note("tab: Law Library") }
                     .tabItem { Label("Law Library", systemImage: "books.vertical.fill") }
             }
+            .readableColumn()
         }
     }
 }
@@ -177,12 +178,15 @@ struct ChambersView: View {
                     case .trial(let courtCase, let resume):
                         CourtroomView(courtCase: courtCase, judgeName: judgeName, county: county, resume: resume)
                             .environmentObject(game)
+                            .readableColumn()
                     case .hearing(let hearing):
                         HearingView(hearing: hearing, judgeName: judgeName, county: county)
                             .environmentObject(game)
+                            .readableColumn()
                     case .calendar(let call):
                         CalendarCallView(call: call)
                             .environmentObject(game)
+                            .readableColumn()
                     }
                 }
             }

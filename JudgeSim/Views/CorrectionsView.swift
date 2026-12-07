@@ -14,6 +14,7 @@ struct CorrectionsView: View {
                 }
                 Picker("Corrections", selection: $section) {
                     Text("Jail").tag(0)
+                    Text("Hospital").tag(4)
                     Text("Prison").tag(1)
                     Text("Probation").tag(2)
                     Text("My Record").tag(3)
@@ -23,6 +24,7 @@ struct CorrectionsView: View {
 
                 switch section {
                 case 0: JailSections()
+                case 4: HospitalSections()
                 case 1: PrisonSections()
                 case 2: ProbationSections()
                 default: JudgeRecordSections()
@@ -1156,5 +1158,163 @@ private struct CaseFlowSection: View {
                 }
             } header: { Text("Why these cases came up") }
         }
+    }
+}
+
+
+// MARK: - Hospital
+
+/// Defendants away at Central Regional Hospital for a capacity evaluation or treatment: still in custody on the case,
+/// so the days count as time served, but not in a jail bed. They come back to the list when the hospital reports.
+private struct HospitalSections: View {
+    @EnvironmentObject private var game: GameState
+
+    var body: some View {
+        let patients = game.hospitalRoster()
+        let held = patients.filter(\.heldOnBond)
+        let posted = patients.filter { !$0.heldOnBond }
+        let treatment = patients.filter(\.treatment)
+
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(patients.count)").font(.system(size: 40, weight: .bold, design: .rounded))
+                    Text(patients.count == 1 ? "defendant at the hospital" : "defendants at the hospital").font(.headline).foregroundStyle(.secondary)
+                }
+                HStack {
+                    miniStat("\(patients.count - treatment.count)", "Being evaluated")
+                    Spacer()
+                    miniStat("\(treatment.count)", "In treatment")
+                    Spacer()
+                    miniStat("\(held.count)", "Bond not posted")
+                    Spacer()
+                    miniStat("\(posted.count)", "Bond posted")
+                }
+            }
+        } header: {
+            Text("Central Regional Hospital tonight")
+        } footer: {
+            Text("Forensic evaluations you order under G.S. 15A-1002 and treatment to restore capacity. The days count as custody and as time served (G.S. 15-196.1), but no one here takes a jail bed. Each case is off the calendar and comes back to the list when the hospital reports.")
+        }
+
+        Section {
+            NavigationLink {
+                HospitalRosterView()
+            } label: {
+                HStack {
+                    Label("Hospital roster", systemImage: "cross.case.fill")
+                    Spacer()
+                    Text("\(patients.count)").foregroundStyle(.secondary)
+                }
+            }
+            NavigationLink {
+                HospitalBondReviewView()
+            } label: {
+                HStack {
+                    Label("Schedule bond reviews", systemImage: "dollarsign.arrow.circlepath")
+                    Spacer()
+                    Text("\(held.count) held on a bond").foregroundStyle(.secondary)
+                }
+            }
+            NavigationLink {
+                HospitalOutOnBondView()
+            } label: {
+                HStack {
+                    Label("Out on bond", systemImage: "figure.walk")
+                    Spacer()
+                    Text("\(posted.count)").foregroundStyle(.secondary)
+                }
+            }
+        }
+
+        Section("Coming back to the list") {
+            if patients.isEmpty { Text("No one is at the hospital. Order a forensic evaluation at a calendar call and the defendant shows up here until the hospital reports.").font(.callout).foregroundStyle(.secondary) }
+            ForEach(patients) { HospitalRow(patient: $0) }
+        }
+    }
+}
+
+private struct HospitalRow: View {
+    let patient: HospitalPatient
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(patient.name).font(.system(.subheadline, design: .serif).weight(.semibold))
+                Spacer()
+                Pill(text: patient.treatment ? "Treatment" : "Evaluation", color: Theme.gold)
+            }
+            Text(patient.charge + " · " + patient.docket).font(.caption2).foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                figure("There since", SentenceFormat.shortDate(patient.since))
+                figure("Back about", SentenceFormat.shortDate(patient.expectedBack))
+            }
+            Text(patient.heldOnBond ? "Held on the bond until discharge: " + patient.bond : "Out on bond: returns to those conditions at discharge. " + patient.bond)
+                .font(.caption2).foregroundStyle(patient.heldOnBond ? Theme.bad : Theme.good)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func figure(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading) {
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.bold))
+        }
+    }
+}
+
+private struct HospitalRosterView: View {
+    @EnvironmentObject private var game: GameState
+
+    var body: some View {
+        let patients = game.hospitalRoster()
+        List {
+            Section("At the hospital · \(patients.count)") {
+                if patients.isEmpty { Text("No one is at the hospital.").foregroundStyle(.secondary) }
+                ForEach(patients) { HospitalRow(patient: $0) }
+            }
+        }
+        .benchBackground()
+        .navigationTitle("Hospital roster")
+    }
+}
+
+private struct HospitalBondReviewView: View {
+    @EnvironmentObject private var game: GameState
+
+    var body: some View {
+        let held = game.hospitalRoster().compactMap(\.inmate).sorted { $0.shortfall > $1.shortfall }
+        List {
+            Section {
+                Text("A defendant at the hospital can have conditions of release reviewed like anyone else. A review goes on the next court day's bond session. If you set a bond the defendant can post, the defendant stays at the hospital until discharge and then goes home on those conditions.")
+                    .font(.callout)
+            }
+            Section("Held on a bond at the hospital · \(held.count)") {
+                if held.isEmpty { Text("No one at the hospital is held on a bond.").foregroundStyle(.secondary) }
+                ForEach(held) { BondReviewRow(inmate: $0) }
+            }
+        }
+        .benchBackground()
+        .navigationTitle("Bond reviews")
+    }
+}
+
+private struct HospitalOutOnBondView: View {
+    @EnvironmentObject private var game: GameState
+
+    var body: some View {
+        let posted = game.hospitalRoster().filter { !$0.heldOnBond }
+        List {
+            Section {
+                Text("Defendants who made bond before or during the evaluation. They are at the hospital, not at home, and the case is off the calendar until the report. When the hospital discharges them they go back to the conditions below.")
+                    .font(.callout)
+            }
+            Section("Bond posted · \(posted.count)") {
+                if posted.isEmpty { Text("No one at the hospital has posted a bond.").foregroundStyle(.secondary) }
+                ForEach(posted) { HospitalRow(patient: $0) }
+            }
+        }
+        .benchBackground()
+        .navigationTitle("Out on bond")
     }
 }
