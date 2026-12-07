@@ -67,6 +67,8 @@ struct WarrantApplication: Codable, Hashable {
     var items: [String]
     var affidavit: [String]
     var flaw: Flaw
+    /// What the officers are investigating, in plain words; shown on the application and in the affidavit.
+    var offense: String? = nil
 
     var probableCause: Bool { flaw == .none || flaw == .overbroad }
 
@@ -473,8 +475,20 @@ enum SearchWarrants {
                                       " Signed by the affiant. The oath block is blank.",
                                       " Signed in the car on the way to chambers; no one has administered an oath.", " Signed by the affiant at the district attorney's office; no notary or magistrate was present to administer an oath.", " Signed by the affiant. The jurat is empty, and no one swore the affiant.", " Signed in the squad room; the affiant was never asked to raise a hand or swear to the contents.", " Signed by the affiant without a magistrate or notary present.", " The signature block is complete, but nothing shows an oath was ever given.", " Signed in the hallway outside the magistrate's office; no oath was administered."], rng: &rng)
             : closing + " Sworn and subscribed before the court.")
+        // The affidavit says what crime is under investigation, so the judge can weigh whether the facts show probable cause for it.
+        var seenTitles = Set<String>()
+        let offense = c.charges.map { $0.law.title.lowercasedPhrase }.filter { seenTitles.insert($0).inserted }.joined(separator: " and ")
+        if !offense.isEmpty {
+            var when = ""
+            if let incident = facts?.incident { when = " on or about \(SentenceFormat.shortDate(incident))" }
+            affidavit.insert(Variety.pick([
+                "This application is made in the investigation of \(offense) in \(town)\(when). The officers believe \(name) is responsible.",
+                "The \(agency) is investigating \(offense) in \(town)\(when), and \(name) is the person the investigation has focused on.",
+                "The offense under investigation is \(offense), which occurred in \(town)\(when). \(name) is the suspect."
+            ], rng: &rng), at: min(1, affidavit.count))
+        }
         return WarrantApplication(kind: kind, affiant: affiant, agency: agency, applied: date, target: name, place: place,
-                                  items: items, affidavit: affidavit, flaw: flaw)
+                                  items: items, affidavit: affidavit, flaw: flaw, offense: offense.isEmpty ? nil : offense)
     }
 
     /// One more fact an officer might add to a good affidavit, by kind. They are drawn through `Variety`, so a long career sees

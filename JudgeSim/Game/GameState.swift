@@ -3328,7 +3328,7 @@ final class GameState: ObservableObject {
                         // A sound application, denied: the detectives build more and come back to another judge.
                         let rebuilt = SearchWarrants.executed(WarrantApplication(kind: w.kind, affiant: w.affiant, agency: w.agency,
                                                                                  applied: call.date, target: w.target, place: w.place,
-                                                                                 items: w.items, affidavit: w.affidavit, flaw: .none),
+                                                                                 items: w.items, affidavit: w.affidavit, flaw: .none, offense: w.offense),
                                                               on: c, limited: true, signedBy: rng.pick(NameBank.lastNames), byThisJudge: false)
                         arrestOnWarrant(rebuilt, note: "You denied the first warrant application on \(heard); detectives added surveillance and another judge signed a second one.", rng: &rng)
                     } else if w.probableCause {
@@ -3346,7 +3346,7 @@ final class GameState: ObservableObject {
                         affidavit[affidavit.count - 1] = String(last[..<end.upperBound]) + " Sworn and subscribed before the court."
                     }
                     warrant = WarrantApplication(kind: w.kind, affiant: w.affiant, agency: w.agency, applied: w.applied, target: w.target,
-                                                 place: w.place, items: w.items, affidavit: affidavit, flaw: .none)
+                                                 place: w.place, items: w.items, affidavit: affidavit, flaw: .none, offense: w.offense)
                 }
                 let executed = SearchWarrants.executed(warrant, on: c, limited: choice == 1 && w.flaw != .unsworn, signedBy: judge)
                 arrestOnWarrant(executed, note: "Arrested when the search warrant you signed on \(heard) was executed.", rng: &rng)
@@ -5252,11 +5252,16 @@ final class GameState: ObservableObject {
     /// The log keeps the timelines of cases still open: the oldest entries to go belong to cases already decided.
     private func trimCaseLog() {
         let decided = Set(history.map(\.docket))
+        // A docket with anything logged in the past year is still live, whatever the history holds for it (a bond review or a
+        // hearing is recorded under the case's docket before the case ends), so its timeline starts where it began.
+        let cutoff = (caseLog.last?.date ?? currentDate).addingTimeInterval(-365 * 86_400)
+        var live = Set<String>()
+        for event in caseLog where event.date >= cutoff { live.insert(event.docket) }
         var excess = caseLog.count - 13_000
         var kept: [LogEvent] = []
         kept.reserveCapacity(caseLog.count)
         for event in caseLog {
-            if excess > 0, event.docket.isEmpty || decided.contains(event.docket) { excess -= 1; continue }
+            if excess > 0, event.docket.isEmpty || (decided.contains(event.docket) && !live.contains(event.docket)) { excess -= 1; continue }
             kept.append(event)
         }
         caseLog = kept

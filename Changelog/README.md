@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-16 Warrants say what is investigated; bond amounts scale](2026-12-16-warrants-say-why-and-bonds-scale.md) | Search warrants name the offense and suspect; quick-pick bonds follow the State's and defense's asks; long cases keep their full timeline |
 | [2026-12-15 Testimony that doesn't repeat itself](2026-12-15-no-repeated-testimony.md) | Repeated questions rewritten to cover new facts across the stories; no more "tell the jury" in bench trials |
 | [2026-12-14 A probation hold stays a hold](2026-12-14-hold-means-hold.md) | No revoking or sanction while the new case is pending; leftover holds cleared on release, so no more "at liberty" while listed as held |
 | [2026-12-13 Every crime a case describes is charged](2026-12-13-every-crime-charged.md) | All cases read against their charges; 36 stories gain the counts they describe, and unsupported counts are removed |
