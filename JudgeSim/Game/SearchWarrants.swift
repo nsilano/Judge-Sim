@@ -477,7 +477,7 @@ enum SearchWarrants {
             : closing + " Sworn and subscribed before the court.")
         // The affidavit says what crime is under investigation, so the judge can weigh whether the facts show probable cause for it.
         var seenTitles = Set<String>()
-        let offense = c.charges.map { $0.law.title.lowercasedPhrase }.filter { seenTitles.insert($0).inserted }.joined(separator: " and ")
+        let offense = c.charges.map { $0.law.title.lowercasedPhrase }.filter { t in seenTitles.insert(t.split(separator: "(").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? t).inserted }.joined(separator: " and ")
         if !offense.isEmpty {
             var when = ""
             if let incident = facts?.incident { when = " on or about \(SentenceFormat.shortDate(incident))" }

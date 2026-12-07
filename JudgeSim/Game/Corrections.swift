@@ -417,3 +417,26 @@ struct OnReleaseDefendant: Identifiable, Hashable {
         name.lowercased().contains(query) || docket.lowercased().contains(query) || charge.lowercased().contains(query)
     }
 }
+
+
+/// Someone at Central Regional Hospital for a capacity evaluation or treatment to restore capacity. The days count as custody,
+/// but the person is not in a county jail bed.
+struct HospitalPatient: Identifiable {
+    var id: UUID { personID }
+    var personID: UUID
+    var caseID: UUID
+    var name: String
+    var age: Int
+    var docket: String
+    var charge: String
+    var since: Date
+    var expectedBack: Date
+    /// Found incapable and being treated, as opposed to the first evaluation.
+    var treatment: Bool
+    /// Still held on a bond that has not been posted (or held without bond); false once the bond was posted.
+    var heldOnBond: Bool
+    var bond: String
+    var reviewSet: Bool
+    /// The jail-roster line for someone held on a bond, for the bond review figures.
+    var inmate: JailInmate?
+}

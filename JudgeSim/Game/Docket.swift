@@ -168,6 +168,8 @@ struct HeldCase: Identifiable, Codable {
     var reason: String
     /// The note it returns with.
     var note: String
+    /// At Central Regional Hospital (an evaluation or treatment to restore capacity), as opposed to a screening nearby.
+    var atHospital: Bool { reason.contains("Central Regional") }
 }
 
 /// A case whose defendant has had a first appearance and now waits to be arraigned, or to plead, at a calendar call.

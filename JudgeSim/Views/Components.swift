@@ -494,3 +494,26 @@ struct OptionalSettingsGear: ViewModifier {
         if show { content.settingsGear() } else { content }
     }
 }
+
+
+/// On an iPad (a regular-width screen) the app keeps a readable column in the middle instead of stretching a phone layout edge to
+/// edge; on a phone or a narrow iPad window it changes nothing.
+struct ReadableColumn: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    var maxWidth: CGFloat = 900
+
+    func body(content: Content) -> some View {
+        if sizeClass == .regular {
+            content
+                .frame(maxWidth: maxWidth)
+                .frame(maxWidth: .infinity)
+                .background(Theme.background.ignoresSafeArea())
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func readableColumn(maxWidth: CGFloat = 900) -> some View { modifier(ReadableColumn(maxWidth: maxWidth)) }
+}

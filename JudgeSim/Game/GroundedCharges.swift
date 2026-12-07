@@ -57,7 +57,7 @@ enum GroundedCharges {
                     delta: 2))
             }
         }
-        if hasVictim && !homicide && !still && !remote && [.violent, .family, .robbery].contains(category)
+        if hasVictim && !homicide && !still && !remote && ([.violent, .family, .robbery].contains(category) || (category == .publicOrder && law == "disorderly"))
             && !law.hasPrefix("arson") && law != "burningBuildings" && !law.hasPrefix("injury") && !threatLaws.contains(law) && !careLaws.contains(law) && !scenelessLaws.contains(law) {
             options.append(Pick(lawID: "communicatingThreats",
                 specification: "Threatened {V} on or about {DATE} by telling {V.him} {V.he} would be sorry if {V.he} reported what happened.",
@@ -108,7 +108,182 @@ enum GroundedCharges {
                 evidence: EvidenceSeed(.document, 2, "DMV Record", "A certified DMV record showing {DL}'s license revoked, with notice mailed to {D.his} address."),
                 delta: 1))
         }
-        if law == "possStolen" && !old0(t) {
+        // A concealed handgun, where the case says the gun was kept out of sight.
+        let gunWords = ["handgun", "pistol", "revolver", "firearm", " gun"]
+        if [.violent, .robbery, .drugs, .publicOrder].contains(category) && !homicide && has(gunWords)
+            && has(["waistband", "in a pocket", "in his pocket", "in her pocket", "concealed", "glove box", "glovebox", "center console", "under the seat", "in a purse", "in a backpack", "under his jacket", "under her jacket"])
+            && !["concealedWeapon", "felonFirearm", "firearmStorage", "assaultPointingGun", "dischargingOccupied", "larcenyFirearm", "dangerousRobbery"].contains(law) {
+            options.append(Pick(lawID: "concealedWeapon",
+                specification: "Carried a concealed handgun without a permit, on or about {DATE}.",
+                fact: "Officers say the gun was kept out of sight on {DL}, and {DL} had no concealed-carry permit.",
+                evidence: EvidenceSeed(.physical, 2, "Concealed Handgun", "A handgun recovered from where it was kept out of sight; the sheriff's records show no concealed-carry permit for {DL}."),
+                delta: 2))
+        }
+        // Reckless driving beside a driving charge, where the case describes the driving.
+        if category == .traffic && !["recklessDriving", "hitAndRunProperty", "fleeing"].contains(law)
+            && has(["speed", "racing", "swerv", "weav", "ran a red", "red light", "stop sign", "wrong side", "passing", "tailgat", "fishtail"]) {
+            options.append(Pick(lawID: "recklessDriving",
+                specification: "Drove recklessly, with no regard for the safety of others, on or about {DATE}.",
+                fact: "The officer says {DL}'s driving before the stop put other drivers at risk.",
+                evidence: EvidenceSeed(.document, 2, "Officer's Report on the Driving", "The officer's report describes {DL}'s driving before the stop and the other cars that had to brake or swerve."),
+                delta: 2))
+        }
+        // A child in the car with an impaired driver.
+        if ["dwi", "habitualDWI", "dwlrImpaired"].contains(law)
+            && has(["child", "children", "kids", "toddler", "infant", "her son", "his son", "daughter"])
+            && has(["in the car", "in the back", "in the vehicle", "back seat", "car seat", "passenger"]) {
+            options.append(Pick(lawID: "childAbuseMisd",
+                specification: "Drove while impaired with a child in the vehicle, on or about {DATE}.",
+                fact: "The officer says a child was riding in the vehicle while {DL} was driving impaired.",
+                evidence: EvidenceSeed(.statement, 2, "Officer's Account of the Child", "The officer wrote that a child was in the vehicle when {DL} was stopped."),
+                delta: 2))
+        }
+        // A forged item the case says was passed or cashed.
+        if law == "forgery" && has(["cashed", "passed", "deposited", "presented", "handed", "used the"]) {
+            options.append(Pick(lawID: "uttering",
+                specification: "Offered the forged item as genuine, knowing it was false, on or about {DATE}.",
+                fact: "The records show {DL} presented the forged item for payment.",
+                evidence: EvidenceSeed(.document, 2, "Record of the Transaction", "A record of the transaction in which {DL} presented the forged item for payment."),
+                delta: 2))
+        }
+        // Counts that belong to the kind of crime, stated through the officer, the records or the victim.
+        if ["embezzlement", "embezzlement100k"].contains(law) && hasVictim && !has(["signed", "signature"]) {
+            options.append(Pick(lawID: "forgery",
+                specification: "Signed another person's name on checks drawn on the account, without authority, on or about {DATE}.",
+                fact: "According to {V}, two checks drawn on the account were signed with a name that nobody had authorized.",
+                evidence: EvidenceSeed(.document, 2, "Signed Checks", "Two checks drawn on the account, signed with a name that nobody had authority to sign."),
+                delta: 2))
+        }
+        if law == "exploitationElder" && hasVictim {
+            options.append(Pick(lawID: "falsePretenses",
+                specification: "Got {V} to hand over money by falsely saying it was needed for bills, on or about {DATE}.",
+                fact: "According to {V}, {DL} said the money was needed for bills and then used it for other things.",
+                evidence: EvidenceSeed(.statement, 2, "Victim's Account of the Request", "{V} told the investigator that {DL} asked for the money to pay bills."),
+                delta: 2))
+        }
+        if ["cardFraud", "identityTheft"].contains(law) && hasVictim && !has(["bought", "purchased", "ordered"]) {
+            options.append(Pick(lawID: "falsePretenses",
+                specification: "Obtained goods by using another person's account information, on or about {DATE}.",
+                fact: "Store records show purchases made with {V}'s account information that {V} never authorized.",
+                evidence: EvidenceSeed(.document, 2, "Purchase Records", "Store records of purchases made with {V}'s account information that {V} did not authorize."),
+                delta: 2))
+        }
+        if law == "possStolen" && has(["pawn", "sold", "sell", "resale", "listing", "marketplace", "online"]) {
+            options.append(Pick(lawID: "falsePretenses",
+                specification: "Obtained money by falsely presenting the items as {D.his} own to sell, on or about {DATE}.",
+                fact: "A buyer told the investigator that {DL} presented the items as {D.his} own when selling them.",
+                evidence: EvidenceSeed(.statement, 2, "Buyer's Statement", "The person who bought the items says {DL} said they were {D.his} to sell."),
+                delta: 2))
+        }
+        if law == "disorderly" && has(["store", " bar", "restaurant", "gas station", "mall", "church", "school", "gym", "hospital", "lobby", "office"]) {
+            options.append(Pick(lawID: "trespass2",
+                specification: "Stayed at the location after being told to leave, on or about {DATE}.",
+                fact: "The manager says {DL} was told to leave and refused until deputies arrived.",
+                evidence: EvidenceSeed(.statement, 1, "Manager's Statement", "The manager told the officer that {DL} was asked to leave and would not go."),
+                delta: 2))
+        }
+        if ["communicatingThreats", "animalCruelty", "trespass2"].contains(law) && hasVictim && !has(["no trespass", "banned"])
+            && has(["home", "house", "yard", "property", "porch", "driveway", "door", "fence"]) && law != "trespass2" {
+            options.append(Pick(lawID: "trespass2",
+                specification: "Went onto {V}'s property on or about {DATE} after being told not to.",
+                fact: "According to {V}, {V.he} had told {DL} not to come onto the property.",
+                evidence: EvidenceSeed(.statement, 1, "Earlier Warning", "{V} told the officer {V.he} had warned {DL} to stay off the property."),
+                delta: 2))
+        }
+        if law == "trespass2" && hasVictim && has(["broke", "broken", "damag", "smash", "kicked", "cut the", "fence", "lock", "door", "window"]) {
+            options.append(Pick(lawID: "injuryRealProperty",
+                specification: "Damaged {V}'s property while on it, on or about {DATE}.",
+                fact: "According to {V}, {DL} damaged part of the property while there.",
+                evidence: EvidenceSeed(.physical, 2, "Damage to the Property", "Photographs of the damage to {V}'s property, with a repair estimate."),
+                delta: 2))
+        }
+        if ["murder1", "murder2", "volManslaughter"].contains(law) && has(["body", "remains"]) && has(["dumped", "wrapped", "trunk", "woods", "river", "buried", "moved the", "drove the"]) && !old0(t) {
+            options.append(Pick(lawID: "concealingDeath",
+                specification: "Concealed the death described in Count 1 by moving and hiding the body, on or about {DATE}.",
+                fact: "Investigators say the body was moved after the killing and left where it was not likely to be found.",
+                evidence: EvidenceSeed(.physical, 2, "Where the Body Was Found", "The scene report shows the body was found some distance from where the victim was last seen alive."),
+                delta: 3))
+        }
+        if ["murder1", "murder2", "volManslaughter", "invManslaughter"].contains(law) && has(["wallet", "purse", "phone", "cash", "jewelry", "keys"]) && has(["missing", "taken", "took", "stole", "gone"]) {
+            options.append(Pick(lawID: "misdLarceny",
+                specification: "Took the victim's belongings during the incident described in Count 1, on or about {DATE}.",
+                fact: "Investigators say items belonging to the victim were missing from the scene and later found with {DL}.",
+                evidence: EvidenceSeed(.physical, 2, "Victim's Belongings", "An item belonging to the victim was recovered from a place connected to {DL}."),
+                delta: 2))
+        }
+        if law == "falseReport" && has(["911", "dispatch", "emergency", "deputies were sent", "responded to"]) {
+            options.append(Pick(lawID: "interferingEmergency",
+                specification: "Interfered with emergency services by making the false report described in Count 1, on or about {DATE}, sending responders to a call that was not real.",
+                fact: "Dispatch records show units were sent out on the call and tied up while the report was checked.",
+                evidence: EvidenceSeed(.document, 2, "Dispatch Records", "Dispatch records list the units sent on the call and the time they spent on it."),
+                delta: 2))
+        }
+        if law == "extortion" && hasVictim && has(["photo", "image", "video", "nude", "picture"]) {
+            options.append(Pick(lawID: "privateImages",
+                specification: "Threatened to share private images of {V}, on or about {DATE}, to force {V.him} to comply.",
+                fact: "According to {V}, {DL} said the images would be sent to {V.his} family unless the demand was met.",
+                evidence: EvidenceSeed(.digital, 2, "Record of the Demand", "{V} kept a record of the demand in which {DL} says what would happen to the images."),
+                delta: 2))
+        }
+        if law == "extortion" && hasVictim && has(["account", "password", "hacked", "laptop", "locked", "phone"]) && !has(["photo", "image", "nude"]) {
+            options.append(Pick(lawID: "accessingComputers",
+                specification: "Got into {V}'s account or device without permission, on or about {DATE}, in the course of the incident in Count 1.",
+                fact: "According to {V}, {DL} used {V.his} password without permission to get into the account.",
+                evidence: EvidenceSeed(.digital, 2, "Account Access Log", "The account's access log shows a sign-in from a device {V} did not recognize."),
+                delta: 2))
+        }
+        if law == "recklessDriving" && has(["license", "suspended", "revoked"]) {
+            options.append(Pick(lawID: "dwlr",
+                specification: "Drove on a public road on or about {DATE} while {D.his} license was revoked.",
+                fact: "The officer's records check showed {DL}'s license was revoked at the time.",
+                evidence: EvidenceSeed(.document, 2, "License Record", "A state record showing {DL}'s license status on the date of the stop."),
+                delta: 1))
+        }
+        if ["disorderly", "communicatingThreats"].contains(law) && hasVictim && has(["shoved", "pushed", "swung", "grabbed", "punched", "lunged", "threw a", "slapped"]) && !has(["asleep", "accident"]) {
+            options.append(Pick(lawID: "simpleAssault",
+                specification: "Assaulted {V} by putting hands on {V.him} during the incident, on or about {DATE}.",
+                fact: "According to {V}, {DL} grabbed and shoved {V.him} during the confrontation.",
+                evidence: EvidenceSeed(.statement, 2, "{V}'s Statement", "{V} told the officer that {DL} grabbed and shoved {V.him}."),
+                delta: 2))
+        }
+        if ["disorderly", "communicatingThreats", "animalCruelty", "trespass2", "possStolen"].contains(law) && has(["gun", "pistol", "handgun"]) && has(["pocket", "waistband", "jacket", "under the seat", "glove box", "concealed"]) {
+            options.append(Pick(lawID: "concealedWeapon",
+                specification: "Carried a concealed handgun on {D.his} person on or about {DATE}.",
+                fact: "The officer says a handgun was found hidden on {DL} when {D.he} was searched.",
+                evidence: EvidenceSeed(.physical, 2, "Handgun", "The handgun taken from {DL}, with the officer's note of where it was found."),
+                delta: 2))
+        }
+        if ["embezzlement", "embezzlement100k"].contains(law) && category == .whiteCollar && !has(["forg"]) {
+            options.append(Pick(lawID: "falsePretenses",
+                specification: "Obtained money by recording the payments as ordinary business expenses, on or about {DATE}, when they were not.",
+                fact: "The auditor says the payments were entered in the books as ordinary expenses that had no matching invoices.",
+                evidence: EvidenceSeed(.document, 2, "Expense Entries", "The ledger entries for the payments, with the auditor's note that no invoices match them."),
+                delta: 2))
+        }
+        if ["murder1", "murder2"].contains(law) && !old0(t) && category != .traffic {
+            options.append(Pick(lawID: "obstruction",
+                specification: "Cleaned the scene and threw away clothing connected to the incident in Count 1, on or about {DATE}, to keep police from finding evidence.",
+                fact: "Investigators say {DL} cleaned up the scene and threw away the clothes {D.he} had been wearing before police arrived.",
+                evidence: EvidenceSeed(.physical, 2, "Discarded Clothing", "Clothing matching {DL}'s description was recovered from a dumpster near {D.his} home."),
+                delta: 3))
+        }
+        if law == "communicatingThreats" && hasVictim && !remote && !still {
+            options.append(Pick(lawID: "injuryPersonalProperty",
+                specification: "Damaged {V}'s car during the incident described in Count 1, on or about {DATE}, by kicking it and leaving a dent.",
+                fact: "According to {V}, {DL} kicked {V.his} car as {D.he} left and left a dent in the door.",
+                evidence: EvidenceSeed(.physical, 2, "Dented Car Door", "Photographs of a dent in the car door, with a repair estimate of about $450."),
+                delta: 2))
+        }
+        if law == "trespass2" && hasVictim && !remote && !still {
+            options.append(Pick(lawID: "injuryPersonalProperty",
+                specification: "Damaged {V}'s property while on it, on or about {DATE}, by breaking a padlock on an outbuilding.",
+                fact: "According to {V}, a padlock on an outbuilding was found broken after {DL} had been on the property.",
+                evidence: EvidenceSeed(.physical, 2, "Broken Padlock", "A cut padlock from {V}'s outbuilding, with a photograph of where it hung."),
+                delta: 2))
+        }
+        // A cover-up is only charged where the case itself describes one; otherwise the case gets a count that fits what happened.
+        let coverUp = has(["hid ", "hidden", "dispos", "burned", "burnt", "discard", "buried", "cleaned", "destroy", "wiped", "threw away", "thrown away", "deleted", "shredded", "erased", "got rid", "ditched"])
+        if law == "possStolen" && coverUp && !old0(t) {
             options.append(Pick(lawID: "obstruction",
                 specification: "Hid property connected to the incident in Count 1, on or about {DATE}, to keep police from finding it.",
                 fact: "Investigators say {DL} moved some of the items to a relative's garage after learning police were asking about them.",
@@ -117,7 +292,7 @@ enum GroundedCharges {
         }
         let old = has(["decades", "years ago", "cold case", "1980", "1990", "19th"])
         if ([.violent, .robbery, .property, .drugs, .whiteCollar, .cyber].contains(category) || ["perjury", "falseReport"].contains(law))
-            && law != "obstruction" && law != "trespass2" && !old {
+            && law != "obstruction" && law != "trespass2" && !old && coverUp {
             if [.whiteCollar, .cyber].contains(category) || ["perjury", "falseReport"].contains(law) {
                 options.append(Pick(lawID: "obstruction",
                     specification: "Deleted messages and records connected to the incident in Count 1, on or about {DATE}, to keep police from finding them.",

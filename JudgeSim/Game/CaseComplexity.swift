@@ -94,7 +94,7 @@ enum CaseComplexity {
               categories: [.whiteCollar, .cyber],
               thresholdDelta: -1,
               evidence: EvidenceSeed(.digital, 2, "Deleted Files", "Forensic recovery shows records deleted from {DL}'s work computer after {D.he} learned of the investigation."),
-              requires: ["record", "file", "document", "audit", "investigation", "subpoena", "books", "email"]),
+              requires: ["deleted", "shredded", "destroyed", "wiped", "erased", "backdated", "altered the records", "hid the records", "covered up"]),
         AddOn(lawID: "identityTheft",
               specification: "Used {V}'s personal information to open accounts without {V.his} permission.",
               categories: [.whiteCollar],
