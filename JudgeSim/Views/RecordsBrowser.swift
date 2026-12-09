@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Which people a list shows.
 enum PeopleFilter: String, CaseIterable, Identifiable {
-    case all, custody, probation, postRelease, free, returning, violations, appeals, exonerated
+    case all, custody, probation, postRelease, free, violations, appeals, exonerated
 
     var id: String { rawValue }
 
@@ -13,7 +13,6 @@ enum PeopleFilter: String, CaseIterable, Identifiable {
         case .probation: return "On probation"
         case .postRelease: return "Post-release"
         case .free: return "At liberty"
-        case .returning: return "Returning"
         case .violations: return "Violations"
         case .appeals: return "Appeal pending"
         case .exonerated: return "Exonerated"
@@ -27,7 +26,6 @@ enum PeopleFilter: String, CaseIterable, Identifiable {
         case .probation: return "person.badge.clock.fill"
         case .postRelease: return "figure.walk.departure"
         case .free: return "figure.walk"
-        case .returning: return "arrow.uturn.left"
         case .violations: return "exclamationmark.triangle.fill"
         case .appeals: return "building.columns.fill"
         case .exonerated: return "lock.open.fill"
@@ -42,7 +40,6 @@ enum PeopleFilter: String, CaseIterable, Identifiable {
         case .probation: return p.status == .probation
         case .postRelease: return p.postRelease != nil && p.status != .incarcerated
         case .free: return p.status == .free && p.postRelease == nil
-        case .returning: return Set(p.appearances.map { $0.docket.replacingOccurrences(of: " (PV)", with: "") }).count > 1
         case .violations: return !(p.violations ?? []).isEmpty
         case .appeals: return game.appeals.contains { $0.personID == p.id && $0.isPending }
         case .exonerated: return game.news.contains { $0.kind == .exoneration && $0.body.contains(p.name) }
@@ -53,7 +50,7 @@ enum PeopleFilter: String, CaseIterable, Identifiable {
 
 /// How a list of people is ordered.
 enum PeopleSort: String, CaseIterable, Identifiable {
-    case recent, name, release, appearances, probationEnds
+    case recent, name, release, probationEnds
 
     var id: String { rawValue }
 
@@ -62,7 +59,6 @@ enum PeopleSort: String, CaseIterable, Identifiable {
         case .recent: return "Most recent appearance"
         case .name: return "Name"
         case .release: return "Release date, soonest first"
-        case .appearances: return "Most appearances"
         case .probationEnds: return "Supervision ends, soonest first"
         }
     }
@@ -75,8 +71,6 @@ enum PeopleSort: String, CaseIterable, Identifiable {
             return people.sorted { $0.lastName == $1.lastName ? $0.name < $1.name : $0.lastName < $1.lastName }
         case .release:
             return people.sorted { ($0.releaseDate ?? .distantFuture) < ($1.releaseDate ?? .distantFuture) }
-        case .appearances:
-            return people.sorted { $0.appearances.count > $1.appearances.count }
         case .probationEnds:
             func ends(_ p: PersonRecord) -> Date { p.probation?.ends ?? p.postRelease?.ends ?? .distantFuture }
             return people.sorted { ends($0) < ends($1) }
@@ -142,7 +136,7 @@ struct PersonCompactRow: View {
 
     private var flags: [(String, Color, String)] {
         var f: [(String, Color, String)] = []
-        if PeopleFilter.returning.includes(person, game: game) { f.append(("arrow.uturn.left", .purple, "Returning defendant")) }
+        if Set(person.appearances.map { $0.docket.replacingOccurrences(of: " (PV)", with: "") }).count > 1 { f.append(("arrow.uturn.left", .purple, "Returning defendant")) }
         if !(person.violations ?? []).isEmpty { f.append(("exclamationmark.triangle.fill", .orange, "Supervision violations")) }
         if game.appeals.contains(where: { $0.personID == person.id && $0.isPending }) { f.append(("building.columns.fill", .orange, "Appeal pending")) }
         if person.releaseDate == .distantFuture { f.append(("infinity", .red, "Life sentence")) }

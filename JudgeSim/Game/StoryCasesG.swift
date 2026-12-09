@@ -429,7 +429,7 @@ extension StoryCases {
                         cross: ["\"I lied on the intake form.\""],
                         weight: 2, lay: false,
                         exam: [
-                            .direct("What happened at your visit?", "\"I filled out a form saying I'd hurt my back. {DL} asked my pain level, I said eight. {DL} asked what worked before, I said oxycodone 30s. {DL} wrote ninety. Seven minutes. No exam.\""),
+                            .direct("What happened at your visit?", "\"I filled out a form saying I'd hurt my back. {DL} asked my pain level, I said eight. {D.He} asked what worked before, I said oxycodone 30s. {DL} wrote ninety. Seven minutes. No exam.\""),
                             .direct("What did you pay?", "\"Three hundred cash. They don't take insurance.\""),
                             .cross("You wrote that you'd had back surgery and a fall from a ladder?", "\"Yes. Those were lies, as part of the investigation.\""),
                             .cross("{DL} relied on what you told {D.him}?", "\"{DL} didn't check any of it.\""),

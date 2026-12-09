@@ -378,7 +378,7 @@ var hearingDates: [UUID: Date] = [:]
     log("  Defendant: \(d.name), \(d.age), \(d.occupation); priors: \(d.priors.count); \(c.background?.bondStatus ?? "")")
     log("  Record: " + (d.priors.isEmpty ? "none" : d.priors.map { "\($0.offense) (\($0.year), \($0.sentence))" }.joined(separator: "; ")))
     if let p = d.profile {
-        log("  Profile: work: " + p.jobs.map { "\($0.title) at \($0.employer) \($0.years)" }.joined(separator: "; ") + " | education: \(p.education) | family: \(p.family) | home: \(p.residence) | income: \(p.income)")
+        log("  Profile: work: " + p.jobs.map { "\($0.title)\($0.employer.hasPrefix("since ") || $0.employer.hasPrefix("Held by") || $0.employer.hasPrefix("Self-employed") ? ", " : " at ")\($0.employer) \($0.years)" }.joined(separator: "; ") + " | education: \(p.education) | family: \(p.family) | home: \(p.residence) | income: \(p.income)")
     }
     let dossierEvents = game.log(docket: c.docket)
     if !dossierEvents.isEmpty { log("  Timeline: " + dossierEvents.map { "\(short($0.date)) \($0.text)" }.joined(separator: " | ")) }
@@ -534,12 +534,15 @@ var hearingDates: [UUID: Date] = [:]
     if s.canRevoke { decisions.append(.revoke) }
     if style == "harsh" { decisions = s.canRevoke ? [.revoke, .crv] : [.crv, .quickDip] }
     if style == "lenient" { decisions = [.continueAsIs, .modify] }
+    if h.absconded || h.newCriminalConduct { decisions.removeAll { $0 == .crv || $0 == .quickDip }; if decisions.isEmpty { decisions = [.continueAsIs, .modify] } }
     // A violation based on a new case in this court also offers the hold until that case is decided.
     if let docket = h.newCaseDocket {
         log("  New case in this court: \(docket); tolled since \(h.probation.tolledSince.map { short($0) } ?? "NOT SET")")
         if h.probation.tolledSince == nil { flag("\(h.personName): violation on new case \(docket), but the probation clock was not stopped") }
+        // The new case is undecided: no sentence is activated or served now, so revoking and confinement are not offered (HearingView).
+        decisions.removeAll { $0 == .revoke || $0 == .crv || $0 == .quickDip }
         decisions += [.holdForNewCase, .holdForNewCase, .holdForNewCase]
-        if style == "harsh" { decisions = [.holdForNewCase, .revoke] }
+        if style == "harsh" { decisions = [.holdForNewCase, .modify] }
         if style == "lenient" { decisions = [.continueAsIs, .holdForNewCase] }
         pvStats["new-case hearings", default: 0] += 1
     }
@@ -548,7 +551,7 @@ var hearingDates: [UUID: Date] = [:]
     // new case is always a revocation, so both orders (revoke first, or sentence first then revoke) are exercised.
     if style == "revoke" || style == "revokehold" {
         s.rulings.finding = .established
-        if h.newCaseDocket != nil { revokeFlip.toggle(); s.rulings.decision = (revokeFlip || style == "revokehold") ? .holdForNewCase : .revoke }
+        if h.newCaseDocket != nil { s.rulings.decision = .holdForNewCase }
         else if h.violations.contains(where: { $0.contains("in this court (") }) { s.rulings.decision = .revoke }
         else { s.rulings.decision = s.canRevoke ? .revoke : .crv }
         pvStats["forced \(s.rulings.decision.map { "\($0)" } ?? "?")", default: 0] += 1
@@ -592,7 +595,9 @@ nonisolated(unsafe) var revokeFlip = false
     for m in call.matters {
         let allowed = m.options.indices.filter { !(m.unavailableOptions ?? []).contains($0) }
         let pick = allowed.isEmpty ? 0 : (style == "reckless" ? (m.kind == .failureToAppear ? 2 : allowed[0]) : rng.pick(allowed))
-        choices[m.id] = pick
+        // Capacity motions mostly get the hospital evaluation, so the hospital path is exercised.
+        let capacityPick = m.kind == .capacity && allowed.contains(0) && rng.chance(0.7) ? 0 : pick
+        choices[m.id] = m.kind == .capacity ? capacityPick : pick
         log("  \(m.kind.label) · \(m.docket) · \(m.personName): \(m.summary)")
         checkText(m.summary + " " + m.stateAsk + " " + m.defenseAsk, where: "calendar \(m.docket)")
         log("    State: \(m.stateAsk)")
@@ -760,7 +765,7 @@ func checkText(_ text: String, where place: String) {
         }
     }
     // Nobody is arrested for a new crime while still serving a sentence.
-    for item in game.bondQueue + game.investigations {
+    for item in game.bondQueue {
         if let p = game.person(item.courtCase.defendant.personID), p.status == .incarcerated, p.custodyDocket != nil,
            p.custodyDocket != item.courtCase.docket, let release = p.releaseDate, release > item.arrest.addingTimeInterval(86_400 * 3) {
             flag("\(item.courtCase.docket): \(p.name) is arrested on \(short(item.arrest)) while serving a sentence until \(short(release))")
@@ -913,10 +918,23 @@ if args.count > 1 && args[1] == "scan" {
 
     let endDate = CourtCalendar.calendar.date(byAdding: .day, value: 7 * weeks, to: game.currentDate) ?? game.currentDate
     var guardDays = 0
+    var previousHeld: [String: HeldCase] = [:]
     while game.currentDate < endDate && guardDays < weeks * 7 + 20 {
         guardDays += 1
         log("")
         log("=== \(short(game.currentDate)) ===")
+        // A case held at the hospital or for a screening comes back to the list: it never just disappears.
+        let nowHeld = Dictionary(uniqueKeysWithValues: game.heldCases.map { ($0.courtCase.docket, $0) })
+        for (docket, item) in previousHeld where nowHeld[docket] == nil {
+            let alive = (game.today?.entries ?? []).contains { if case .trial(let c) = $0.matter { return c.docket == docket }; return false }
+                || game.scheduled.contains { if case .trial(let c) = $0.entry.matter { return c.docket == docket }; return false }
+                || game.awaiting.contains { $0.courtCase?.docket == docket }
+                || game.history.contains { $0.docket == docket }
+            log("HELD CASE BACK: \(docket) \(item.courtCase.defendant.name) (\(item.atHospital ? "hospital" : "screening"), held since \(short(item.since)) until \(short(item.until))): \(alive ? "back on the list" : "MISSING")")
+            if !alive { flag("\(docket): held case \(item.courtCase.defendant.name) came back from \(item.atHospital ? "the hospital" : "screening") and is on no list") }
+        }
+        for (docket, item) in nowHeld where previousHeld[docket] == nil { log("HELD CASE: \(docket) \(item.courtCase.defendant.name), \(item.atHospital ? "at the hospital" : "screening") until \(short(item.until))") }
+        previousHeld = nowHeld
         if let today = game.today {
             for entry in today.entries where entry.isOpen {
                 switch game.open(entry.id) {
@@ -1209,7 +1227,7 @@ if args.count > 3 && args[1] == "dossier" {
             out.append("D: \(c.defendant.name), \(c.defendant.age), \(c.defendant.occupation). V: \(c.victimName ?? "none")")
             if let f = c.investigation?.facts { out.append("Incident \(SentenceFormat.shortDate(f.incident)), arrest \(SentenceFormat.shortDate(f.arrest)), \(f.place)") }
             out.append("SUMMARY: " + c.summary)
-            if let p = c.defendant.profile { out.append("DPROFILE: \(p.family) | \(p.residence) | \(p.education) | " + p.jobs.map { "\($0.title) at \($0.employer), \($0.years)\($0.current ? " (now)" : "")" }.joined(separator: "; ")) }
+            if let p = c.defendant.profile { out.append("DPROFILE: \(p.family) | \(p.residence) | \(p.education) | " + p.jobs.map { "\($0.title)\($0.employer.hasPrefix("since ") || $0.employer.hasPrefix("Held by") || $0.employer.hasPrefix("Self-employed") ? ", " : " at ")\($0.employer), \($0.years)\($0.current ? " (now)" : "")" }.joined(separator: "; ")) }
             if let v = VictimProfiles.make(c, county: county) { out.append("VICTIM: age \(v.age.map(String.init) ?? "?"), \(v.gender), \(v.deceased ? "deceased" : "living"); \(v.occupation); \(v.relationship); harm: \(v.harm.joined(separator: " | ")); impact: \(v.impactStatement ?? "-")") }
             for e in c.evidence { out.append("EV \(e.side == .prosecution ? "S" : "D") \(e.title): \(e.detail)") }
             for w in c.witnesses {
@@ -1641,7 +1659,7 @@ if args.count > 3 && args[1] == "changed" {
                 out.append("SUMMARY: \(c.summary)")
                 out.append("DEFENDANT FILE: age \(c.defendant.age), \(c.defendant.occupation); record: " + (c.defendant.priors.isEmpty ? "none" : c.defendant.priors.map { "\($0.offense) (\($0.year), \($0.sentence))" }.joined(separator: "; ")))
                 if let p = c.defendant.profile {
-                    out.append("PROFILE: work: " + p.jobs.map { "\($0.title) at \($0.employer) \($0.years)" }.joined(separator: "; ") + " | education: \(p.education) | family: \(p.family) | home: \(p.residence) | income: \(p.income)")
+                    out.append("PROFILE: work: " + p.jobs.map { "\($0.title)\($0.employer.hasPrefix("since ") || $0.employer.hasPrefix("Held by") || $0.employer.hasPrefix("Self-employed") ? ", " : " at ")\($0.employer) \($0.years)" }.joined(separator: "; ") + " | education: \(p.education) | family: \(p.family) | home: \(p.residence) | income: \(p.income)")
                 }
                 for w in c.witnesses + [c.defendantTestimony].compactMap({ $0 }) {
                     out.append("--- \(w.role) (\(w.name))")

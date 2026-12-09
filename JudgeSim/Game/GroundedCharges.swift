@@ -19,7 +19,7 @@ enum GroundedCharges {
     private static let scenelessLaws: Set<String> = ["perjury", "falseReport", "obstruction", "resisting", "fleeing", "assaultLEO", "impersonatingLEO", "interferingEmergency"]
     private static let careLaws: Set<String> = ["childAbuseMisd", "felonyChildAbuse", "patientNeglect", "firearmStorage", "transportChild", "animalCruelty"]
     private static let remoteWords = ["online", "email", "text message", "voicemail", "group chat", "posted", "prepaid phone", "anonymous", "under oath", "testif", "hearing", "claim to", "invoice"]
-    private static let publicWords = ["street", "parking", "store", "restaurant", " bar", "park", "public", "stadium", "field", "school", "mall", "gas station", "bus", "hospital", "church", "road", "lobby", "gym", "festival", "game"]
+    private static let publicWords = ["street", "parking", "store", "restaurant", " bar", "the park", "city park", "public", "stadium", "field", "school", "mall", "gas station", "bus", "hospital", "church", "roadside", "lobby", "gym", "festival", "game"]
 
     /// The extra count for a case that would otherwise have one charge, or nil when nothing honest fits (a child-care case, say).
     static func pick(law: String, category: LawCategory, hasVictim: Bool, victimDies: Bool, text: String, rng: inout SeededRNG) -> Pick? {
@@ -73,7 +73,8 @@ enum GroundedCharges {
                 delta: 2))
         }
         if ((category == .publicOrder && has(publicWords)) || (category == .violent && has(publicWords))) && !homicide && !remote && !still
-            && law != "disorderly" && law != "riot" && !careLaws.contains(law) && !["perjury", "falseReport", "interferingEmergency"].contains(law) {
+            && law != "disorderly" && law != "riot" && !law.lowercased().contains("strangul") && !law.lowercased().contains("awdwik")
+            && !has(["kitchen", "apartment", "bedroom", "living room", "residence", "his home", "her home", "their home", "the home", "warrant", "raid", "no-knock"]) && !careLaws.contains(law) && !["perjury", "falseReport", "interferingEmergency"].contains(law) {
             options.append(Pick(lawID: "disorderly",
                 specification: "Engaged in disorderly conduct in a public place on or about {DATE} by yelling and cursing at onlookers.",
                 fact: "Bystanders told officers {DL} was yelling and cursing loudly in front of onlookers until the officers arrived.",
@@ -94,7 +95,9 @@ enum GroundedCharges {
                 evidence: EvidenceSeed(.document, 2, "Trespass Notice", "A written notice banning {DL} from the store, signed by the manager."),
                 delta: 2))
         }
-        if category == .drugs && law != "possParaphernalia" && law != "possMarijuana" && !has(["no drugs", "nothing was found"]) {
+        if category == .drugs && law != "possParaphernalia" && !law.lowercased().contains("marijuana") && !has(["no drugs", "nothing was found"])
+            && has(["pipe", "scale", "syringe", "needle", "baggie", "smoked", "inject", "snort", "crack", "dealer", "selling", "sold "])
+            && !has(["hold them", "hold the", "to hold", "roommate", "mailed", "envelope", "prescription", "friend asked"]) {
             options.append(Pick(lawID: "possParaphernalia",
                 specification: "Had a glass pipe and a digital scale meant for use with illegal drugs.",
                 fact: "Officers say a glass pipe and a digital scale were found with the drugs.",
@@ -121,7 +124,8 @@ enum GroundedCharges {
         }
         // Reckless driving beside a driving charge, where the case describes the driving.
         if category == .traffic && !["recklessDriving", "hitAndRunProperty", "fleeing"].contains(law)
-            && has(["speed", "racing", "swerv", "weav", "ran a red", "red light", "stop sign", "wrong side", "passing", "tailgat", "fishtail"]) {
+            && has(["speed", "racing", "swerv", "weav", "ran a red", "red light", "stop sign", "wrong side", "passing", "tailgat", "fishtail"])
+            && has(["stopped", "pulled over", "traffic stop", "pulled him over", "pulled her over"]) && !homicide && !still && !has(["slumped", "parked", "idling"]) {
             options.append(Pick(lawID: "recklessDriving",
                 specification: "Drove recklessly, with no regard for the safety of others, on or about {DATE}.",
                 fact: "The officer says {DL}'s driving before the stop put other drivers at risk.",
@@ -260,13 +264,6 @@ enum GroundedCharges {
                 evidence: EvidenceSeed(.document, 2, "Expense Entries", "The ledger entries for the payments, with the auditor's note that no invoices match them."),
                 delta: 2))
         }
-        if ["murder1", "murder2"].contains(law) && !old0(t) && category != .traffic {
-            options.append(Pick(lawID: "obstruction",
-                specification: "Cleaned the scene and threw away clothing connected to the incident in Count 1, on or about {DATE}, to keep police from finding evidence.",
-                fact: "Investigators say {DL} cleaned up the scene and threw away the clothes {D.he} had been wearing before police arrived.",
-                evidence: EvidenceSeed(.physical, 2, "Discarded Clothing", "Clothing matching {DL}'s description was recovered from a dumpster near {D.his} home."),
-                delta: 3))
-        }
         if law == "communicatingThreats" && hasVictim && !remote && !still {
             options.append(Pick(lawID: "injuryPersonalProperty",
                 specification: "Damaged {V}'s car during the incident described in Count 1, on or about {DATE}, by kicking it and leaving a dent.",
@@ -274,7 +271,7 @@ enum GroundedCharges {
                 evidence: EvidenceSeed(.physical, 2, "Dented Car Door", "Photographs of a dent in the car door, with a repair estimate of about $450."),
                 delta: 2))
         }
-        if law == "trespass2" && hasVictim && !remote && !still {
+        if law == "trespass2" && hasVictim && !remote && !still && has(["padlock", "fence", " shed", "outbuilding", "barn", " gate"]) {
             options.append(Pick(lawID: "injuryPersonalProperty",
                 specification: "Damaged {V}'s property while on it, on or about {DATE}, by breaking a padlock on an outbuilding.",
                 fact: "According to {V}, a padlock on an outbuilding was found broken after {DL} had been on the property.",

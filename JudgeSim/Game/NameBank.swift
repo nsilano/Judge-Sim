@@ -33,7 +33,7 @@ enum NameBank {
         "Dalia", "Damon", "Dana", "Daphne", "Darius", "Deandre", "Denise", "Devon", "Dolores", "Dominic",
         "Donovan", "Dorothy", "Earl", "Ebony", "Eduardo", "Eleanor", "Elijah", "Eloise", "Emeka", "Emmett",
         "Enrique", "Esther", "Ezra", "Felicia", "Fernando", "Fiona", "Floyd", "Gabriel", "Gemma", "Gilbert",
-        "Gloria", "Gordon", "Gwen", "Harold", "Harriet", "Hector", "Hollis", "Hugo", "Irene", "Ivan",
+        "Gloria", "Gordon", "Gwen", "Harold", "Harriet", "Hector", "Hugo", "Irene", "Ivan",
         "Jacinta", "Jada", "Jalen", "Janelle", "Jasper", "Javier", "Jerome", "Jillian", "Joaquin", "Josephine",
         "Julius", "Kai", "Kara", "Keith", "Kendra", "Kiara", "Kofi", "Lamar", "Lana", "Latoya",
         "Lawrence", "Leon", "Leonora", "Lionel", "Lorena", "Lucas", "Lydia", "Mabel", "Mason", "Matteo",

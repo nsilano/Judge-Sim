@@ -506,7 +506,7 @@ extension StoryCases {
         law: "massViolenceThreat",
         threshold: 7,
         spec: "Threatened to commit mass violence on educational property, on {DATE}.",
-        ages: 18...60,
+        ages: 19...19,
         victim: false,
         summary: "A post appeared on {DATE} promising a shooting at a high school football game. The account traced to a family computer belonging to {D}, a nineteen-year-old. {DL} says a younger sibling posted it as a joke.",
         state: [E(.digital, 3, "Post", "'Friday night they won't forget.'"), E(.digital, 3, "Account Trace", "Traced to a computer in {D}'s home."), E(.document, 2, "Sibling Interview", "The sibling denies posting.")],

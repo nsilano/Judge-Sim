@@ -29,7 +29,7 @@ struct RecordsView: View {
 
     /// The filters across the top of People.
     enum PeopleChip: String, CaseIterable, Identifiable {
-        case all, pinned, custody, probation, awaiting, postRelease, free, returning, violations, appeals, archived
+        case all, pinned, custody, probation, awaiting, postRelease, free, violations, appeals, archived
         var id: String { rawValue }
         var label: String {
             switch self {
@@ -40,7 +40,6 @@ struct RecordsView: View {
             case .awaiting: return "Awaiting trial"
             case .postRelease: return "Post-release"
             case .free: return "At liberty"
-            case .returning: return "Returning"
             case .violations: return "Violations"
             case .appeals: return "Appeal pending"
             case .archived: return "Archived"
@@ -55,7 +54,6 @@ struct RecordsView: View {
             case .awaiting: return "hourglass"
             case .postRelease: return "figure.walk.departure"
             case .free: return "figure.walk"
-            case .returning: return "arrow.uturn.left"
             case .violations: return "exclamationmark.triangle.fill"
             case .appeals: return "building.columns.fill"
             case .archived: return "archivebox"
@@ -389,7 +387,6 @@ struct RecordsView: View {
         case .awaiting: return awaiting.contains(person.id)
         case .postRelease: return PeopleFilter.postRelease.includes(person, game: game)
         case .free: return !archived && PeopleFilter.free.includes(person, game: game)
-        case .returning: return PeopleFilter.returning.includes(person, game: game)
         case .violations: return PeopleFilter.violations.includes(person, game: game)
         case .appeals: return PeopleFilter.appeals.includes(person, game: game)
         case .archived: return archived
@@ -617,14 +614,11 @@ private struct CareerLedgerView: View {
     var body: some View {
         let trials = game.history.filter { $0.resolvedKind == "trial" }
         let s = game.stats
-        // A retrial of the same case isn't a defendant returning.
-        let firstHeard = Dictionary(trials.map { ($0.docket, $0.date) }, uniquingKeysWith: { min($0, $1) })
         List {
             Section("Verdicts") {
                 ledgerRow("Convictions at trial", trials.filter { $0.outcome.contains("Guilty") && !$0.outcome.contains("plea)") && !$0.outcome.contains("No contest") }.count)
                 ledgerRow("Acquittals and dismissals at trial", trials.filter { $0.outcome.hasPrefix("Not guilty") || $0.outcome.hasPrefix("Dismissed") || $0.outcome.hasPrefix("All counts dismissed") }.count)
                 ledgerRow("Guilty pleas", trials.filter { $0.outcome.contains("plea)") || $0.outcome.contains("No contest") }.count)
-                ledgerRow("Returning defendants", trials.filter { $0.returningDefendant && $0.date <= (firstHeard[$0.docket] ?? $0.date) }.count)
                 ledgerRow("Exonerations", s.exonerations)
             }
             Section("Sentencing") {

@@ -220,8 +220,9 @@ struct HearingView: View {
         VStack(alignment: .leading, spacing: 8) {
             // Holding the violation for the new case is only a choice when the new case is in this court, and while that case is
             // undecided no sentence is activated or served: the probationer stays on the hold until the new case is decided.
+            // A new offense or absconding is not a technical violation: confinement in response to violation (CRV) and quick dips are not available for it (G.S. 15A-1344(d2)).
             ForEach(HearingDecision.allCases.filter { d in
-                h.newCaseDocket == nil ? d != .holdForNewCase : ![.revoke, .crv, .quickDip].contains(d)
+                h.newCaseDocket == nil ? (d != .holdForNewCase && !((h.absconded || h.newCriminalConduct) && [.crv, .quickDip].contains(d))) : ![.revoke, .crv, .quickDip].contains(d)
             }, id: \.self) { decision in
                 ChoiceRow(title: decision.label,
                           subtitle: decision == .crv ? "\(ViolationHearings.crvDays(h)) days here. " + decision.detail

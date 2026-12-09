@@ -234,6 +234,8 @@ struct ProbationTerm: Codable, Hashable {
     var supervised: Bool?
     var conditions: [String]?
     var monthlyObligation: Int?
+    /// The part of the monthly payment that is restitution to a victim; remitting fees never touches it.
+    var restitutionMonthly: Int?
     var violationRisk: Double?
     var crvCount: Int?
     var treatmentNeed: TreatmentNeed?

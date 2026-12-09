@@ -209,7 +209,7 @@ extension StoryCases {
         primaryLaw: "felonFirearm", lesserLaw: nil, threshold: 2, lesserThreshold: 1,
         specification: "Having been convicted of a felony, possessed a handgun.",
         secondary: [
-            SecondaryCharge(lawID: "concealedWeapon", specification: "Carried a concealed handgun about {D.his} person in a vehicle without a permit.", chance: 1.0, threshold: 1)
+            SecondaryCharge(lawID: "concealedWeapon", specification: "Possessed a concealed handgun under the passenger seat of a vehicle.", chance: 1.0, threshold: 1)
         ],
         ageRange: 27...40, occupations: ["line cook"], forcedPriorOffenses: ["PWISD Cocaine@9"], hasVictim: false,
         summaries: [

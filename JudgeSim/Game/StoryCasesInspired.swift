@@ -63,7 +63,7 @@ extension StoryCases {
                         exam: [
                             .direct("What is your specialty?", "\"Mental illness in pregnancy and after birth. I direct a perinatal psychiatry unit and have treated more than two hundred patients with postpartum psychosis.\""),
                             .direct("What is postpartum psychosis?", "\"A rare psychiatric emergency, one or two in a thousand births. Delusions, sometimes hallucinations, often a belief that the children are doomed or in danger. It can come and go within a single day.\""),
-                            .direct("What is your opinion?", "\"That {DL} was in a postpartum psychosis with a fixed delusion that something terrible was coming for the children, and that death was a rescue. In that delusion, {DL} did not experience the act as wrong. {DL} experienced it as the only right thing left.\""),
+                            .direct("What is your opinion?", "\"That {DL} was in a postpartum psychosis with a fixed delusion that something terrible was coming for the children, and that death was a rescue. In that delusion, {D.he} did not experience the act as wrong. {DL} experienced it as the only right thing left.\""),
                             .direct("What about 'I knew people would say it was wrong'?", "\"That's someone recognizing that other people don't share the delusion, not someone believing it's wrong. It's common in psychotic parents, and tragic.\""),
                             .cross("{DL} arranged the spouse's absence.", "\"Delusions can drive careful planning. That's why this illness is so dangerous.\""),
                             .cross("You testify mostly for the defense?", "\"In criminal cases, mostly. Prosecutors rarely call perinatal specialists.\"")

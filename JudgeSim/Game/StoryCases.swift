@@ -426,7 +426,7 @@ enum StoryCases {
                         exam: [
                             .direct("What did you find when you arrived?", "\"I got there at 1:22 a.m. {V} came to the door holding a towel to the neck, crying, voice raspy. In the kitchen a cast-iron skillet was on the floor with the handle cracked off, and a chair was knocked over.\""),
                             .direct("What did you see on {V}?", "\"Red marks on both sides of the neck, under the jaw, and what looked like fingernail scrapes. {VL}'s eyes were bloodshot. I photographed everything.\""),
-                            .direct("What did {DL} say?", "\"That {VL} came at {DL} with the skillet and {D.he} grabbed {VL} to stop it. {DL} said, 'I had to hold {VL} off me.' I asked where {DL}'s hands were. {DL} said 'on {VL}'s shoulders, maybe the neck, I don't know.'\""),
+                            .direct("What did {DL} say?", "\"That {VL} came at {DL} with the skillet and {D.he} grabbed {VL} to stop it. {D.He} said, 'I had to hold {VL} off me.' I asked where {DL}'s hands were. {D.He} said 'on {VL}'s shoulders, maybe the neck, I don't know.'\""),
                             .direct("Who was arrested?", "\"{DL}. Under our policy I have to identify the primary aggressor. Strangulation is the more serious injury, and {VL} was the one locked in a bathroom calling for help.\""),
                             .cross("My client had four scratches on the face and a bruised forearm?", "\"Yes. Fresh ones. The scratches were fresh, and so was the bruise.\""),
                             .cross("{V} told you on camera that {V.he} tried to hit {DL} with the pan?", "\"{VL} said 'I tried to hit them with the pan after.' After.\""),
@@ -660,7 +660,7 @@ enum StoryCases {
                             .direct("What is your relationship to {V}?", "\"My aunt is my late mother's sister. I'm the only family left. I live outside Columbus and I hold the power of attorney, though I'd never had to use it before the fall.\""),
                             .direct("How did you find out about the money?", "\"When my aunt was in the hospital I went through the mail to pay bills. The savings account had nine thousand dollars in it. When my uncle died there was close to eighty.\""),
                             .direct("What kind of person is your aunt with money?", "\"Careful. Mill supervisor for thirty-four years. Clipped coupons, saved string. She bought one car in a lifetime and drove it twenty years. A gift of twenty thousand dollars to anyone is unimaginable.\""),
-                            .direct("Did you talk to your aunt about it?", "\"I asked if she had bought {DL} a car. She looked confused and asked me who {DL} was. A minute later she said {DL} was a sweetheart who did {VL}'s hair. {VL} goes in and out.\""),
+                            .direct("Did you talk to your aunt about it?", "\"I asked if she had bought {DL} a car. She looked confused and asked me who {D.he} was. A minute later she said {DL} was a sweetheart who did {VL}'s hair. {VL} goes in and out.\""),
                             .cross("You visited your aunt twice in three years?", "\"Twice in person. I called every Sunday.\""),
                             .cross("{VL} told you on the phone {V.he} was lonely?", "\"Often. That's why I paid for an aide.\""),
                             .cross("You're the sole heir under {VL}'s will?", "\"I am. I'm not here about the inheritance. I'm here because somebody took advantage of my aunt.\""),
@@ -672,7 +672,7 @@ enum StoryCases {
                         weight: 2, lay: false,
                         exam: [
                             .direct("What is your role?", "\"I'm a social worker with the Department of Social Services, Adult Protective Services. I've investigated financial exploitation reports for eight years.\""),
-                            .direct("What did you find?", "\"Checks written in {DL}'s handwriting with only {VL}'s signature, a vehicle in {DL}'s name paid for by {VL}, and cash withdrawals during {DL}'s shifts. {VL} could not tell me the account balance, the year, or the purpose of any of the checks.\""),
+                            .direct("What did you find?", "\"Checks written in {DL}'s handwriting with only {VL}'s signature, a vehicle in {D.his} name paid for by {VL}, and cash withdrawals during {DL}'s shifts. {VL} could not tell me the account balance, the year, or the purpose of any of the checks.\""),
                             .direct("Why does it matter who wrote the checks?", "\"When a caregiver fills out the check and the older adult only signs, it tells me the caregiver is driving the transaction. Combined with cognitive decline and isolation, that's the textbook pattern.\""),
                             .direct("Did {VL} understand what was happening, in your judgment?", "\"Not consistently. On my second visit {VL} said the car was for a church raffle. On my third {VL} didn't remember the car at all.\""),
                             .cross("You never saw the handwritten note or the video before charges were filed?", "\"No. They came from the defense.\""),
@@ -912,7 +912,7 @@ enum StoryCases {
                         exam: [
                             .direct("What did you do at {BIZ}?", "\"Scheduling, billing, ordering. I was there six years until it closed.\""),
                             .direct("What happened after the supplier went bankrupt?", "\"Everything fell apart. We'd prepaid for six kitchens with Tidewater. That money was just gone. {DL} took out a second mortgage to keep the crew paid. {DL} wasn't sleeping.\""),
-                            .direct("Was {DL} trying to take people's money and run?", "\"No. {DL} was trying to finish everyone's job, one at a time, with whatever came in. It was a terrible way to do it. But {DL} didn't go anywhere. {DL} still lives in the same house.\""),
+                            .direct("Was {DL} trying to take people's money and run?", "\"No. {DL} was trying to finish everyone's job, one at a time, with whatever came in. It was a terrible way to do it. But {D.he} didn't go anywhere. {DL} still lives in the same house.\""),
                             .cross("You handled the ordering. Did you order cabinets for {VL}'s kitchen?", "\"No. By then I wasn't placing any orders; we didn't have credit anywhere.\""),
                             .cross("So when {DL} texted that the cabinets were on order, that wasn't true?", "\"Not from my end. {DL} might have been talking to another supplier. I don't know.\"")
                         ])
@@ -1160,7 +1160,7 @@ enum StoryCases {
                         weight: 1, lay: true,
                         exam: [
                             .direct("Where was {DL} that night?", "\"At my apartment. We got takeout around nine, watched a show, and went to bed around midnight. {DL} was there when I got up for work at six.\""),
-                            .direct("Why would {DL}'s phone go quiet?", "\"Because {DL} was asleep. {DL} games on that phone half the night when {D.he} can't sleep. That night {DL} slept.\""),
+                            .direct("Why would {DL}'s phone go quiet?", "\"Because {DL} was asleep. {D.He} games on that phone half the night when {D.he} can't sleep. That night {DL} slept.\""),
                             .cross("You were asleep from midnight to six?", "\"Out cold. I work a five a.m. shift.\""),
                             .cross("So you can't say whether {DL} left between 1:30 and 3?", "\"I'd have felt the bed. I'm a light sleeper.\""),
                             .cross("You love {DL} and don't want {D.him} to go to prison?", "\"Yes. That doesn't make me a liar.\"")
@@ -1242,7 +1242,7 @@ enum StoryCases {
                         weight: 1, lay: true,
                         exam: [
                             .direct("Why did you have a protective order?", "\"Last spring {DL} shoved me into a wall during an argument in front of our daughter. I went to court and got the order. I didn't want our daughter growing up like that.\""),
-                            .direct("What happened that evening?", "\"I heard knocking, and it was {DL}. I told {DL} through the door I'd call the police. {DL} said just give me the medicine and the clothes. I opened the door a few inches and {DL} pushed it open.\""),
+                            .direct("What happened that evening?", "\"I heard knocking, and it was {DL}. I told {D.him} through the door I'd call the police. {DL} said just give me the medicine and the clothes. I opened the door a few inches and {D.he} pushed it open.\""),
                             .direct("Then what?", "\"We argued in the kitchen. I was opening a box from the pharmacy with the cutter and I put it down. {DL} picked it up and I grabbed {D.his} wrist and then my arm was open. There was blood everywhere.\""),
                             .direct("How has the injury affected you?", "\"I've got two fingers that don't feel anything. I do hair for a living. I'm still learning to hold the shears.\""),
                             .cross("You texted {DL} that afternoon to come get the things in person.", "\"I said come get them. I meant through my sister like the order says.\""),
@@ -1373,7 +1373,7 @@ enum StoryCases {
                         weight: 1, lay: true,
                         exam: [
                             .direct("How was {VL} by the end of the party?", "\"Gone. I had to hold {VL}'s hair while {V.he} threw up in the bathroom around 12:45. {VL} couldn't stand without leaning on the wall.\""),
-                            .direct("What happened when {VL} left?", "\"{DL} said 'I'll take {VL} home.' I said I'd take {V.him}. {DL} said {D.his} place was closer and {VL} could sleep it off there. {VL} was leaning on {DL}. I let it happen. I think about that every day.\""),
+                            .direct("What happened when {VL} left?", "\"{DL} said 'I'll take {VL} home.' I said I'd take {V.him}. {D.He} said {D.his} place was closer and {VL} could sleep it off there. {VL} was leaning on {DL}. I let it happen. I think about that every day.\""),
                             .cross("{VL} said {V.he} wanted to go with {DL}?", "\"{VL} said 'I'm fine, I'm going with {DL}.' {VL} was slurring it.\""),
                             .cross("You'd also been drinking that night?", "\"Some. Not like {VL}, though. I'd had a few, and that was it.\"")
                         ])
