@@ -128,7 +128,7 @@ enum NewsDesk {
         if !convicted && f.custodyDays > 0 { options.append("\(f.last) had been held in the Hollis County Detention Center for \(f.custodyDays) day\(f.custodyDays == 1 ? "" : "s").") }
         if f.returning { options.append("It was not \(f.last)'s first case in Judge \(f.judge)'s courtroom.") }
         if f.mediaAttention >= 3 { options += ["Television trucks lined the street outside the courthouse.", "The gallery was full an hour before court opened."] }
-        if options.isEmpty { options = ["The case was heard over \(rng.int(1...3)) day\(rng.chance(0.5) ? "s" : "")."] }
+        if options.isEmpty { let days = rng.int(1...3); options = ["The case was heard over \(days) day\(days == 1 ? "" : "s")."] }
         return rng.pick(options)
     }
 

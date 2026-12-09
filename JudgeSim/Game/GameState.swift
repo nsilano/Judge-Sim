@@ -327,6 +327,8 @@ final class GameState: ObservableObject {
             person.status != .incarcerated && person.profile != nil
                 && person.priors.contains { $0.fromThisCourt && $0.sentence.contains("active") }
                 && (person.appearances.last?.date ?? date) < ninetyDays
+                // Out of custody for a stretch of months, not weeks or years, and not back inside.
+                && (person.lastReleased.map { $0 < ninetyDays && $0 > (CourtCalendar.calendar.date(byAdding: .day, value: -540, to: date) ?? date) } ?? false)
         }
         let snapshot = NewsDesk.WeekSnapshot(
             paper: county.newspaper, county: county, judge: lastName(judgeName), date: date,
@@ -338,7 +340,7 @@ final class GameState: ObservableObject {
             reversals: appeals.filter(\.wasReversed).count,
             harshShare: sentenced < 4 ? 0 : Double(stats.abovePresumptive) / Double(sentenced),
             lenientShare: sentenced < 4 ? 0 : Double(stats.belowPresumptive) / Double(sentenced),
-            recentHeadlines: Set(news.prefix(80).map(\.headline)),
+            recentHeadlines: Set(news.prefix(600).map(\.headline)),
             waiting: trialsInPipeline, oldestWaitDays: scheduled.map { CourtCalendar.calendar.dateComponents([.day], from: date, to: $0.date).day ?? 0 }.max() ?? 0)
         for item in NewsDesk.weekly(snapshot, rng: &rng) {
             // A new prosecutor joins the District Attorney's office: the courthouse roster gets the name, so the
@@ -699,6 +701,9 @@ final class GameState: ObservableObject {
     var nextCourtDate: Date { nextSittingDay(after: today?.date ?? currentDate) }
 
     /// The first day on or after this date that the judge sits.
+    /// While the world moves to the next sitting day, the docket on screen is the finished one: nothing is set on it.
+    private var worldCursor: Date?
+
     func nextSittingDay(onOrAfter date: Date) -> Date {
         let cal = CourtCalendar.calendar
         var day = cal.startOfDay(for: date)
@@ -777,6 +782,7 @@ final class GameState: ObservableObject {
             if newWeek {
                 closeWeek(endingBefore: cursor)
             }
+            worldCursor = cursor
             Profile.measure("advanceWorld") { advanceWorld(to: cursor, weekly: newWeek) }
             Profile.measure("resolveInvestigations") { resolveInvestigations(on: cursor) }
             Profile.measure("creditWaitingJailTime") { creditWaitingJailTime(through: cursor) }
@@ -791,6 +797,7 @@ final class GameState: ObservableObject {
                 Profile.measure("publishDailyPaper") { publishDailyPaper(on: cursor, rng: &rng) }
             }
         }
+        worldCursor = nil
         if leaveDays >= 3, let judgeName {
             var summary = ["Judge \(lastName(judgeName)) returned to the bench after \(leaveDays) court day\(leaveDays == 1 ? "" : "s") away."]
             let released = stats.releasedFromPrison - releasedBefore
@@ -918,6 +925,17 @@ final class GameState: ObservableObject {
         for item in due {
             var c = item.courtCase
             c.sessionDate = date
+            // Someone already serving a sentence is charged where they are: no arrest, no bond hearing, straight to arraignment.
+            if let inmate = person(c.defendant.personID), inmate.status == .incarcerated, (inmate.releaseDate ?? .distantPast) > date {
+                if var bg = c.background {
+                    bg.onRelease = false
+                    bg.bondStatus = "In the \(county.name) jail serving a sentence; held on this charge as well."
+                    c.background = bg
+                }
+                log(.arrest, c, on: item.arrest, "Charged with \(chargeList(c)) while in custody serving a sentence; no arrest was needed.")
+                queueArraignment(c, note: item.note ?? "Charged while in custody.", on: date)
+                continue
+            }
             // Everyone arrested is held until the judge sets conditions of release at the next calendar call.
             if var bg = c.background {
                 bg.onRelease = false
@@ -1017,7 +1035,7 @@ final class GameState: ObservableObject {
     /// A release that went wrong, dated when it happened, so the lawyers can cite it afterward.
     private func recordFallout(_ c: CourtCase, kind: String, condition: String, on date: Date) {
         let worst = c.charges.compactMap { $0.law.ncClass }.min { $0.severity < $1.severity }
-        let tier = JudgeMemory.tier(category: c.category, felony: worst?.isFelony ?? false)
+        let tier = JudgeMemory.tier(category: c.charges.first?.law.category ?? c.category, felony: worst?.isFelony ?? false)
         memory.recordFallout(Fallout(date: date, tier: tier, kind: kind, who: c.defendant.lastName, condition: condition))
     }
 
@@ -1328,6 +1346,11 @@ final class GameState: ObservableObject {
             /// Puts the defendant back in the jail on this case, or out again the same day on a doubled bond they can make. Returns the note for the docket, or nil when nothing applies.
             func rejail(_ c: inout CourtCase) -> String? {
                 guard c.id == r.caseID, var bg = c.background, !bg.isJailed else { return nil }
+                // The missed court date comes first in the file: the order for arrest follows it.
+                if r.arrestText.hasPrefix("Missed a court date") {
+                    log(.court, c, on: cal.date(byAdding: .day, value: -3, to: r.date) ?? r.date,
+                        "Failed to appear at a court date; an order for arrest was issued (G.S. 15A-305).")
+                }
                 if let bond = r.bond, let cash = bg.canPost,
                    BailMoney(cash: cash, feeRate: bg.bondsmanRate ?? 0.15, bondsman: bg.bondsmanWilling ?? false, ceiling: bg.bondsmanCeiling ?? 250_000).canMake(bond) {
                     let dbl = r.status.contains("Bond doubled") ? "doubled " : ""
@@ -1373,18 +1396,21 @@ final class GameState: ObservableObject {
         for item in heldCases where item.until <= cal.startOfDay(for: date) {
             var c = item.courtCase
             var logged = item.note
+            let daysBefore = c.background?.custodyDays ?? 0
             if item.atHospital {
                 let days = max(0, cal.dateComponents([.day], from: cal.startOfDay(for: item.since), to: item.until).day ?? 0)
                 // Held on a bond, the jail days already count; anyone else is credited for the days at the hospital (G.S. 15-196.1).
                 if c.background?.isJailed == true { creditJailTime(&c, through: item.until) }
                 else if days > 0, var bg = c.background { bg.custodyDays += days; c.background = bg }
-                if days > 0 { logged += " The \(days) day\(days == 1 ? "" : "s") at the hospital count as time served." }
+                // The line states the days actually credited, so it agrees with the custody total.
+                let credited = (c.background?.custodyDays ?? 0) - daysBefore
+                if credited > 0 { logged += " The \(credited) day\(credited == 1 ? "" : "s") at the hospital count as time served." }
             } else {
                 creditJailTime(&c, through: item.until)
             }
             c.sessionDate = item.until
             log(.court, c, on: item.until, logged)
-            awaitCase(c, note: item.note, on: item.until)
+            awaitCase(c, note: item.note, on: item.until, logIt: false)
         }
         heldCases.removeAll { $0.until <= cal.startOfDay(for: date) }
     }
@@ -1775,7 +1801,7 @@ final class GameState: ObservableObject {
                         + awaiting.map(\.entry)
                     let waiting = pool.compactMap { entry -> CourtCase? in
                         guard case .trial(let c) = entry.matter, !claimed.contains(c.id),
-                              c.templateKey.hasPrefix("story.") else { return nil }
+                              c.templateKey.hasPrefix("story.") || kind == .capacity else { return nil }
                         // A defense asks to continue a case that has been around a while, and says truthfully which
                         // continuance it would be.
                         if kind == .continuance {
@@ -1946,7 +1972,7 @@ final class GameState: ObservableObject {
                         let candidate = freshCase(on: date, arrest: execution, incidentBefore: kind == .bloodDraw ? 0...0 : 5...30, categories: kind.categories, rng: &rng, excluding: &usedPeople)
                         if kind != .bloodDraw || candidate?.charges.first.map({ CaseOrigin.impairedLaws.contains($0.law.id) }) == true { made = candidate; break }
                     }
-                    if var c = made {
+                    if var c = made, SearchWarrants.warrantFits(c, kind: kind) {
                         // Not arrested yet. Whether the defendant will be held or bonded out after the arrest is kept
                         // in onRelease until then.
                         if var bg = c.background {
@@ -2000,7 +2026,8 @@ final class GameState: ObservableObject {
                 for id in bondReviews {
                     // A defendant at the hospital can have conditions of release reviewed too.
                     let atHospital = heldCases.first { $0.atHospital && $0.courtCase.id == id }?.courtCase
-                    guard let c = pending.compactMap({ entry -> CourtCase? in
+                    // Anyone the jail roster lists can have a review set: waiting to plead, on a calendar, or on a screening hold, as well as on the trial docket.
+                    guard let c = heldForTrial().first(where: { $0.id == id }) ?? pending.compactMap({ entry -> CourtCase? in
                         if case .trial(let t) = entry.matter, t.id == id { return t } else { return nil }
                     }).first ?? atHospital, c.background?.isJailed == true,
                           !bondCall.matters.contains(where: { $0.personID == c.defendant.personID }) else { continue }
@@ -2207,9 +2234,11 @@ final class GameState: ObservableObject {
     }
 
     private func awaitCase(_ c: CourtCase, note: String, on date: Date, earliest: Date? = nil, reason: String? = nil,
-                           continuances: Int = 0) {
-        log(note.lowercased().contains("continued") ? .continued : .court, c, on: date,
-            note.lowercased().contains("trial date") ? note : note + " Waiting for a trial date.")
+                           continuances: Int = 0, logIt: Bool = true) {
+        if logIt {
+            log(note.lowercased().contains("continued") ? .continued : .court, c, on: date,
+                note.lowercased().contains("trial date") ? note : note + " Waiting for a trial date.")
+        }
         var entry = DocketEntry(matter: .trial(c), note: note)
         entry.continuances = continuances
         let cal = CourtCalendar.calendar
@@ -2260,7 +2289,7 @@ final class GameState: ObservableObject {
         guard let index = awaiting.firstIndex(where: { $0.id == id }) else { return }
         var item = awaiting.remove(at: index)
         let cal = CourtCalendar.calendar
-        let todayDate = today.map { cal.startOfDay(for: $0.date) } ?? cal.startOfDay(for: currentDate)
+        let todayDate = max(today.map { cal.startOfDay(for: $0.date) } ?? cal.startOfDay(for: currentDate), worldCursor.map { cal.startOfDay(for: $0) } ?? .distantPast)
         let day = nextSittingDay(onOrAfter: max(cal.startOfDay(for: date), todayDate))
         item.entry.note = ((item.entry.note ?? "") + " Set for trial on \(SentenceFormat.shortDate(day)).").trimmingCharacters(in: .whitespaces)
         if case .trial(let c) = item.entry.matter { log(.trialSet, c, on: todayDate, "Trial set for \(SentenceFormat.shortDate(day)).") }
@@ -2296,7 +2325,32 @@ final class GameState: ObservableObject {
     }
 
     /// The charge is dismissed: the case ends with no conviction, the defendant is free, and the paper reports it.
+    /// The new case of a probationer on a probation hold is over (judgment, dismissal): the violation is heard right after it.
+    private func endNewCaseHold(_ courtCase: CourtCase, convicted: Bool) {
+        endNewCaseHold(personID: courtCase.defendant.personID, docket: courtCase.docket,
+                       offense: courtCase.charges.map { $0.law.title.lowercasedPhrase }.joined(separator: " and "), seed: courtCase.seed, convicted: convicted)
+    }
+
+    private func endNewCaseHold(personID: UUID, docket: String, offense: String, seed: UInt64, convicted: Bool) {
+        let holdKey = personID.uuidString
+        guard probationHolds[holdKey] == docket else { return }
+        probationHolds[holdKey] = nil
+        // Only an older probation can be violated by this case: the probation this very judgment imposed cannot, and one already revoked is gone.
+        guard let person = people.first(where: { $0.id == personID }), let old = person.probation, old.docket != docket, old.tolledSince != nil else { return }
+        let when = SentenceFormat.shortDate(currentDate)
+        let text = !convicted
+            ? "the new case in this court (\(docket)) ended on \(when) without a conviction, but the State relies on the conduct itself, which the court need only be reasonably satisfied happened."
+            : "convicted of \(offense) in this court (\(docket)) on \(when)."
+        var vrng = SeededRNG(seed: seed ^ 0xFA11_0DE)
+        // A violation hearing already waiting on this person covers it; a second one is not filed.
+        if violationHearingPending(for: person.id) { return }
+        fileViolationReport(person, text: text, contact: false,
+                            note: "Probation violation set right after the new case (\(docket)) was decided.",
+                            on: currentDate, rng: &vrng)
+    }
+
     private func dismissCase(_ c: CourtCase, on date: Date, why: String) {
+        endNewCaseHold(c, convicted: false)
         log(.court, c, on: date, why)
         history.insert(CaseRecord(docket: c.docket, caption: c.caption, headline: c.headline, category: c.category, date: date,
                                   defendantID: c.defendant.personID, outcome: "Dismissed: the State's evidence did not reach the charge.",
@@ -2334,7 +2388,7 @@ final class GameState: ObservableObject {
     func suggestedDates() -> [(id: UUID, date: Date)] {
         var extra: [Date: Int] = [:]
         var out: [(id: UUID, date: Date)] = []
-        let start = nextSittingDay(onOrAfter: today?.date ?? currentDate)
+        let start = nextSittingDay(onOrAfter: max(today?.date ?? currentDate, worldCursor ?? .distantPast))
         for item in awaitingByUrgency {
             var day = nextSittingDay(onOrAfter: max(start, item.earliest ?? start))
             var found: Date?
@@ -2871,9 +2925,20 @@ final class GameState: ObservableObject {
     /// Days in custody can't run longer than the days since booking: the number a file was written with is capped by
     /// the booking on the court's own log.
     private func clampedCustodyDays(_ days: Int, for c: CourtCase, on date: Date) -> Int {
-        guard let booked = caseLog.last(where: { $0.docket == c.docket && $0.kind == .jailIn }) else { return max(1, days) }
+        let entries = caseLog.filter { $0.docket == c.docket && ($0.kind == .jailIn || $0.kind == .jailOut || $0.kind == .early) }
+        guard !entries.isEmpty, entries.contains(where: { $0.kind == .jailIn }) else { return max(1, days) }
         let cal = CourtCalendar.calendar
-        let possible = (cal.dateComponents([.day], from: cal.startOfDay(for: booked.date), to: cal.startOfDay(for: date)).day ?? 0) + 1
+        // Every stint in the jail on this case counts, not only the latest one: the days before a release and re-arrest still earn credit.
+        var possible = 0
+        var start: Date?
+        for e in entries {
+            if e.kind == .jailIn, start == nil { start = e.date }
+            else if e.kind != .jailIn, let from = start {
+                possible += max(0, cal.dateComponents([.day], from: cal.startOfDay(for: from), to: cal.startOfDay(for: e.date)).day ?? 0)
+                start = nil
+            }
+        }
+        if let from = start { possible += (cal.dateComponents([.day], from: cal.startOfDay(for: from), to: cal.startOfDay(for: date)).day ?? 0) + 1 }
         return max(1, min(days, max(1, possible)))
     }
 
@@ -3139,7 +3204,9 @@ final class GameState: ObservableObject {
                     }
                     let newName = fresh.defenseAttorney.components(separatedBy: ", ").first ?? fresh.defenseAttorney
                     let needs = (m.options.indices.contains(choice) && m.options[choice].contains("six weeks")) ? 6 : 3
-                    let note = "\(old) allowed to withdraw at the calendar call on \(heard); \(newName) \(retained && choice == 0 ? "hired" : "appointed")."
+                    let replaced = fresh.defenseAttorney != c.defenseAttorney
+                    let note = replaced ? "\(old) allowed to withdraw at the calendar call on \(heard); \(newName) \(retained && choice == 0 ? "hired" : "appointed")."
+                                        : "\(old)'s motion to withdraw was heard on \(heard), but no other lawyer was available to take the case, so \(old) stays as counsel of record."
                     if let picked = dates[m.id] {
                         // The judge picked the trial day. Too soon for the new lawyer, and the new lawyer asks for more time.
                         let days = CourtCalendar.calendar.dateComponents([.day], from: call.date, to: picked).day ?? 0
@@ -3282,11 +3349,23 @@ final class GameState: ObservableObject {
                         bg.custodyDays = max(1, clampedCustodyDays(bg.custodyDays, for: c, on: call.date))
                         bg.onRelease = false
                         bg.heldOnCourtBond = true
-                        bg.bondStatus = "Held on a probation hold since \(heard): " + (amount > 0 ? "the court set a $\(amount.formatted()) bond on this charge, but it" : "the court would have released on a written promise to appear, but that") + " doesn't free a probationer while the violation is pending. In custody for \(bg.custodyDays) day\(bg.custodyDays == 1 ? "" : "s")."
+                        let holdSince: String = {
+                            // The hold runs from the arrest that stopped the probation clock, however many bond reviews follow.
+                            if let stopped = people.first(where: { $0.id == c.defendant.personID })?.probation?.tolledSince {
+                                return SentenceFormat.shortDate(stopped)
+                            }
+                            // A later bond review keeps the date the hold began.
+                            let prefix = "Held on a probation hold since "
+                            if bg.bondStatus.hasPrefix(prefix), let colon = bg.bondStatus.firstIndex(of: ":") {
+                                return String(bg.bondStatus[bg.bondStatus.index(bg.bondStatus.startIndex, offsetBy: prefix.count)..<colon])
+                            }
+                            return heard
+                        }()
+                        bg.bondStatus = "Held on a probation hold since \(holdSince): " + (amount > 0 ? "the court set a $\(amount.formatted()) bond on this charge, but it" : "the court would have released on a written promise to appear, but that") + " doesn't free a probationer while the violation is pending. In custody for \(bg.custodyDays) day\(bg.custodyDays == 1 ? "" : "s")."
                         held.background = bg
                     }
-                    log(.bond, c, on: call.date, "Bond hearing: held on a probation hold pending the violation hearing.")
-                    (m.kind == .bondModification ? backInPlace : (firstUp ? arraign : schedule))(held, rng.int(5...8), "Held on a probation hold since \(heard).", 0)
+                    log(.bond, c, on: call.date, "Bond hearing: held on a probation hold while the probation violation is pending.")
+                    (m.kind == .bondModification ? backInPlace : (firstUp ? arraign : schedule))(held, rng.int(5...8), "Held on a probation hold pending the violation hearing.", 0)
                     continue
                 }
                 decideRelease(c, bond: bond, amount: amount, monitored: monitored, condition: condition, heard: heard, date: call.date,
@@ -3368,6 +3447,14 @@ final class GameState: ObservableObject {
                     // The case leaves the calendar until the hospital reports, about ten weeks out.
                     let cal = CourtCalendar.calendar
                     let found = cal.date(byAdding: .day, value: 7 * rng.int(9...11), to: call.date) ?? call.date
+                    // A misdemeanor with a few weeks of exposure can't be held up for a ten-week evaluation: the charge is dismissed
+                    // without prejudice (G.S. 15A-1008) rather than leaving the defendant in the hospital longer than any sentence.
+                    let misdemeanorDays = c.charges.compactMap { charge in charge.law.ncClass.flatMap { $0.isFelony ? nil : StructuredSentencing.misdemeanorCell($0, level: 3)?.maxDays } }
+                    let stay = cal.dateComponents([.day], from: call.date, to: found).day ?? 70
+                    if misdemeanorDays.count == c.charges.count, misdemeanorDays.reduce(0, +) < stay {
+                        dismissCase(c, on: call.date, why: "Capacity motion: the most the defendant could serve on \(c.charges.count == 1 ? "this misdemeanor" : "these misdemeanors") is \(misdemeanorDays.reduce(0, +)) days, less than the weeks a forensic evaluation takes. The charge was dismissed without prejudice (G.S. 15A-1008) and the defendant released.")
+                        break
+                    }
                     log(.court, c, on: call.date, "Forensic evaluation ordered at Central Regional Hospital (G.S. 15A-1002). The defendant is taken to the hospital, which counts as custody for time served (G.S. 15-196.1), and is off the jail roster until discharge; the case is off the calendar until the report.")
                     if rng.chance(0.25) {
                         pending.append(PendingEvent(due: found, news: NewsItem(
@@ -3470,7 +3557,7 @@ final class GameState: ObservableObject {
         bg.stateBondAsk = bond.stateAsk ?? bg.stateBondAsk
         // A bond motion has now been heard; the next one isn't filed for six weeks.
         bg.lastBondMotion = date
-        let kind = condition.contains("promise") ? "Written promise" : condition.contains("custody of") ? "Custody release"
+        let kind = condition.contains("promise") ? "Written promise" : (condition.contains("custody of") || condition.hasPrefix("release to") || condition.contains("designated")) ? "Custody release"
             : condition.contains("unsecured") ? "Unsecured bond" : condition.contains("house arrest") ? "Secured bond with house arrest" : "Secured bond"
         var kinds = stats.bondKinds ?? [:]
         kinds[kind, default: 0] += 1
@@ -3657,8 +3744,17 @@ final class GameState: ObservableObject {
                     people[index].releaseNote = newcomer.releaseNote ?? people[index].releaseNote
                 }
                 if var term = newcomer.probation {
-                    // Probation already running on another case runs alongside the new term rather than vanishing.
-                    if let earlier = people[index].probation, earlier.docket != term.docket {
+                    // A stopped term held for this very case stays the person's probation until its violation is heard right after.
+                    if let earlier = people[index].probation, earlier.docket != term.docket, earlier.tolledSince != nil,
+                       let holdDocket = probationHolds[newcomer.id.uuidString], newcomer.appearances.contains(where: { $0.docket == holdDocket }) {
+                        var kept = earlier
+                        kept.ends = max(kept.ends, term.ends)
+                        kept.suspendedSentence += "; also placed on probation in \(holdDocket) (\(term.suspendedSentence))"
+                        kept.conditions = Array(Set((kept.conditions ?? []) + (term.conditions ?? []))).sorted()
+                        kept.supervised = (kept.supervised ?? true) || (term.supervised ?? true)
+                        kept.activeMonths = max(kept.activeMonths, term.activeMonths)
+                        term = kept
+                    } else if let earlier = people[index].probation, earlier.docket != term.docket {
                         term.ends = max(term.ends, earlier.ends)
                         term.suspendedSentence += "; also on probation in \(earlier.docket) (\(earlier.suspendedSentence))"
                         term.conditions = Array(Set((term.conditions ?? []) + (earlier.conditions ?? []))).sorted()
@@ -3673,6 +3769,13 @@ final class GameState: ObservableObject {
             } else {
                 people.append(newcomer)
             }
+        }
+        // A plea that decides the case a probation hold was waiting on ends that hold and files the violation.
+        for newcomer in result.newPeople {
+            guard let holdDocket = probationHolds[newcomer.id.uuidString],
+                  let appearance = newcomer.appearances.first(where: { $0.docket == holdDocket }) else { continue }
+            endNewCaseHold(personID: newcomer.id, docket: holdDocket, offense: appearance.charges.lowercased(),
+                           seed: SeededRNG.stableHash(holdDocket), convicted: true)
         }
         // Someone the judge terminates from treatment court goes to a violation hearing on the probation.
         for m in call.matters where m.kind == .treatmentReview && m.options.count == 4 && choices[m.id] == 3 {
@@ -3803,10 +3906,19 @@ final class GameState: ObservableObject {
                 releaseDate = earlier.addingTimeInterval(activated.timeIntervalSince(currentDate))
                 releaseNote = "Consecutive to the sentence being served in \(before.custodyDocket ?? "the other case"); the activated sentence follows it."
             }
-            people[index].status = outcome.status
-            people[index].releaseDate = releaseDate
-            people[index].releaseNote = releaseNote
-            people[index].custodyDocket = outcome.status == .incarcerated ? appearance.docket : nil
+            // A hearing that doesn't revoke never frees someone who is serving another sentence (a plea imposed at the calendar call, say).
+            let servingOther = before.status == .incarcerated && outcome.status != .incarcerated
+                && (before.releaseDate ?? .distantPast) > currentDate && before.releaseDate != .distantFuture
+            if servingOther {
+                people[index].status = before.status
+                people[index].releaseDate = before.releaseDate
+                people[index].releaseNote = before.releaseNote
+            } else {
+                people[index].status = outcome.status
+                people[index].releaseDate = releaseDate
+                people[index].releaseNote = releaseNote
+                people[index].custodyDocket = outcome.status == .incarcerated ? appearance.docket : nil
+            }
             // Probation that was stopped by a new arrest resumes, extended by the days lost, unless the violation is still being held.
             var resumed = outcome.probation
             if var term = resumed, let since = term.tolledSince, !outcome.holdForNewCase {
@@ -3927,7 +4039,7 @@ final class GameState: ObservableObject {
             // Only a ruling worth recalling: a lenient one, or someone held without bond.
             if !entries.contains(where: { $0.kind == .callback && $0.name == person.name }),
                let past = entries.last(where: { $0.name == person.name && ($0.kind == .heldWithoutBond || $0.flags.contains { Self.lenientFlags.contains($0) }) }),
-               (CourtCalendar.calendar.dateComponents([.day], from: past.date, to: date).day ?? 0) >= 30 {
+               (30...300).contains(CourtCalendar.calendar.dateComponents([.day], from: past.date, to: date).day ?? 0) {
                 let decision = past.detail.components(separatedBy: " — ").first ?? past.detail
                 let charge = newCase.charges.first?.law.title.lowercasedPhrase ?? "a new charge"
                 post(NewsItem(date: min(date, currentDate), kind: .community,
@@ -4036,7 +4148,8 @@ final class GameState: ObservableObject {
         let horizon = cal.date(byAdding: .day, value: 6, to: date) ?? date
         var out: [CalendarMatter] = []
         for index in people.indices where people[index].status == .probation && !used.contains(people[index].id) {
-            guard let term = people[index].probation, term.treatmentCourt != nil, term.courtGraduated != true else { continue }
+            guard let term = people[index].probation, term.treatmentCourt != nil, term.courtGraduated != true,
+                  term.tolledSince == nil, probationHolds[people[index].id.uuidString] == nil else { continue }
             if term.courtReviewDue == nil {
                 let start = term.starts ?? people[index].appearances.last?.date ?? date
                 people[index].probation?.courtReviewDue = cal.date(byAdding: .day, value: 42, to: start)
@@ -4287,7 +4400,10 @@ final class GameState: ObservableObject {
                                     flags: [outcome.convicted ? "convicted" : "acquitted"]
                                         + (activeImposed ? ["active"] : (outcome.newProbation != nil && outcome.convicted ? ["probation"] : []))
                                         + (violentCase ? ["violent"] : [])), seed: seedBase)
-        if outcome.convicted && violentCase { standing(.convictedViolent, "Conviction in a violent case — \(who)") }
+        // What counts is what the defendant was convicted of, not only what was charged.
+        let convictedOffenses = outcome.newPriors.filter { $0.docket == courtCase.docket }.map(\.offense) + [outcome.newProbation?.offense].compactMap { $0 }
+        let convictedViolent = convictedOffenses.isEmpty ? violentCase : convictedOffenses.contains { Corrections.soundsViolent($0) }
+        if outcome.convicted && convictedViolent { standing(.convictedViolent, "Conviction in a violent case — \(who)") }
         if let arrested = courtCase.investigation?.facts?.arrest,
            (CourtCalendar.calendar.dateComponents([.day], from: arrested, to: currentDate).day ?? 999) <= 120 {
             standing(.swiftJustice, "Case decided within four months of the arrest — \(who)")
@@ -4295,7 +4411,7 @@ final class GameState: ObservableObject {
         if outcome.stayAwayOrder != nil { standing(.victimProtected, "Ordered to stay away from the victim — \(who)") }
         if activeImposed { stats.activeSentences += 1 } else if outcome.newProbation != nil && outcome.convicted {
             stats.suspendedSentences += 1
-            if violentCase && felonyCase { standing(.probationViolent, "Probation for a violent felony — \(who)") }
+            if let term = outcome.newProbation, term.isFelony, convictedViolent, Corrections.soundsViolent(term.offense) || felonyCase && convictedOffenses.isEmpty { standing(.probationViolent, "Probation for a violent felony — \(who)") }
         }
         if var day = today {
             var tally = day.tally ?? CourtDay.Tally()
@@ -4370,6 +4486,18 @@ final class GameState: ObservableObject {
                     probation = earlier
                 }
             }
+            // A probationer held for this new case keeps the old, stopped term until its violation is heard right after this case:
+            // a new term from this judgment joins it rather than replacing it.
+            if probationHolds[d.personID.uuidString] == courtCase.docket, var kept = before.probation, kept.docket != courtCase.docket, kept.tolledSince != nil {
+                if let new = outcome.newProbation, outcome.convicted {
+                    kept.ends = max(kept.ends, new.ends)
+                    kept.suspendedSentence += "; also placed on probation in \(courtCase.docket) (\(new.suspendedSentence))"
+                    kept.conditions = Array(Set((kept.conditions ?? []) + (new.conditions ?? []))).sorted()
+                    kept.supervised = (kept.supervised ?? true) || (new.supervised ?? true)
+                    kept.activeMonths = max(kept.activeMonths, new.activeMonths)
+                }
+                probation = kept
+            }
             people[index].probation = probation
             if people[index].status == .free && probation != nil { people[index].status = .probation }
 
@@ -4432,23 +4560,7 @@ final class GameState: ObservableObject {
             // A first-time defendant who is convicted answers to their board too.
             applyProfessionalConsequences(personIndex: people.count - 1, courtCase: courtCase, outcome: outcome)
         }
-        // The new case of a probationer on a probation hold is over: the violation is heard right after it.
-        let holdKey = d.personID.uuidString
-        if probationHolds[holdKey] == courtCase.docket {
-            probationHolds[holdKey] = nil
-            // Only an older probation can be violated by this case: the probation this very judgment imposed cannot, and one already revoked is gone.
-            if let person = people.first(where: { $0.id == d.personID }), let old = person.probation, old.docket != courtCase.docket, old.tolledSince != nil {
-                let offense = courtCase.charges.map { $0.law.title.lowercasedPhrase }.joined(separator: " and ")
-                let when = SentenceFormat.shortDate(currentDate)
-                let text = outcome.newPriors.isEmpty
-                    ? "the new case in this court (\(courtCase.docket)) ended on \(when) without a conviction, but the State relies on the conduct itself, which the court need only be reasonably satisfied happened."
-                    : "convicted of \(offense) in this court (\(courtCase.docket)) on \(when)."
-                var vrng = SeededRNG(seed: courtCase.seed ^ 0xFA11_0DE)
-                fileViolationReport(person, text: text, contact: false,
-                                    note: "Probation violation set right after the new case (\(courtCase.docket)) was decided.",
-                                    on: currentDate, rng: &vrng)
-            }
-        }
+        endNewCaseHold(courtCase, convicted: !outcome.newPriors.isEmpty)
         // The verdict and what it means for custody, on the case's and the person's timeline.
         log(.verdict, courtCase, on: currentDate, outcome.appearanceSummary)
         if let p = people.first(where: { $0.id == d.personID }) {
@@ -5439,8 +5551,14 @@ final class GameState: ObservableObject {
 
     /// The charges, in words: "second-degree trespass", "driving while impaired and open container", "robbery, assault and 2 more".
     func chargeList(_ c: CourtCase) -> String {
-        var seen = Set<String>()
-        let titles = c.charges.map { $0.law.title.lowercasedPhrase }.filter { seen.insert($0).inserted }
+        var order: [String] = []
+        var counts: [String: Int] = [:]
+        for ch in c.charges {
+            let t = ch.law.title.lowercasedPhrase
+            if counts[t] == nil { order.append(t) }
+            counts[t, default: 0] += 1
+        }
+        let titles = order.map { (counts[$0] ?? 1) > 1 ? "\($0) (\(counts[$0] ?? 1) counts)" : $0 }
         switch titles.count {
         case 0: return "the charges"
         case 1: return titles[0]
@@ -5517,7 +5635,7 @@ final class GameState: ObservableObject {
         return JailInmate(personID: d.personID, caseID: c.id, name: d.name, age: d.age, docket: c.docket, charge: charge,
                                  kind: .pretrial, since: since, releaseDate: nil, bedDate: nil, bond: c.background?.bondStatus,
                                  violent: violent, felony: felony, priors: d.priors.count,
-                                 risk: Corrections.risk(violent: violent, felony: felony, priors: d.priors.count, orders: orders, failures: failures),
+                                 risk: Corrections.risk(violent: violent, felony: felony, priors: d.priors.count, orders: orders, failures: failures, charge: charge),
                                  flags: flags, releasable: !(c.background?.bondStatus.hasPrefix("Held without bond") ?? false)
                                     && probationHolds[d.personID.uuidString] == nil
                                     && !c.charges.contains { charge in charge.law.ncClass.map { [NCClass.A, .B1, .B2, .C].contains($0) } ?? false },
@@ -5568,7 +5686,7 @@ final class GameState: ObservableObject {
                                      kind: awaiting ? .awaitingBed : .sentenced, since: appearance?.date, releaseDate: p.releaseDate,
                                      bedDate: p.stateBedDocket == p.custodyDocket ? p.stateBedDate : nil, bond: nil,
                                      violent: violent, felony: felony, priors: p.priors.count,
-                                     risk: Corrections.risk(violent: violent, felony: felony, priors: p.priors.count, orders: orders, failures: failures),
+                                     risk: Corrections.risk(violent: violent, felony: felony, priors: p.priors.count, orders: orders, failures: failures, charge: charge),
                                      flags: flags, sanction: sanction))
         }
         for c in heldForTrial() where !seen.contains(c.defendant.personID) {
@@ -5753,7 +5871,7 @@ final class GameState: ObservableObject {
         guard let state = corrections else { return 0 }
         let target = Int(Double(state.beds) * Corrections.releaseFloor)
         let roster = jailRoster()
-        var count = roster.count
+        var count = roster.filter { $0.kind != .awaitingBed }.count
         var released = 0
         // The sheriff reads the same file the judge does, but not always the same way.
         let candidates = roster.filter(\.canRelease).map { ($0, $0.risk + Double(rng.int(-8...8)) / 100) }.sorted { $0.1 < $1.1 }
@@ -5813,7 +5931,8 @@ final class GameState: ObservableObject {
                       body: "Facing the sheriff's notice that the \(county.name) jail was over capacity, Judge \(judge) ordered \(picked.count) \(picked.count == 1 ? "defendant" : "defendants") released early. The judge chose them from the jail roster.",
                       prominence: 1))
         // The count drops tonight; a notice the releases satisfied closes now.
-        let jail = jailRoster().count
+        // People waiting for a state bed do not count toward the jail's crowding.
+        let jail = jailRoster().filter { $0.kind != .awaitingBed }.count
         if let index = corrections?.notices.lastIndex(where: { $0.isOpen && $0.kind == .releases }),
            jail <= Int(Double(corrections?.beds ?? 0) * Corrections.releaseFloor) {
             corrections?.notices[index].closed = currentDate
@@ -5850,19 +5969,33 @@ final class GameState: ObservableObject {
             guard let caseID = inmate.caseID else { return }
             let reason = byJudge ? "on Judge \(judge)'s order to ease jail crowding" : "by the sheriff to ease jail crowding"
             func freeCase(_ c: inout CourtCase) {
-                guard c.id == caseID, var bg = c.background else { return }
+                guard c.id == caseID else { return }
+                // The days held up to today are counted before the release is written.
+                creditJailTime(&c, through: date)
+                guard var bg = c.background else { return }
                 days = bg.custodyDays
                 bg.onRelease = true
                 bg.heldOnCourtBond = false
                 bg.bondStatus = "Released on a written promise to appear on \(shortDate) \(reason), after \(bg.custodyDays) day\(bg.custodyDays == 1 ? "" : "s") in custody."
                 c.background = bg
             }
+            func freeCall(_ call: inout CalendarCall) {
+                for k in call.matters.indices {
+                    guard var pending = call.matters[k].pendingCase else { continue }
+                    freeCase(&pending)
+                    call.matters[k].pendingCase = pending
+                }
+            }
             func free(_ entry: inout DocketEntry) {
+                if case .calendar(var call) = entry.matter { freeCall(&call); entry.matter = .calendar(call); return }
                 guard case .trial(var c) = entry.matter, c.id == caseID else { return }
                 freeCase(&c)
                 entry.matter = .trial(c)
             }
             for i in arraignQueue.indices { freeCase(&arraignQueue[i].courtCase) }
+            for i in heldCases.indices { freeCase(&heldCases[i].courtCase) }
+            if var tried = currentCase { freeCase(&tried); currentCase = tried }
+            if var call = currentCalendar { freeCall(&call); currentCalendar = call }
             if var day = today {
                 for i in day.entries.indices { free(&day.entries[i]) }
                 today = day
@@ -6008,7 +6141,7 @@ final class GameState: ObservableObject {
             entries.first { $0.kind == .reoffense && $0.name == release.name && $0.date >= release.date }.map { (release, $0) }
         }
         let last = lastName(judgeName)
-        var body = "In the last three months Judge \(last) decided \(verdicts.count) cases: \(convicted) convictions and \(verdicts.count - convicted) acquittals or dismissals."
+        var body = "In the last three months Judge \(last) decided \(verdicts.count) case\(verdicts.count == 1 ? "" : "s"): \(convicted) conviction\(convicted == 1 ? "" : "s") and \(verdicts.count - convicted) acquittal\(verdicts.count - convicted == 1 ? "" : "s") or dismissal\(verdicts.count - convicted == 1 ? "" : "s")."
         if !held.isEmpty { body += " \(held.count) \(held.count == 1 ? "defendant was" : "defendants were") held without bond." }
         if !violentReleases.isEmpty {
             body += " \(violentReleases.count) charged with violent felonies \(violentReleases.count == 1 ? "was" : "were") released before trial; \(returned.count) \(returned.count == 1 ? "has" : "have") been arrested again."

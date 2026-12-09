@@ -153,7 +153,7 @@ extension StoryCases {
                         cross: ["\"Lots of people live near those towers.\""],
                         weight: 2, lay: false,
                         exam: [
-                            .direct("What did the burner phones show?", "\"Burner phones called each woman before she vanished. Those phones connected to towers by {DL}'s office in the day and {DL}'s house at night. When {DL}'s credit cards put {D.him} in Atlanta for a conference, the phones went quiet.\""),
+                            .direct("What did the burner phones show?", "\"Burner phones called each woman before she vanished. Those phones connected to towers by {DL}'s office in the day and {D.his} house at night. When {DL}'s credit cards put {D.him} in Atlanta for a conference, the phones went quiet.\""),
                             .direct("What else did you find?", "\"A dark green pickup registered to {DL} at the time, and years of searches for news about these killings and for the victims' photos.\""),
                             .cross("Those towers serve thousands of people?", "\"They do. Not thousands who went quiet on the same days {DL} traveled.\""),
                             .cross("You never recovered the burner phones?", "\"They were never found. Probably in a river somewhere.\""),

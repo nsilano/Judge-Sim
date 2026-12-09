@@ -218,12 +218,12 @@ extension StoryCases {
         secondary: [
             SecondaryCharge(lawID: "murder1", specification: "With premeditation and deliberation, killed {VIC2} by strangulation in her apartment.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "murder1", specification: "With premeditation and deliberation, killed {VIC3} by strangulation in her apartment.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "felonyLarceny", specification: "Took {VIC3}'s purse and bank card after her death.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "felonyLarceny", specification: "Took {VIC3}'s bank card after her death.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "cardFraud", specification: "Used {VIC3}'s bank card at three ATMs the night of her death.", chance: 1.0, threshold: 0)
         ],
         ageRange: 28...32, occupations: ["fast-food restaurant manager"], hasVictim: true,
         summaries: [
-            "Over eleven months, three young women were found strangled in their apartments in {HOOD} and nearby neighborhoods: {VIC2}, {VIC3}, and finally {V}, found on {DATE}. None of the doors were forced; each victim seemed to have let her killer in. Two of the women had worked at, or been regulars at, the restaurant {D} managed. After {VIC3}'s death, someone used her bank card at three ATMs; one camera caught a man in a ballcap. A fingerprint on a bottle in {VL}'s kitchen matched {DL}. Under questioning, {DL} gave a twelve-hour confession describing each killing in detail. {DL}'s lawyers say the confession was the product of exhaustion and leading questions, and that the details came from the detectives."
+            "Over eleven months, three young women were found strangled in their apartments in {HOOD} and nearby neighborhoods: {VIC2}, {VIC3}, and finally {V}, found on {DATE}. None of the doors were forced; each victim seemed to have let her killer in. Two of the women had worked at, or been regulars at, the restaurant {D} managed. After {VIC3}'s death, someone used her bank card at three ATMs; one camera caught a man in a ballcap. A fingerprint on a bottle in {VL}'s kitchen matched {DL}. Under questioning, {DL} gave a twelve-hour confession describing each killing in detail. {DL}'s lawyers say the confession was the product of exhaustion and leading questions, and that the details came from the detectives. {VIC3}'s purse and bank card were missing from her apartment when she was found."
         ],
         prosecutionEvidence: [
             E(.statement, 3, "Twelve-Hour Confession", "{DL}'s recorded confession, describing how {D.he} strangled each woman with a towel and what each was wearing.", .statement),
@@ -427,15 +427,17 @@ extension StoryCases {
         specification: "With premeditation and deliberation, killed {V}, a lottery winner, by shooting him twice in the chest.",
         secondary: [
             SecondaryCharge(lawID: "falsePretenses100k", specification: "Obtained $1.3 million from {V} by falsely claiming to manage his money as a financial advisor.", chance: 1.0, threshold: 0),
+            SecondaryCharge(lawID: "concealingDeath", specification: "Concealed {V}'s death by burying his body under a concrete slab and sending texts from his phone for months.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "forgery", specification: "Forged {V}'s signature on documents transferring his house and accounts to her company.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "concealingDeath", specification: "Concealed {V}'s death by burying his body under a concrete slab and sending texts from his phone for months.", chance: 1.0, threshold: 0)
+                    SecondaryCharge(lawID: "obstruction", specification: "Offered a man $20,000 to tell police he had killed {V} himself, to mislead the investigation.", chance: 1.0, threshold: 0)
         ],
         ageRange: 34...40, occupations: ["self-described financial advisor"], hasVictim: true,
         summaries: [
-            "{V}, a former laborer from {HOOD}, won a $17 million lottery jackpot and took a lump sum of about $11 million. Within three years most of it was gone, much of it to {D}, a self-described financial advisor who befriended him, moved his money into her company, and bought his house. {VL} disappeared. For nine months, his family received text messages from his phone saying he was traveling and wanted to be left alone. On {DATE}, after a man {DL} had tried to recruit told police, investigators found {VL}'s body under a freshly poured concrete slab behind a house {DL}'s boyfriend owned, shot twice in the chest. {DL} says {VL} was killed by drug dealers he owed money and that she only helped hide the body out of fear."
+            "{V}, a former laborer from {HOOD}, won a $17 million lottery jackpot and took a lump sum of about $11 million. Within three years most of it was gone, much of it to {D}, a self-described financial advisor who befriended him, moved his money into her company, and bought his house. {VL} disappeared. For nine months, his family received text messages from his phone saying he was traveling and wanted to be left alone. On {DATE}, after a man {DL} had tried to recruit told police, investigators found {VL}'s body under a freshly poured concrete slab behind a house {DL}'s boyfriend owned, shot twice in the chest. {DL} says {VL} was killed by drug dealers he owed money and that she only helped hide the body out of fear. A forensic document examiner found that {VL}'s signature on the deeds and account transfers was traced from an earlier check and written by {DL}. Before that, {DL} had offered that man $20,000 to tell police he had killed {VL} himself."
         ],
         prosecutionEvidence: [
             E(.statement, 3, "Informant Recordings", "Recordings of {DL} asking a man to confess to the killing for money, and describing where the body was.", .statement),
+            E(.forensic, 4, "Document Examiner Report", "{VL}'s signature on the deeds and account transfers was traced from an earlier check and written by {DL}."),
             E(.document, 3, "Money Trail", "$1.3 million moved from {VL}'s accounts to {DL}'s company, and deeds signed over to her."),
             E(.digital, 2, "Texts From the Victim's Phone", "Months of texts sent from {VL}'s phone, from cell towers near {DL}'s home, using her spelling quirks.", .search),
             E(.forensic, 2, "Autopsy", "Two gunshot wounds to the chest; the body had been under concrete for months.")

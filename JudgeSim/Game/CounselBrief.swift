@@ -217,7 +217,10 @@ enum CounselBrief {
             "WHAT'S GOING ON IN YOUR LIFE (your lawyer's words; say it your own way): \(h.circumstances)"
         ]
         if let p = profile {
-            let job = p.currentJob.map { "You work as \($0.title.lowercased()) at \($0.employer)." } ?? "You don't have a job right now."
+            let job = p.currentJob.map { j in
+                j.employer.lowercased().hasPrefix("self-employed") || j.employer.lowercased().hasPrefix("since ")
+                    ? "You work as \(j.title.lowercased()), \(j.employer)." : "You work as \(j.title.lowercased()) at \(j.employer)."
+            } ?? "You don't have a job right now."
             lines.append("YOUR LIFE: \(job) Family: \(p.family). Home: \(p.residence). School: \(p.education).")
         }
         let text = lines.joined(separator: "\n")

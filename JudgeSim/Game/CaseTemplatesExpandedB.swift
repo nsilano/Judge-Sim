@@ -134,14 +134,15 @@ extension CaseTemplates {
             headlines: ["The Stolen F-250", "Keys in the Ignition"],
             primaryLaw: "felonyLarceny", lesserLaw: nil, threshold: 6, lesserThreshold: 6,
             specification: "Stole a pickup truck and tools worth more than $1,000 belonging to {V}.",
-            secondary: [SecondaryCharge(lawID: "fleeing", specification: "Fled a deputy in the stolen truck with two aggravating factors.", chance: 0.35, threshold: 0)],
+            secondary: [SecondaryCharge(lawID: "fleeing", specification: "Fled a deputy in the stolen truck with two aggravating factors.", chance: 1.0, threshold: 0)],
             ageRange: 18...35, hasVictim: true,
             summaries: [
-                "{V}, a contractor, left a work truck running outside a gas station in {HOOD}. It was gone in thirty seconds, along with $9,000 in tools. A deputy spotted it two days later with {D} at the wheel.",
-                "A truck stolen from a job site turned up in {D}'s driveway with the tools missing. {DL} says it was bought for $800 cash from a stranger."
+                "{V}, a contractor, left a work truck running outside a gas station in {HOOD}. It was gone in thirty seconds, along with $9,000 in tools. A deputy spotted it two days later with {D} at the wheel. When the deputy turned on his lights, {D} sped away, ran a red light, and reached 80 miles an hour in a 45 zone before stopping.",
+                "A deputy chased a truck that had been stolen outside a gas station, with the tools missing, after it ran a red light and reached 80 miles an hour in a 45 zone; it stopped in {D}'s driveway with {D} at the wheel. {DL} says it was bought for $800 cash from a stranger."
             ],
             prosecutionEvidence: [
                 E(.video, 4, "Gas Station Video", "Someone in a red jacket climbing into the running truck."),
+                E(.video, 3, "Dash Camera", "The deputy's dash camera shows the truck speeding away when the lights come on, running a red light and reaching 80 miles an hour in a 45 zone."),
                 E(.physical, 3, "Red Jacket", "A red jacket in {DL}'s closet.", .search),
                 E(.document, 3, "Pawn Records", "Two of {VL}'s saws pawned by {DL} the next day.")
             ],
@@ -155,7 +156,7 @@ extension CaseTemplates {
                             cross: ["\"Yes, I left it running.\""],
                             weight: 1, lay: true),
                 WitnessSeed(name: "{DET}", role: "Investigator",
-                            direct: ["\"An $800 bill of sale for a $40,000 truck tells you the buyer knew.\""],
+                            direct: ["\"An $800 bill of sale for a $40,000 truck tells you the buyer knew. And when the deputy turned on his lights, the driver ran.\""],
                             cross: ["\"We never located an R. Jones.\""],
                             weight: 2, lay: false)
             ],
@@ -181,9 +182,10 @@ extension CaseTemplates {
             headlines: ["The Prescription Pad", "Dr. Who?"],
             primaryLaw: "prescriptionFraud", lesserLaw: nil, threshold: 5, lesserThreshold: 5,
             specification: "Obtained oxycodone from {PHARM} by presenting a forged prescription.",
+            secondary: [SecondaryCharge(lawID: "prescriptionFraud", specification: "Obtained oxycodone from a second pharmacy in {HOOD} by presenting a forged prescription written on the same stolen pad.", chance: 1.0, threshold: 0)],
             ageRange: 25...55, hasVictim: false,
             summaries: [
-                "A pharmacist at {PHARM} called a doctor's office to verify an oxycodone prescription. The doctor had never seen {D}. A stolen prescription pad had been reported a month earlier.",
+                "A pharmacist at {PHARM} called a doctor's office to verify an oxycodone prescription. The doctor had never seen {D}. A stolen prescription pad had been reported a month earlier. {D} had filled prescriptions from the same pad at four other pharmacies in the previous three weeks.",
                 "{D} filled oxycodone prescriptions at five pharmacies in three weeks, all written on a pad stolen from an urgent care clinic."
             ],
             prosecutionEvidence: [
@@ -347,14 +349,15 @@ extension CaseTemplates {
             headlines: ["The Birthday Party", "Five Hundred Feet"],
             primaryLaw: "dvpoViolation", lesserLaw: nil, threshold: 4, lesserThreshold: 4,
             specification: "Knowingly violated a domestic violence protective order by coming to {V}'s residence.",
-            secondary: [SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to harm {V}.", chance: 0.4, threshold: 0)],
+            secondary: [SecondaryCharge(lawID: "communicatingThreats", specification: "Threatened to harm {V}.", chance: 1.0, threshold: 0)],
             ageRange: 24...45, hasVictim: true,
             summaries: [
-                "{V} had a one-year protective order against {D}. On their child's sixth birthday, {DL} showed up at the party with a gift. Deputies arrived as {DL} was leaving.",
-                "Three weeks after a protective order was served, {D} sat in a parked car outside {V}'s workplace for an hour. A coworker took photos."
+                "{V} had a one-year protective order against {D}. On their child's sixth birthday, {DL} showed up at the party with a gift. Deputies arrived as {DL} was leaving. {VL} told deputies that {DL} said {V.he} would \"pay for this\" if {V.he} did not get the order dropped.",
+                "Three weeks after a protective order was served, {D} came to {V}'s residence with a wrapped gift for their child's sixth birthday party, after {V}'s mother had invited {D}. A neighbor took photos. {VL} told deputies that {DL} said {V.he} would \"pay for this\" if {V.he} did not get the order dropped."
             ],
             prosecutionEvidence: [
                 E(.document, 4, "Protective Order", "A Chapter 50B order, served personally on {DL}, prohibiting contact and coming within 500 feet."),
+                E(.statement, 3, "Statement to Deputies", "{VL}: \"{DL} told me I would pay for this if I did not get that order dropped. I took it as a threat.\""),
                 E(.video, 3, "Party Video", "A guest's phone video shows {DL} in the backyard holding a wrapped present."),
                 E(.document, 2, "Prior Violation Report", "A prior report of {DL} texting {V}, not prosecuted.")
             ],
@@ -364,7 +367,7 @@ extension CaseTemplates {
             ],
             prosecutionWitnesses: [
                 WitnessSeed(name: "{V}", role: "Protected party",
-                            direct: ["\"I got that order because I was scared. Seeing {DL} in my yard, I froze.\""],
+                            direct: ["\"I got that order because I was scared. {DL} told me I would pay for this if I didn't get it dropped, and I believed it. Seeing {DL} in my yard, I froze.\""],
                             cross: ["\"I didn't know my mother texted {DL}.\""],
                             weight: 2, lay: true)
             ],
@@ -393,7 +396,7 @@ extension CaseTemplates {
             ageRange: 30...55, hasVictim: true,
             summaries: [
                 "At a 12-and-under baseball game in {HOOD}, {D} walked onto the field after a called third strike and punched umpire {V}, 67. {VL} fell and broke a hip.",
-                "A parent, {D}, confronted volunteer umpire {V} in the parking lot after a game. One punch broke {VL}'s jaw."
+                "A parent, {D}, walked onto the field after a game-ending call and punched volunteer umpire {V}. {VL} fell and broke a hip."
             ],
             prosecutionEvidence: [
                 E(.video, 5, "Parents' Videos", "Three parents filmed {DL} walking onto the field and punching the umpire."),

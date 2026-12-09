@@ -54,7 +54,7 @@ extension FollowUpCases {
     static let waterTowerClimbAgain2 = SmallCases.make(
         key: "story.followup.waterTowerClimbAgain2",
         category: .property,
-        headlines: ["Teen Back on Roof of Abandoned Mill", "Second Trespass Charge for Climber From Tower Case"],
+        headlines: ["Climber Back on Roof of Abandoned Mill", "Second Trespass Charge for Climber From Tower Case"],
         law: "trespass2",
         spec: "Entered and remained on the premises of {V}, a mill owner, after being notified not to enter, on {DATE}.",
         ages: 18...24,

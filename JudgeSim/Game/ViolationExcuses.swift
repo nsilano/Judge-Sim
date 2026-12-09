@@ -208,8 +208,8 @@ enum ViolationExcuses {
             .newCrime: [
                 ["\(dl) denies the new charge, and it hasn't been tried yet.",
                  "The new charge is only a charge; \(dl) says it isn't true.",
-                 "\(dl) intends to fight the new charge in district court."],
-                ["The new charge came out of the worst month \(dl) has had, and \(dl) is ready to answer for it in district court.",
+                 "\(dl) intends to fight the new charge in court."],
+                ["The new charge came out of the worst month \(dl) has had, and \(dl) is ready to answer for it in court.",
                  "\(dl) isn't making excuses for the new charge. It came at a bad time.",
                  "That arrest came after \(dl) lost the job and the apartment in the same week."]
             ]

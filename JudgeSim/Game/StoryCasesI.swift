@@ -16,10 +16,11 @@ extension StoryCases {
                     SecondaryCharge(lawID: "insuranceFraud", specification: "Knowingly presented a false insurance claim for fire damage to {REST} in the amount of $310,000.", chance: 1.0, threshold: 0)],
         ageRange: 38...60, occupations: ["restaurant owner"], hasVictim: false,
         summaries: [
-            "At 2:50 a.m. on {DATE}, a fire gutted {REST}, a family restaurant on {STREET} in {HOOD} owned by {D}. The fire marshal found the origin in the kitchen near the fryers and traces of gasoline on the floor. {REST} was four months behind on rent and had raised its insurance coverage from $150,000 to $310,000 six weeks earlier. {DL}'s phone connected to a tower near the restaurant at 2:31 a.m.; {DL} says {D.he} drove past on the way home from {D.his} sibling's house and that a fired cook had threatened to \"burn the place down.\""
+            "At 2:50 a.m. on {DATE}, a fire gutted {REST}, a family restaurant on {STREET} in {HOOD} owned by {D}. The fire marshal found the origin in the kitchen near the fryers and traces of gasoline on the floor. {REST} was four months behind on rent and had raised its insurance coverage from $150,000 to $310,000 six weeks earlier. {DL}'s phone connected to a tower near the restaurant at 2:31 a.m.; {DL} says {D.he} drove past on the way home from {D.his} sibling's house and that a fired cook had threatened to \"burn the place down.\" The fire ran through a shared attic wall and gutted the dental office next door, and a week later {DL} filed a $310,000 claim swearing that the cause was unknown and the restaurant was financially sound."
         ],
         prosecutionEvidence: [
             E(.forensic, 3, "Fire Marshal's Report", "Point of origin at the kitchen floor near the fryers; gasoline detected in floor debris by the State Crime Lab."),
+            E(.document, 3, "Proof of Loss", "A $310,000 claim signed by {DL} under oath, stating the cause of the fire was unknown and the restaurant was financially sound; the dental office next door was destroyed by fire spreading through the shared attic."),
             E(.document, 3, "Insurance Increase", "Coverage raised from $150,000 to $310,000 six weeks before the fire, with {DL}'s signature."),
             E(.document, 2, "Rent Ledger", "{REST} four months behind on rent; the landlord had served a notice to vacate."),
             E(.digital, 2, "Cell Site Records", "{DL}'s phone used a tower serving the block at 2:31 a.m.")
@@ -31,7 +32,7 @@ extension StoryCases {
         ],
         prosecutionWitnesses: [
             WitnessSeed(name: nil, role: "Deputy fire marshal",
-                        direct: ["\"This was an incendiary fire.\""],
+                        direct: ["\"This was an incendiary fire. It went through the shared attic and took the dental office next door.\""],
                         cross: ["\"The back lock was broken.\""],
                         weight: 2, lay: false,
                         exam: [

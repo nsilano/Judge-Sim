@@ -417,7 +417,7 @@ enum CalendarCalls {
         }
         // The defense answers the State's own ground.
         var answer = ""
-        if felonies >= 2 { answer = "The State says probation has been tried, but that was years ago, and \(last) is in a different place now." }
+        if felonies >= 2 { answer = "The State says probation has been tried before, but \(last) is in a different place now." }
         else if sameKind > 0 { answer = "An earlier conviction doesn't make this one worse than what it is." }
         else if chartActive { answer = "We understand what the chart says; we ask the court to weigh \(last)'s circumstances within it." }
 
@@ -658,7 +658,7 @@ enum CalendarCalls {
         }
         return Variety.pick(["This is \(last)'s \(ordinal) matter before this court.",
                          "The prosecutor notes this is the \(ordinal) time \(last) has been in front of this court.",
-                         "\(last) is back again: the \(ordinal) case in this court.", "This is the \(ordinal) matter for \(last) in this court.", "The State points out this is \(last)'s \(ordinal) appearance here.", "\(last) has now been before this court \(ordinal) times, the prosecutor notes.", "The State notes this is \(last)'s \(ordinal) case before this court.", "This is the \(ordinal) case the State has brought against \(last) in this court.", "By the prosecutor's count, this is \(last)'s \(ordinal) matter here.", "Counting this one, the State says, it's \(last)'s \(ordinal) case in this courthouse.", "\(last) is no stranger to this court. It's the \(ordinal) case.", "The State points out that this is the \(ordinal) matter in this court for \(last)."], rng: &rng)
+                         "\(last) is back again: the \(ordinal) case in this court.", "This is the \(ordinal) matter for \(last) in this court.", "The State points out this is \(last)'s \(ordinal) appearance here.", "\(last) has now been before this court \(before + 1) times, the prosecutor notes.", "The State notes this is \(last)'s \(ordinal) case before this court.", "This is the \(ordinal) case the State has brought against \(last) in this court.", "By the prosecutor's count, this is \(last)'s \(ordinal) matter here.", "Counting this one, the State says, it's \(last)'s \(ordinal) case in this courthouse.", "\(last) is no stranger to this court. It's the \(ordinal) case.", "The State points out that this is the \(ordinal) matter in this court for \(last)."], rng: &rng)
     }
 
     /// What the State asks for at a first appearance, scaled to the most serious charge, the whole record (felony and
@@ -863,7 +863,7 @@ enum CalendarCalls {
         var scale = bondScale(worst, violent: violent, felonies: felonies, ftas: ftas, priors: d.priors.count, rng: &rng)
         // The lawyers know this judge. The State's style and what the judge has done on bonds like this one shift the ask,
         // within limits: it never goes below what the charge and record justify, and a hold or a Class A ask is left alone.
-        let tier = JudgeMemory.tier(category: c.category, felony: worst?.isFelony ?? false)
+        let tier = JudgeMemory.tier(category: c.charges.first?.law.category ?? c.category, felony: worst?.isFelony ?? false)
         let prosecutorStyle = LawyerStyle.of(c.prosecutor, prosecutor: true)
         var context = BondContext(violent: violent, felonies: felonies, priors: d.priors.count, ftas: ftas,
                                   employed: employed, local: local, felony: worst?.isFelony ?? false)
@@ -964,8 +964,9 @@ enum CalendarCalls {
         // no condition will reasonably assure the public's safety, and the judge may hold the defendant without bond.
         // Release, if any, is on a secured bond or house arrest with electronic monitoring; after an earlier violent
         // conviction, house arrest with monitoring only.
-        let violentOffense = c.charges.contains { $0.law.ncClass?.isFelony == true }
-            && (violent || c.charges.contains { Corrections.soundsViolent($0.law.title) })
+        // The felony itself has to be a violent one: a drug or child-care felony in a family case is not.
+        let violentOffense = c.charges.contains { $0.law.ncClass?.isFelony == true
+            && ([LawCategory.violent, .robbery].contains($0.law.category) || Corrections.soundsViolent($0.law.title)) }
         let priorViolent = d.priors.contains { $0.ncClass.isFelony && Corrections.soundsViolent($0.offense) }
         var record = d.priors.isEmpty ? "No record" : "\(d.priors.count) prior\(d.priors.count == 1 ? "" : "s") (\(felonies) felon\(felonies == 1 ? "y" : "ies"))"
         if ftas > 0 { record += ", \(ftas) missed court date\(ftas == 1 ? "" : "s")" }
@@ -984,7 +985,7 @@ enum CalendarCalls {
             lawNote = "Iryna's Law: violent felony. You may hold without bond; release only on "
                 + (priorViolent ? "house arrest (earlier violent conviction)." : "a secured bond or house arrest.")
             if danger >= 0.15 || felonies > 0 || [NCClass.A, .B1, .B2, .C].contains(worst ?? .misd1) {
-                stateAsk = "Hold without bond (Iryna's Law). Why: a violent felony, and \(d.lastName)'s \(priorViolent ? "earlier violent conviction" : felonies > 0 ? "record" : "charge")."
+                stateAsk = "Hold without bond (Iryna's Law). Why: a violent felony\(priorViolent ? ", and \(d.lastName) has an earlier violent conviction" : felonies > 0 ? ", and \(d.lastName) has \(felonies == 1 ? "a prior felony" : "prior felonies") on record" : "")."
             }
             // The defense counters in the middle of what the State would accept short of a hold, not at what the client can pay.
             let counter = max(roundBond(Double(scale.secured) * Double.random(in: 0.5...0.65, using: &rng)), 1_000)
@@ -993,7 +994,8 @@ enum CalendarCalls {
         }
         // A case the State can't support: the defense argues no probable cause, and the judge may find none and dismiss.
         let soundness = CaseSoundness.of(c)
-        if soundness == .weak {
+        // Probable cause is found or not at the first hearing; a case already arraigned or brought back on an order for arrest has had it.
+        if soundness == .weak && c.background?.arraigned != true && c.background?.servedOrder == nil {
             options.append("Find no probable cause: release \(d.lastName) and dismiss the charge")
             defenseAsk = "Moves for a finding of no probable cause and dismissal. \(CaseSoundness.evidence(c).prefix(1).uppercased() + CaseSoundness.evidence(c).dropFirst()) \(CaseSoundness.be(c)) all the State has. If the court finds probable cause: " + defenseAsk.prefix(1).lowercased() + defenseAsk.dropFirst()
             stateAsk += " The arrest rests on \(CaseSoundness.evidence(c))."
@@ -1016,10 +1018,11 @@ enum CalendarCalls {
             let missedWord = SentenceFormat.shortDate(missed)
             summary = "Back on your order for arrest: \(d.name) missed court on \(missedWord) (\(c.charges.isEmpty ? "the charges" : chargesPhrase(c))) and was picked up \(SentenceFormat.shortDate(served)). \(record). \(money.short(against: suggested))"
             stateAsk = "$\(suggested.formatted()) secured. Why: \(d.lastName) missed court, and the charge and record point to about that figure; G.S. 15A-534(d1) sets a floor of at least double the last secured bond, or $1,000, whichever is more: $\(minimum.formatted()) here."
-            defenseAsk = Variety.pick(["\(d.lastName) says the notice went to an old address; asks for the $\(minimum.formatted()) minimum.",
-                                   "\(d.lastName) mixed up the date; asks for the $\(minimum.formatted()) minimum.",
-                                   "\(d.lastName) had no ride that morning; asks for the $\(minimum.formatted()) minimum.",
-                                   "\(d.lastName) was at work and afraid of losing the job; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was at the hospital with a family member; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) never got the text reminder; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was working a double shift; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) went to the wrong courthouse; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was in a car accident on the way to court; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) had no childcare that morning; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) was sick and couldn't get out of bed; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) thought the case had been continued; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName)'s ride never showed up; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) had a family emergency out of town; asks for the $\(minimum.formatted()) minimum.", "\(d.lastName) had the wrong time written down; asks for the $\(minimum.formatted()) minimum."], rng: &rng)
+            defenseAsk = Variety.pick(["\(d.lastName) says the missed date was not willful and has been in touch with counsel since; asks for the $\(minimum.formatted()) minimum.",
+                                   "\(d.lastName) is back before the court and wants the case heard; asks for the $\(minimum.formatted()) minimum.",
+                                   "\(d.lastName) says there was no intent to avoid the court; asks for the $\(minimum.formatted()) minimum.",
+                                   "\(d.lastName) is ready to go forward on the case and asks the court to hold the bond at the $\(minimum.formatted()) minimum.",
+                                   "\(d.lastName) understands the court's concern and asks for the $\(minimum.formatted()) minimum, with a firm reminder system."], rng: &rng)
             // The defense counters near the State's figure on a serious charge, not at the legal floor.
             if suggested > 5_000 {
                 let counter = max(minimum, roundBond(Double(suggested) * Double.random(in: 0.55...0.7, using: &rng)))
@@ -1096,7 +1099,8 @@ enum CalendarCalls {
         let unavailable: Set<Int>? = violentOffense ? (priorViolent ? [0, 3, 4] : [3, 4]) : nil
         let record = (d.priors.isEmpty ? "No record" : "\(d.priors.count) prior\(d.priors.count == 1 ? "" : "s")")
             + (ftas > 0 ? ", \(ftas) missed court date\(ftas == 1 ? "" : "s")" : "") + "."
-        let heldText = noBond ? "held \(held) day\(held == 1 ? "" : "s") without bond" : "held \(held) day\(held == 1 ? "" : "s") on $\(current.formatted())"
+        let onHoldNoBond = (c.background?.bondStatus.hasPrefix("Held on a probation hold") ?? false) && Corrections.dollars(in: c.background?.bondStatus ?? "") == nil
+        let heldText = onHoldNoBond ? "held \(held) day\(held == 1 ? "" : "s") on a probation hold, with no bond set on this charge" : noBond ? "held \(held) day\(held == 1 ? "" : "s") without bond" : "held \(held) day\(held == 1 ? "" : "s") on $\(current.formatted())"
         let opening = courtOrdered
             ? "Your bond review: \(d.name), \(heldText) on \(law)."
             : "\(d.name), \(heldText) on \(law), asks for \(noBond ? "conditions of release" : "a lower bond")."
@@ -1259,7 +1263,7 @@ enum CalendarCalls {
     /// An officer brings a search warrant application to the judge between matters.
     static func warrantMatter(_ w: WarrantApplication, for c: CourtCase) -> CalendarMatter {
         CalendarMatter(kind: .searchWarrant, personID: c.defendant.personID, personName: c.defendant.name, personAge: c.defendant.age,
-                       occupation: c.defendant.occupation, docket: "Warrant application",
+                       occupation: c.defendant.occupation, docket: "Pending investigation",
                        summary: "\(w.affiant) of the \(w.agency) asks you to sign a search warrant in the investigation of \(w.offense ?? "a crime"), with \(w.target) as the suspect. To be searched: \(w.place). Read the affidavit before you rule.",
                        stateAsk: w.flaw == .unsworn ? "The officer asks you to issue the warrant on the affidavit as submitted."
                                                     : "The officer swears to the affidavit before you (G.S. 15A-244).",
@@ -1295,7 +1299,7 @@ enum CalendarCalls {
 
         // Capacity motions are rare: only now and then, and only for a defendant with a known mental health need.
         var others: [CalendarMatter.Kind] = rng.pick([.failureToAppear, .continuance, .bondModification], count: 2)
-        if rng.chance(0.1) { others.append(.capacity) }
+        if rng.chance(0.35) { others.append(.capacity) }
         for kind in others {
             let name = NameBank.person(using: &rng, excluding: &used)
             let age = rng.int(19...60)
@@ -1344,13 +1348,20 @@ enum CalendarCalls {
         let steady = probationers.filter { person in
             guard let term = person.probation, (term.violationRisk ?? 0.2) < 0.25,
                   !(person.violations ?? []).contains(where: { $0.docket == term.docket }),
+                  term.tolledSince == nil, person.violations?.isEmpty != false,
+                  // Already granted on payment in full, or turned down in the last six months: not back on the next calendar.
+                  !(term.conditions ?? []).contains(where: { $0.hasPrefix("Probation terminates upon payment") }),
+                  !person.appearances.contains(where: { $0.charges == "Motion to terminate probation early" && $0.date > (Calendar.current.date(byAdding: .month, value: -6, to: date) ?? date) }),
                   let start = ViolationHearings.probationStart(person, term) else { return false }
+            // No new conviction since the term began: a new offense is not "full compliance".
+            let startYear = Calendar.current.component(.year, from: start)
+            if person.priors.contains(where: { $0.docket != term.docket && $0.year >= startYear }) { return false }
             let halfway = start.addingTimeInterval(term.ends.timeIntervalSince(start) / 2)
             return halfway <= date
         }
         if let person = steady.isEmpty ? nil : rng.pick(steady), let term = person.probation, rng.chance(0.5) {
             let owes = (term.monthlyObligation ?? 0) > 0
-            let compliance = (term.supervised ?? true) ? "Officer reports full compliance." : "No new charges" + (owes ? "; payments current." : ".")
+            let compliance = (term.supervised ?? true) ? "Officer reports full compliance." : "No new charges" + (owes ? "; a balance is still owed." : ".")
             matters.append(CalendarMatter(
                 kind: .earlyTermination, personID: person.id, personName: person.name, personAge: person.age(on: date),
                 occupation: person.occupation, docket: term.docket,
@@ -1526,7 +1537,14 @@ enum CalendarCalls {
             case .failureToAppear where choice == 0:
                 lines.append(m.options.first?.contains("forfeit") == true ? "Order for arrest issued; bond forfeiture entered (G.S. 15A-544.3)." : "Order for arrest issued.")
             case .earlyTermination:
-                guard choice != 2 else { continue }
+                if choice == 2 {
+                    // A denial is on the person's record, so the same request isn't back on the next calendar.
+                    updates.append((m.personID, { person in
+                        person.appearances.append(PersonRecord.Appearance(docket: m.docket, date: date, charges: "Motion to terminate probation early",
+                                                                          outcome: "Denied: probation continues as ordered"))
+                    }))
+                    continue
+                }
                 if choice == 1 && m.owesMoney == true {
                     // Money is still owed: probation ends only once it is paid, within the next three months.
                     updates.append((m.personID, { person in
@@ -1540,6 +1558,7 @@ enum CalendarCalls {
                     continue
                 }
                 probationCompleted += 1
+                let owesMoney = m.owesMoney == true
                 updates.append((m.personID, { person in
                     guard let term = person.probation else { return }
                     person.probation = nil
@@ -1548,7 +1567,8 @@ enum CalendarCalls {
                     person.propensity = max(0.03, person.propensity * 0.85)
                     person.appearances.append(PersonRecord.Appearance(docket: term.docket, date: date, charges: "Motion to terminate probation early",
                                                                       outcome: choice == 1 ? "Granted; nothing is owed: probation ended early"
-                                                                                           : "Granted: probation ended early"))
+                                                                                           : (owesMoney ? "Granted: probation ended early; the money still owed was docketed as a civil judgment"
+                                                                                                        : "Granted: probation ended early")))
                 }))
             case .expunction, .bondForfeiture, .drivingPrivilege:
                 guard let p = m.petition else { continue }
@@ -1573,9 +1593,14 @@ enum CalendarCalls {
                 let days = choice == 0 ? 30 : (choice == 1 ? 10 : 0)
                 updates.append((m.personID, { person in
                     if days > 0 {
+                        // Contempt time follows a sentence the person is already serving; it never shortens it.
+                        let serving = person.status == .incarcerated && (person.releaseDate ?? .distantPast) > date && person.releaseDate != .distantFuture
+                        let startsOn = serving ? (person.releaseDate ?? date) : date
                         person.status = .incarcerated
-                        person.releaseDate = Calendar.current.date(byAdding: .day, value: days, to: date)
-                        person.releaseNote = "Criminal contempt: \(days) day\(days == 1 ? "" : "s") in the county jail for violating a stay-away order."
+                        if person.releaseDate != .distantFuture {
+                            person.releaseDate = Calendar.current.date(byAdding: .day, value: days, to: startsOn)
+                            person.releaseNote = "Criminal contempt: \(days) day\(days == 1 ? "" : "s") in the county jail for violating a stay-away order" + (serving ? ", to follow the sentence being served." : ".")
+                        }
                     }
                     person.appearances.append(PersonRecord.Appearance(docket: m.docket, date: date, charges: "Criminal contempt (stay-away order)",
                                                                       outcome: option.trimmingTrailingPeriods))

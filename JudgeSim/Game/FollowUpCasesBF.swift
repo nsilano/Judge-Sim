@@ -55,7 +55,7 @@ extension FollowUpCases {
     static let teamClaimAgainBf = SmallCases.make(
         key: "story.followup.teamClaimAgainBf",
         category: .publicOrder,
-        headlines: ["Student With Prior False Report Accuses Another Team", "Door Camera Again Contradicts the Claim"],
+        headlines: ["Athlete With Prior False Report Accuses Another Team", "Door Camera Again Contradicts the Claim"],
         law: "falseReport",
         spec: "Made a false report to a law enforcement agency, on {DATE}.",
         ages: 18...24,

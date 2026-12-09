@@ -69,7 +69,7 @@ extension StoryCases {
                         cross: ["\"Nothing in the chat says {DL} hit anything.\""],
                         weight: 2, lay: false,
                         exam: [
-                            .direct("How did you link @tanner_lane_nights to {DL}?", "\"The account's recovery number belongs to {DL}'s phone, the profile photo is {DL}'s car, and {DL}'s account is the admin of the group chat.\""),
+                            .direct("How did you link @tanner_lane_nights to {DL}?", "\"The account's recovery number belongs to {DL}'s phone, the profile photo is {D.his} car, and {DL}'s account is the admin of the group chat.\""),
                             .direct("What did the flyer say?", "\"'We take the light at Dunmore and Tanner this weekend, 11 p.m. Blockers in at 10:45. Bring the smoke.' It was posted three days before, at 8:15 p.m.\""),
                             .direct("Did {DL} collect money?", "\"Thirty-one payments of $10 from drivers to {DL}'s cash-app account in the two days before. Each is marked 'spot' or 'entry'. $310 in all.\""),
                             .direct("What did {DL}'s account write that night?", "\"At 10:52, 'blockers set, light is ours.' At 11:02, 'who's first.' At 11:12, 'if you hear sirens we scatter.' At 11:27, 'WHO WAS THAT.' At 11:31, 'everybody go home NOW.'\""),

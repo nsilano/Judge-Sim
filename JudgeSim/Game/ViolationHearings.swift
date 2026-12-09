@@ -194,6 +194,18 @@ enum ViolationHearings {
         var postRelease: PostReleaseTerm?
     }
 
+    /// The suspended sentence as the order reads it: a term merged from several cases never lists the case being revoked as "also" on probation.
+    static func ownSentenceText(_ term: ProbationTerm) -> String {
+        let marker = "; also on probation in "
+        let pieces = term.suspendedSentence.components(separatedBy: marker)
+        guard pieces.count > 1 else { return term.suspendedSentence }
+        let kept = pieces.enumerated().filter { $0.offset == 0 || !$0.element.hasPrefix(term.docket + " (") }.map(\.element)
+        var text = kept.joined(separator: marker)
+        let open = text.filter { $0 == "(" }.count, close = text.filter { $0 == ")" }.count
+        if open > close { text += String(repeating: ")", count: open - close) }
+        return text
+    }
+
     static func activation(_ term: ProbationTerm, county: County, date: Date) -> Activation {
         let cls = term.offenseClass ?? (term.isFelony ? .H : .misd1)
         let months = term.isFelony ? term.remainingFelonyMonths : 0
@@ -217,10 +229,10 @@ enum ViolationHearings {
                                            fromThisCourt: true, docket: term.docket,
                                            sessionKey: Judgment.sessionKey(county: county, date: date))
         } else if months == 0 && days == 0 {
-            result = Activation(text: "Probation in \(term.docket) is revoked. No suspended time remains to activate after credit for time served, so the defendant is released from supervision on that judgment.")
+            result = Activation(text: "The court revokes probation in \(term.docket), but credit for time already served covers the whole suspended sentence. Nothing is left to activate, so the judgment is satisfied and supervision ends.")
         } else {
             result = Activation(months: months, days: days,
-                                text: "Probation in \(term.docket) is revoked. The suspended sentence of \(term.suspendedSentence) is activated\(creditText).")
+                                text: "Probation in \(term.docket) is revoked. The suspended sentence of \(ownSentenceText(term)) is activated\(creditText).")
         }
         if term.isFelony && months > 0 && cls.isFelony {
             let supervision = StructuredSentencing.postReleaseMonths(for: cls)
@@ -490,7 +502,10 @@ enum ViolationHearings {
 
     // MARK: Decision
 
-    static func evaluate(_ h: ViolationHearing, _ r: HearingRulings, judgeName: String, county: County, date: Date) -> HearingOutcome {
+    static func evaluate(_ h: ViolationHearing, _ rulings: HearingRulings, judgeName: String, county: County, date: Date) -> HearingOutcome {
+        // While the new case in this court is undecided no sentence is activated or served; the order can only hold, continue or modify.
+        var r = rulings
+        if h.newCaseDocket != nil, let d = r.decision, [.revoke, .crv, .quickDip].contains(d) { r.decision = .holdForNewCase }
         var term = h.probation
         var lines: [String] = []
         var status: PersonRecord.Status = .probation
@@ -504,8 +519,9 @@ enum ViolationHearings {
         var pendingPostRelease: PostReleaseTerm?
 
         if r.remitFees {
-            term.monthlyObligation = 0
-            lines.append("Remaining fees and costs are remitted.")
+            // Restitution owed to a victim is not a fee; only the rest is remitted.
+            term.monthlyObligation = term.restitutionMonthly ?? 0
+            lines.append("Remaining fees and costs are remitted." + ((term.restitutionMonthly ?? 0) > 0 ? " Restitution to the victim is still owed." : ""))
             risk -= 0.06
         }
 

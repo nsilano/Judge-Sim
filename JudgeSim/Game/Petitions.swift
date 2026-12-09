@@ -184,6 +184,8 @@ enum Petitions {
             if granted && !p.eligible {
                 events.append(later(20...50, "DA appeals judge's expunction order for \(name)",
                                     "The district attorney's office has appealed Judge \(judgeLast)'s expunction order for \(name) (\(m.docket)), entered at a recent calendar call, saying the petition didn't qualify: \(p.reason.prefix(1).lowercased() + p.reason.dropFirst()) \(last)'s lawyer says the order should stand."))
+                events.append(later(70...130, "DA drops appeal of expunction order for \(name)",
+                                    "The district attorney's office has withdrawn its appeal of Judge \(judgeLast)'s expunction order for \(name) (\(m.docket)), leaving the order in place."))
             }
             let priorID = p.priorID
             return Ruling(update: { person in
@@ -197,9 +199,13 @@ enum Petitions {
             if setAside && !p.eligible {
                 events.append(later(15...45, "School board appeals judge's order on $\(amount) bond forfeiture",
                                     "The Hollis County Board of Education has appealed Judge \(judgeLast)'s order setting aside a $\(amount) bond forfeiture in the case of \(name). The board says \(p.company ?? "the surety") showed no ground the statute allows. Forfeited bonds go to the county's public schools."))
+                events.append(later(70...130, "School board drops appeal over $\(amount) bond forfeiture",
+                                    "The Hollis County Board of Education has withdrawn its appeal of Judge \(judgeLast)'s order setting aside a $\(amount) bond forfeiture in the case of \(name), leaving the order in place."))
             } else if !setAside && p.eligible {
                 events.append(later(15...45, "\(p.company ?? "Bonding company") appeals forfeiture ruling",
                                     "\(p.company ?? "A bonding company") has appealed Judge \(judgeLast)'s refusal to set aside a $\(amount) forfeiture on the bond of \(name), saying it met the statute: \(p.reason.prefix(1).lowercased() + p.reason.dropFirst())"))
+                events.append(later(70...130, "Appeals court upholds forfeiture on bond of \(name)",
+                                    "The Court of Appeals has upheld Judge \(judgeLast)'s refusal to set aside a $\(amount) forfeiture on the bond of \(name), so the forfeiture stands."))
             } else if !setAside && rng.chance(0.3) {
                 events.append(later(20...60, "Bond forfeitures add to school budget",
                                     "Forfeited bonds, including $\(amount) on the bond of \(name) ordered paid by Judge \(judgeLast), will go to Hollis County Schools this year, the finance officer told the school board."))

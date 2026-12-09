@@ -556,7 +556,10 @@ enum CaseGenerator {
             // has none at all: a criminal record bars certification (12 NCAC 09B .0101).
             let officer = CaseComplexity.isLawEnforcement(occupation)
             // A written case whose text says the defendant has no record keeps it clean; any other defendant's record is drawn.
-            var priors = officer || Self.storyClaimsCleanRecord(t) ? [] : randomPriors(age: age, year: currentYear, county: county, rng: &rng)
+            // School staff and others a criminal record would keep from the job are drawn without one.
+            let staffLower = occupation.lowercased()
+            let recordBars = ["teacher", "coach", "school", "media coordinator", "counselor", "principal", "librarian", "day care", "daycare"].contains { staffLower.contains($0) }
+            var priors = officer || recordBars || Self.storyClaimsCleanRecord(t) ? [] : randomPriors(age: age, year: currentYear, county: county, rng: &rng)
             for entry in t.forcedPriorOffenses where !officer {
                 // "Offense@N" pins the conviction to about N years ago; otherwise any year since the defendant turned 17 (at most 20 back).
                 let parts = entry.components(separatedBy: "@")
@@ -661,7 +664,7 @@ enum CaseGenerator {
         let sheriffDetectives = county.detectives.filter { $0.agency.contains("Sheriff") }
         let sheriffOfficers = county.officers.filter { $0.agency.contains("Sheriff") }
         var detective = setting == .road && !sheriffs
-            ? CastMember(name: trooperName, title: Variety.pick(["Trooper", "Master Trooper", "Sergeant", "Trooper First Class", "First Sergeant", "Lieutenant"], rng: &rng), agency: "N.C. State Highway Patrol")
+            ? CastMember(name: trooperName, title: ["Trooper", "Master Trooper", "Sergeant", "Trooper First Class", "First Sergeant", "Lieutenant"][Int(SeededRNG.stableHash(trooperName) % 6)], agency: "N.C. State Highway Patrol")
             : rng.pick(sheriffs && !sheriffDetectives.isEmpty ? sheriffDetectives : county.detectives)
         var officer = setting == .road && !sheriffs && rng.chance(0.5)
             ? CastMember(name: NameBank.person(using: &rng, excluding: &used, avoiding: context.reservedNames), title: "Trooper", agency: "N.C. State Highway Patrol")
@@ -758,8 +761,8 @@ enum CaseGenerator {
             "VL": victimName.map(lastName) ?? "the complainant",
             "VF": victimName.map { String($0.split(separator: " ").first ?? "") } ?? "the complainant",
             // A follow-up case names the earlier one in this court.
-            "PRIOR": context.priorOffense?.lowercasedPhrase ?? "an earlier charge",
-            "PRIORDATE": context.priorDate.map { $0.formatted(.dateTime.month(.wide).year()) } ?? "an earlier term of court"
+            "PRIOR": context.priorOffense?.lowercasedPhrase ?? "a prior offense",
+            "PRIORDATE": context.priorDate.map { $0.formatted(.dateTime.month(.wide).year()) } ?? "an earlier term"
         ]
         for key in t.extras.keys.sorted() {
             // A place that has closed in this career doesn't host new cases, when there's another choice.
@@ -1748,13 +1751,16 @@ enum CaseGenerator {
         let stance: VictimStance
         let stanceDetail: String
         if t.hasVictim {
+            // A family that has lost someone does not ask the court for leniency unless the story itself is a mercy killing.
+            let lethal = ["murder1", "murder2", "volManslaughter", "invManslaughter", "felonyDBV", "deathByDistribution", "seriousInjuryVehicle"].contains(t.primaryLaw)
+                && !t.summaries.contains { $0.lowercased().contains("mercy") }
             switch mood {
             case .sympathetic:
-                stance = rng.chance(0.6) ? .wantsLeniency : .wantsAccountability
+                stance = rng.chance(0.6) && !lethal ? .wantsLeniency : .wantsAccountability
             case .wantsConviction:
                 stance = rng.chance(0.6) ? .wantsMaximum : .wantsAccountability
             default:
-                stance = rng.pick([.wantsMaximum, .wantsAccountability, .wantsLeniency])
+                stance = rng.pick(lethal ? [.wantsMaximum, .wantsAccountability] : [.wantsMaximum, .wantsAccountability, .wantsLeniency])
             }
             // The victim's age, as the story gives it or as the summary states it ("{V}, 14,").
             let victimAge = t.story?.victim?.age ?? VictimProfiles.statedAge(t.summaries.map { fill($0) }.joined(separator: " "),
@@ -1986,10 +1992,10 @@ enum CaseGenerator {
         var job: String? = nil
         let words: [String: Int] = ["thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
                                     "twenty-one": 21, "twenty-two": 22, "twenty-three": 23, "twenty-four": 24, "twenty-five": 25]
-        if let regex = try? NSRegularExpression(pattern: #"\{D\}, (?:an? )?([a-z\-]+|[0-9]{2})(?:-year-old)?,"#) {
+        if let regex = try? NSRegularExpression(pattern: #"\{D\}, (?:an? )?([a-z\-]+|[0-9]{2})(?:-year-old)?[,.]"#) {
             let range = NSRange(summary.startIndex..., in: summary)
             if let m = regex.firstMatch(in: summary, range: range), let r = Range(m.range(at: 1), in: summary) {
-                let token = String(summary[r])
+                let token = String(summary[r]).replacingOccurrences(of: "-year-old", with: "")
                 age = words[token] ?? Int(token)
             }
         }
@@ -1998,7 +2004,10 @@ enum CaseGenerator {
                      "bondsman", "valet", "receptionist", "attendant", "manager", "pastor", "professor", "teacher", "mechanic", "guard", "cashier",
                      "electrician", "carpenter", "plumber", "roofer", "landscaper", "bartender", "cook", "chef", "pharmacist", "farmer", "accountant",
                      "lawyer", "hygienist", "secretary", "paramedic", "analyst", "engineer", "dealer", "broker", "banker", "vendor", "instructor",
-                     "trainer", "janitor", "custodian", "laborer", "welder", "painter", "babysitter", "landlord", "owner", "student", "driver"]
+                     "trainer", "janitor", "custodian", "laborer", "welder", "painter", "babysitter", "landlord", "owner", "student", "driver",
+                     "detective", "sergeant", "deputy", "therapist", "prop master", "orderly", "doorman", "beekeeper", "builder", "director", "caretaker",
+                     "surgeon", "trucker", "payroll lead", "cleaner", "promoter", "organizer", "preacher", "healer", "farm hand", "captain", "practitioner",
+                     "executor", "trustee", "deacon", "usher", "baker", "novelist", "billing rep", "shift lead", "house sitter", "day care worker", "funeral home worker", "tree worker"]
         let pattern = #"\{D\}, (?:an? |the )([a-z][a-z' \-]{2,40}?)(?=,| who| at| for| of| in| on| from| with|\.| used| took| sold| was| had| ran| said)"#
         if let regex = try? NSRegularExpression(pattern: pattern) {
             let range = NSRange(summary.startIndex..., in: summary)
@@ -2077,9 +2086,12 @@ enum CaseGenerator {
         if let age = facts.age, abs(person.age(on: date) - age) > 1 { return false }
         // Someone barred from a trade by an earlier conviction is not a nurse, teacher or deputy in a new story.
         if let action = person.licenseAction, action.revoked, let wanted = facts.occupation, let trade = StoryProfiler.trade(for: wanted), trade.title == action.trade { return false }
-        if let job = facts.occupation, t.occupations.isEmpty {
+        if let job = facts.occupation {
             let mine = person.occupation.lowercased(), wanted = job.lowercased()
-            if !mine.contains(wanted) && !wanted.contains(mine) { return false }
+            let same = mine.contains(wanted) || wanted.contains(mine)
+            if t.occupations.isEmpty { if !same { return false } }
+            // A story whose defendant is named by a trade belongs only to someone who works in it.
+            else if !same && !t.occupations.contains(where: { mine.contains($0.lowercased()) || $0.lowercased().contains(mine) }) { return false }
         }
         return true
     }

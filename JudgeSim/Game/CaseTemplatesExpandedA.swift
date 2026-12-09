@@ -10,15 +10,16 @@ extension CaseTemplates {
             headlines: ["The Kitchen on {STREET}", "The Victim Wants the Charges Dropped"],
             primaryLaw: "strangulation", lesserLaw: "assaultFemale", threshold: 9, lesserThreshold: 7,
             specification: "Assaulted {V} by choking {V.him} by the neck with {D.his} hands, inflicting physical injury by strangulation: red marks across the neck.",
-            secondary: [SecondaryCharge(lawID: "dvpoViolation", specification: "Knowingly violated an ex parte domestic violence protective order by contacting {V}.", chance: 0.3, threshold: 0)],
+            secondary: [SecondaryCharge(lawID: "dvpoViolation", specification: "Knowingly violated an ex parte domestic violence protective order by contacting {V}.", chance: 1.0, threshold: 0)],
             ageRange: 22...50, hasVictim: true,
             summaries: [
-                "Deputies answered a 911 hang-up at a duplex on {STREET} and found {V} with red marks across the neck and a broken lamp on the kitchen floor. {V} said {D}, a live-in partner of four years, had choked them. A week later, {VL} asked the District Attorney to drop the case.",
-                "A neighbor called 911 after hearing screaming through the wall. {V} told the responding deputy that {D} pinned them against the refrigerator by the throat. At the probable cause hearing, {VL} said they had \"overreacted.\"",
-                "{V} walked into the Magistrate's office at 2 a.m. with a hoarse voice and petechiae in both eyes and swore out a warrant against {D}. By trial, the couple had reconciled."
+                "Deputies answered a 911 hang-up at a duplex on {STREET} and found {V} with red marks across the neck and a broken lamp on the kitchen floor. {V} said {D}, {V.his} partner of four years, had choked them. A week later, {VL} asked the District Attorney to drop the case. {D} had moved out after being served two days earlier with an ex parte protective order barring contact, but {VL} says {D} came back to the duplex that night. The couple's two children were asleep in the next room.",
+                "A neighbor called 911 after hearing screaming through the wall. {V} told the responding deputy that {D} pinned them against the refrigerator by the throat. At the probable cause hearing, {VL} said they had \"overreacted.\" {D} had moved out after being served two days earlier with an ex parte protective order barring contact, but {VL} says {D} came back to the duplex that night. The couple's two children were asleep in the next room.",
+                "A deputy answered {V}'s 2 a.m. 911 call and found {V} hoarse, with petechiae in both eyes; that morning {V} swore out a warrant against {D} at the Magistrate's office. By trial, the couple had reconciled. {D} had moved out after being served two days earlier with an ex parte protective order barring contact, but {VL} says {D} came back to the duplex that night. The couple's two children were asleep in the next room."
             ],
             prosecutionEvidence: [
                 E(.forensic, 4, "SANE Nurse Exam", "Petechiae in both eyes, a hoarse voice, and linear bruising on both sides of the neck, documented within three hours."),
+                E(.document, 3, "Ex Parte Order", "An ex parte Chapter 50B order, served on {DL} two days earlier, barring contact with {V} and the home."),
                 E(.video, 4, "Bodycam Statement", "On the deputy's bodycam, {V}, crying: \"{DL}'s hands were on my throat. I couldn't breathe.\""),
                 E(.document, 3, "Prior 911 Calls", "Two prior calls from the same address in the past year, both closed without arrest."),
                 E(.digital, 3, "Apology Texts", "From {DL}'s phone that night: \"im sorry i lost it. it wont happen again. please dont call them\"", .search),
@@ -35,7 +36,7 @@ extension CaseTemplates {
                             cross: ["\"I can't tell you who applied the pressure. Only that someone did.\""],
                             weight: 2, lay: false),
                 WitnessSeed(name: "{OFF}", role: "Responding officer",
-                            direct: ["\"{VL} could barely speak above a whisper. There were marks on both sides of the neck.\""],
+                            direct: ["\"{VL} could barely speak above a whisper. There were marks on both sides of the neck. The return of service showed an ex parte order had been served on {DL} two days before.\""],
                             cross: ["\"Yes, {DL} had scratches too. {DL} said they were from {VL}.\""],
                             weight: 2, lay: false)
             ],

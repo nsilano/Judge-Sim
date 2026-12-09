@@ -125,7 +125,7 @@ extension StoryAftermath {
         ],
         "story.benchSmash": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Smashes Park Pavilion Sign With a Bat",
+                 headline: "Man Smashes Park Pavilion Sign With a Bat",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.shelterBatSmash"])
         ],
@@ -143,7 +143,7 @@ extension StoryAftermath {
         ],
         "story.mopedWrongWay": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teens on Scooters Ride Wrong Way Through Plaza",
+                 headline: "Scooter Riders Go Wrong Way Through Plaza",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.scooterWrongWay"])
         ],
@@ -197,7 +197,7 @@ extension StoryAftermath {
         ],
         "story.bikeLockCutter": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Student Cuts Scooter Lock and Rides Off",
+                 headline: "Man Cuts Scooter Lock and Rides Off",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.scooterLockCutter"])
         ],
@@ -209,7 +209,7 @@ extension StoryAftermath {
         ],
         "story.swingChains": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Pulls Bolts From Playground Slide",
+                 headline: "Man Pulls Bolts From Playground Slide",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.slidePins"])
         ],
@@ -227,7 +227,7 @@ extension StoryAftermath {
         ],
         "story.trashCanBlaze": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Lights Dumpster Against Store Wall",
+                 headline: "Dumpster Set Afire Against Store Wall",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.dumpsterBlaze"])
         ],
@@ -239,7 +239,7 @@ extension StoryAftermath {
         ],
         "story.vapeGrab": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Grabs Energy Drinks and Runs",
+                 headline: "Man Grabs Energy Drinks and Runs",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.energyDrinkGrab"])
         ],

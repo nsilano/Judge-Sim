@@ -89,7 +89,7 @@ extension StoryAftermath {
         ],
         "story.carWashToyGun": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Robs Pizza Worker With Airsoft Pistol",
+                 headline: "Man Robs Pizza Worker With Airsoft Pistol",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.toyGunAgain"])
         ],

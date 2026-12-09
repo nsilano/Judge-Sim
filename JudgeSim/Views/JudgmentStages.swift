@@ -812,7 +812,7 @@ struct MoneyCard: View {
                                 detail: "About \(SentenceFormat.dollars(bg?.attorneyFeeEstimate ?? 1_500)) for court-appointed counsel",
                                 isOn: $session.rulings.money.attorneyFees)
             }
-            if session.anySuspended && session.rulings.conditions.supervised {
+            if (session.anySuspended && session.rulings.conditions.supervised) || session.rulings.special == .conditionalDischarge {
                 ConditionToggle(title: "Waive the $40/month supervision fee", isOn: $session.rulings.money.waiveSupervisionFees)
             }
             if !items.isEmpty {
