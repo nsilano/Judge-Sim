@@ -108,6 +108,19 @@ enum SearchWarrants {
         return ["burglary1", "burglary2", "feloniousBE", "breakingVehicle"].contains(id)
     }
 
+    /// Whether a warrant of this kind is a fair thing to ask for on this charge: nobody seeks phone records or a cheek swab
+    /// for a trespass, a vandalism or a shoving match.
+    static func warrantFits(_ c: CourtCase, kind: WarrantApplication.Kind) -> Bool {
+        guard let first = c.charges.first else { return false }
+        let minor: Set<String> = ["trespass2", "injuryPersonalProperty", "injuryRealProperty", "disorderly", "simpleAssault", "assaultFemale", "communicatingThreats", "possParaphernalia", "resisting", "misdLarceny", "animalCruelty", "concealedWeapon", "riot"]
+        if minor.contains(first.lawID) { return false }
+        if kind == .dnaSample {
+            let felony = first.law.ncClass?.isFelony == true
+            return felony && ["burglary1", "burglary2", "feloniousBE", "rape2", "sexualBattery", "murder1", "murder2", "volManslaughter", "commonLawRobbery", "dangerousRobbery", "kidnapping1", "kidnapping2", "awdwikisi", "awdwisi", "awdwik", "strangulation", "attemptedMurder1"].contains(first.lawID)
+        }
+        return true
+    }
+
     /// The warrant kinds that fit the offense charged: drugs get a residence search, theft and break-ins a storage-unit
     /// search, and everything else (trespass, vandalism, fraud, violence) phone and location records.
     static func fittingKinds(for c: CourtCase) -> [WarrantApplication.Kind] {
@@ -323,7 +336,7 @@ enum SearchWarrants {
         case .vehicleSearch:
             let color = Variety.pick(["gray", "blue", "white", "black", "red", "silver", "green", "tan", "brown", "maroon", "gold", "beige", "orange", "dark blue"], rng: &rng)
             let body = Variety.pick(["sedan", "pickup truck", "SUV", "minivan", "hatchback", "coupe", "station wagon", "cargo van", "crew-cab pickup", "crossover", "compact car", "box truck"], rng: &rng)
-            place = "A \(color) \(body), North Carolina tag \(Variety.pick(["TJX", "HLM", "PRC", "WDK", "BNV", "CCR", "FLM", "GRN", "KTS", "MPD", "SHW", "VLD"], rng: &rng))-\(rng.int(1000...9999)), registered to \(name), parked at \(rng.int(100...4_899)) \(street), \(town)"
+            place = "\(["a","e","i","o","u"].contains(color.lowercased().prefix(1)) ? "An" : "A") \(color) \(body), North Carolina tag \(Variety.pick(["TJX", "HLM", "PRC", "WDK", "BNV", "CCR", "FLM", "GRN", "KTS", "MPD", "SHW", "VLD"], rng: &rng))-\(rng.int(1000...9999)), registered to \(name), parked at \(rng.int(100...4_899)) \(street), \(town)"
             switch c.category {
             case .drugs:
                 items = ["Controlled substances", "Scales, packaging, and paraphernalia", "U.S. currency derived from drug sales", "Cell phones used to arrange sales"]
@@ -477,7 +490,8 @@ enum SearchWarrants {
             : closing + " Sworn and subscribed before the court.")
         // The affidavit says what crime is under investigation, so the judge can weigh whether the facts show probable cause for it.
         var seenTitles = Set<String>()
-        let offense = c.charges.map { $0.law.title.lowercasedPhrase }.filter { t in seenTitles.insert(t.split(separator: "(").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? t).inserted }.joined(separator: " and ")
+        let offenses = c.charges.map { $0.law.title.lowercasedPhrase }.filter { t in seenTitles.insert(t.split(separator: "(").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? t).inserted }
+        let offense = offenses.count <= 2 ? offenses.joined(separator: " and ") : "\(offenses[0]), \(offenses[1]) and \(offenses.count - 2) related offense\(offenses.count == 3 ? "" : "s")"
         if !offense.isEmpty {
             var when = ""
             if let incident = facts?.incident { when = " on or about \(SentenceFormat.shortDate(incident))" }

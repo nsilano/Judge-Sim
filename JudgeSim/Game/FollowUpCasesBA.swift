@@ -541,7 +541,7 @@ extension FollowUpCases {
     static let cabinHoldAgain = SmallCases.make(
         key: "story.followup.cabinHoldAgain",
         category: .violent,
-        headlines: ["Teen Held in Hunting Cabin; Demand Sent to Mother", "Acquaintance From Lake Cabin Case Arrested Again"],
+        headlines: ["Man Held in Hunting Cabin; Demand Sent to Family", "Acquaintance From Lake Cabin Case Arrested Again"],
         law: "kidnapping2",
         spec: "Unlawfully confined and restrained {V}, a minor, without consent of the parent, on {DATE}.",
         ages: 18...60,

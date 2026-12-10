@@ -1081,7 +1081,9 @@ enum Judgment {
             items.append(("Appointed attorney fees", c.background?.attorneyFeeEstimate ?? 1_500))
             items.append(("Attorney appointment fee", FinancialOrders.appointmentFee))
         }
-        if r.money.courtCosts && c.evidence.contains(where: { $0.kind == .forensic && $0.side == .prosecution }) {
+        if r.money.courtCosts && c.evidence.contains(where: { e in
+            e.kind == .forensic && e.side == .prosecution
+                && ["laborator", " lab ", "dna", "fingerprint", "ballistic", "toxicolog", "blood", "analysis", "swab", "tested", "autopsy", "chemist"].contains { (e.title + " " + e.detail).lowercased().contains($0) } }) {
             items.append(("State Crime Laboratory fee", FinancialOrders.labFee))
         }
         if r.special == .conditionalDischarge {
@@ -1373,6 +1375,8 @@ enum Judgment {
         let special = convicted ? r.special : .none
 
         let sentencingUnits = convicted ? units(c, r) : []
+        // Life without parole on any count means the reactions treat the whole judgment as a life sentence.
+        if sentencingUnits.contains(where: { choice($0, r).lifeWithoutParole }) { life = true }
         if special == .none {
             if let findings = findingsEntry(c, r, units: sentencingUnits) { judgments.append(findings) }
             for (index, unit) in sentencingUnits.enumerated() {
@@ -1729,6 +1733,7 @@ enum Judgment {
                                      supervised: k.supervised || discharge,
                                      conditions: Array(k.descriptions(victimName: c.victimName).dropFirst()) + r.customConditions,
                                      monthlyObligation: probationMonths > 0 ? totalOwed / probationMonths : 0,
+                                     restitutionMonthly: probationMonths > 0 ? owed.filter { $0.label.lowercased().contains("restitution") }.reduce(0) { $0 + $1.amount } / probationMonths : 0,
                                      violationRisk: violationRisk, crvCount: 0, treatmentNeed: need)
             if !isFelonyTerm {
                 term.activeDays = discharge ? dischargeDays : max(combine(suspendedDays), combine(afterActiveDays))
@@ -1815,7 +1820,7 @@ enum Judgment {
             releaseBasis = "Committed to Central Regional Hospital under G.S. 15A-1321 after a verdict of not guilty by reason of insanity. Release only by court order, after a hearing showing \(d.lastName) is no longer mentally ill or dangerous."
             judgments.append(JudgmentEntry(title: "Order of Commitment",
                                            lines: ["The defendant, found not guilty by reason of insanity, is committed to a state facility for the mentally ill (G.S. 15A-1321).",
-                                                   "A hearing will be held within 50 days. The defendant bears the burden of proving by a preponderance of the evidence that the defendant is no longer mentally ill or no longer dangerous to others.",
+                                                   "The defendant remains committed until the court, after a hearing, orders release. At that hearing the defendant bears the burden of proving by a preponderance of the evidence that the defendant is no longer mentally ill or no longer dangerous to others.",
                                                    "The clerk will notify the District Attorney and the victims' families of any release hearing."]))
         } else if life {
             status = .incarcerated
@@ -2472,7 +2477,12 @@ enum Judgment {
         if let victim = c.victimName, !NameBank.businessNames.contains(victim), !NameBank.churchNames.contains(victim), c.summary.contains(victim) {
             let family = victim.components(separatedBy: " ").last ?? victim
             let stance = c.background?.victimStance ?? .wantsAccountability
-            let speaker = rng.pick(["A member of the \(family) family", "\(victim)'s sister", "A relative of \(victim)", "\(victim)'s father", "A family friend of the \(family) family", "\(victim)'s brother", "\(victim)'s mother", "\(victim)'s cousin", "\(victim)'s aunt", "A close friend of \(victim)", "A neighbor of \(victim)"])
+            // An older victim's family is a son, daughter or grandchild, not a parent.
+            let victimAge = VictimProfiles.statedAge(c.summary, name: victim, last: family)
+            let older = (victimAge ?? 0) >= 60
+            let speaker = rng.pick(older
+                ? ["A member of the \(family) family", "\(victim)'s daughter", "A relative of \(victim)", "\(victim)'s son", "A family friend of the \(family) family", "\(victim)'s niece", "\(victim)'s grandson", "\(victim)'s cousin", "A close friend of \(victim)", "A neighbor of \(victim)"]
+                : ["A member of the \(family) family", "\(victim)'s sister", "A relative of \(victim)", "\(victim)'s father", "A family friend of the \(family) family", "\(victim)'s brother", "\(victim)'s mother", "\(victim)'s cousin", "\(victim)'s aunt", "A close friend of \(victim)", "A neighbor of \(victim)"])
             // Grief and loss only when someone died; otherwise the words fit what the victim lived through.
             let died = Consequences.victimDied(c)
             var line: String?

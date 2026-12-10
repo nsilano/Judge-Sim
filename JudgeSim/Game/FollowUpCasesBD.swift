@@ -774,7 +774,7 @@ extension FollowUpCases {
     static let fountainAgain = SmallCases.make(
         key: "story.followup.fountainAgain",
         category: .property,
-        headlines: ["Teens Smash Memorial Pond Wall With Sledges", "Prior Fountain Wrecker Linked Again"],
+        headlines: ["Vandals Smash Memorial Pond Wall With Sledges", "Prior Fountain Wrecker Linked Again"],
         law: "injuryRealProperty",
         spec: "Deliberately damaged property belonging to {V}: a town, causing $14,000 in damage, on {DATE}.",
         ages: 18...60,
@@ -797,7 +797,7 @@ extension FollowUpCases {
     static let busSeatsAgain = SmallCases.make(
         key: "story.followup.busSeatsAgain",
         category: .property,
-        headlines: ["Students Slash Seats on Parked Church Vans", "Prior Seat Slasher Linked Again"],
+        headlines: ["Vandal Slashes Seats on Parked Church Vans", "Prior Seat Slasher Linked Again"],
         law: "injuryPersonalProperty",
         spec: "Deliberately damaged property belonging to {V}: a church, causing $5,000 in damage, on {DATE}.",
         ages: 18...60,

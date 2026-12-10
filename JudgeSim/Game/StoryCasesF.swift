@@ -303,15 +303,14 @@ extension StoryCases {
         headlines: ["Driver Found Asleep in Running Car Charged With Habitual DWI", "Driving, or Sleeping It Off?"],
         primaryLaw: "habitualDWI", lesserLaw: "dwi", threshold: 2, lesserThreshold: 1,
         specification: "Drove a vehicle while impaired, having three prior DWI convictions within ten years.",
-        secondary: [
-            SecondaryCharge(lawID: "dwlrImpaired", specification: "Drove while {D.his} license was revoked for a prior impaired driving conviction.", chance: 1.0, threshold: 1)
-        ],
+        secondary: [SecondaryCharge(lawID: "dwlrImpaired", specification: "Drove while {D.his} license was revoked for a prior impaired driving conviction.", chance: 1.0, threshold: 1)],
         ageRange: 35...58, occupations: ["welder"], forcedPriorOffenses: ["Driving While Impaired@8", "Driving While Impaired@5", "Driving While Impaired@2"], hasVictim: false,
         summaries: [
-            "At about {TIME} on {DATE}, an officer found {D} asleep in the driver's seat of {D.his} running pickup in the parking lot of a bar on {STREET} in {HOOD}, headlights on, heater running, transmission in park. {DL} blew 0.14. {DL} has three DWI convictions in the last nine years, making this a felony if {D.he} was \"driving.\" {DL} says {D.he} knew {D.he} was too drunk to drive, went to the truck to sleep it off in the heat, and never intended to move."
+            "At about {TIME} on {DATE}, an officer found {D} asleep in the driver's seat of {D.his} running pickup in the parking lot of a bar on {STREET} in {HOOD}, headlights on, heater running, transmission in park. {DL} blew 0.14. {DL} has three DWI convictions in the last nine years, making this a felony if {D.he} was \"driving.\" {DL} says {D.he} knew {D.he} was too drunk to drive, went to the truck to sleep it off in the heat, and never intended to move. {DL}'s license had been revoked after the last conviction and was still revoked that night."
         ],
         prosecutionEvidence: [
             E(.forensic, 3, "Breath Test", "Intoxilyzer result of 0.14 at 2:51 a.m., about forty minutes after {DL} was found."),
+            E(.document, 2, "DMV Record", "Driver's license revoked after the most recent impaired driving conviction and still revoked on the night in question."),
             E(.physical, 2, "Engine Running, Lights On", "Truck running, headlights on, in park. The hood was warm, and the bar's lot camera shows the truck arriving at 10:05 p.m."),
             E(.document, 2, "Prior Convictions", "Three DWI convictions in the past nine years.")
         ],
@@ -322,7 +321,7 @@ extension StoryCases {
         ],
         prosecutionWitnesses: [
             WitnessSeed(name: "{OFF}", role: "Patrol officer",
-                        direct: ["\"{DL} was in the driver's seat with the engine running.\""],
+                        direct: ["\"{DL} was in the driver's seat with the engine running. The DMV check showed the license was revoked.\""],
                         cross: ["\"The truck was in park and never moved.\""],
                         weight: 2, lay: false,
                         exam: [

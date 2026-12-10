@@ -153,7 +153,7 @@ extension StoryCases {
                         cross: ["\"I was in the first fight, yeah.\""],
                         weight: 1, lay: true,
                         exam: [
-                            .direct("What did you see?", "\"The cop told {DL} to go. {DL} kept saying {D.he} wanted {D.his} friend. Then the cop went to grab {D.him} and {DL} turned and swung.\""),
+                            .direct("What did you see?", "\"The cop told {DL} to go. {D.He} kept saying {D.he} wanted {D.his} friend. Then the cop went to grab {D.him} and {DL} turned and swung.\""),
                             .direct("Did you hear the officer say 'under arrest'?", "\"I think so. It was loud.\""),
                             .cross("You were in the fight that brought police there?", "\"I wasn't fighting. I broke up the fight that brought police there.\""),
                             .cross("You weren't charged with anything?", "\"Nobody charged me. I was doing my job.\""),

@@ -493,14 +493,15 @@ enum CaseTemplates {
         headlines: ["Stolen Medicine", "A Parent's Insulin"],
         primaryLaw: "misdLarceny", lesserLaw: nil, threshold: 8, lesserThreshold: 8,
         specification: "Stole {MEDS} from {PHARM}.",
-        secondary: [SecondaryCharge(lawID: "resisting", specification: "Pulled away from an officer during the arrest.", chance: 0.4, threshold: 9)],
+        secondary: [SecondaryCharge(lawID: "resisting", specification: "Pulled away from an officer during the arrest.", chance: 1.0, threshold: 9)],
         ageRange: 24...47, hasVictim: false,
         summaries: [
-            "{D}, a {DO}, was stopped leaving {PHARM} with {MEDS} hidden in a coat. {DL} says it was for a child whose insurance had lapsed, and that {D.he} couldn't afford it.",
-            "Security at {PHARM} caught {D} concealing {MEDS}. The story went viral after {DL}'s sibling posted the child's medical bills online."
+            "{D}, a {DO}, was stopped leaving {PHARM} with {MEDS} hidden in a coat. {DL} says it was for a child whose insurance had lapsed, and that {D.he} couldn't afford it. When a deputy arrived and took hold of {D.his} arm, {D.he} twisted away and had to be held against the wall.",
+            "Security at {PHARM} caught {D} concealing {MEDS}. The story went viral after {DL}'s sibling posted the child's medical bills online. When a deputy arrived and took hold of {D.his} arm, {D.he} twisted away and had to be held against the wall."
         ],
         prosecutionEvidence: [
             E(.video, 5, "Store Video", "Clear footage of {DL} placing the items inside a coat and walking past the registers."),
+            E(.video, 3, "Door Video", "Footage shows {DL} wrenching away from the deputy's grip and being held against the wall."),
             E(.document, 3, "Loss Prevention Report", "Items recovered at the door, total retail value {AMT}."),
             E(.physical, 3, "Recovered Items", "{MEDS}, still in {PHARM} packaging, found in {DL}'s coat.", .search),
             E(.statement, 3, "Statement to Security", "\"I didn't have a choice. You don't understand.\"")
@@ -512,7 +513,7 @@ enum CaseTemplates {
         ],
         prosecutionWitnesses: [
             WitnessSeed(name: nil, role: "Loss prevention officer",
-                        direct: ["\"I watched the whole thing on camera. Very deliberate.\""],
+                        direct: ["\"I watched the whole thing on camera. Very deliberate. When the deputy took hold of {DL}'s arm, {DL} jerked away and the deputy had to hold {D.him} against the wall.\""],
                         cross: ["\"{DL} was crying when I stopped them, yes.\""],
                         weight: 2, lay: true)
         ],
@@ -541,18 +542,19 @@ enum CaseTemplates {
         headlines: ["Fire at {REST}", "Burned for the Payout?"],
         primaryLaw: "burningBuildings", lesserLaw: nil, threshold: 5, lesserThreshold: 5,
         specification: "Set fire to {REST}, a restaurant owned by the defendant.",
-        secondary: [SecondaryCharge(lawID: "insuranceFraud", specification: "Submitted a $640,000 insurance claim for the fire, knowing it contained false information.", chance: 0.7, threshold: 6)],
+        secondary: [SecondaryCharge(lawID: "insuranceFraud", specification: "Submitted a $640,000 insurance claim for the fire, knowing it contained false information.", chance: 1.0, threshold: 6)],
         ageRange: 35...60, occupations: ["restaurant owner"], hasVictim: false,
         summaries: [
-            "{REST}, a struggling restaurant owned by {D}, burned to the ground at 3 a.m. Six weeks earlier, {DL} had doubled the fire insurance. A firefighter was hospitalized.",
-            "When {REST} went up in flames, the fire marshal called it arson within hours. The owner, {D}, was $200,000 in debt and had just raised the insurance."
+            "{REST}, a struggling restaurant owned by {D}, burned to the ground at 3 a.m. Six weeks earlier, {DL} had doubled the fire insurance. A firefighter was hospitalized. Nine days later {DL} filed a $640,000 claim and signed a sworn proof of loss saying {D.he} had no idea how the fire started and that the business was financially sound.",
+            "When {REST} went up in flames, the fire marshal called it arson within hours. The owner, {D}, was $200,000 in debt and had just raised the insurance. Nine days later {DL} filed a $640,000 claim and signed a sworn proof of loss saying {D.he} had no idea how the fire started and that the business was financially sound."
         ],
         prosecutionEvidence: [
             E(.document, 3, "Insurance Increase", "Coverage doubled to $640,000 six weeks before the fire."),
+            E(.document, 3, "Proof of Loss", "A $640,000 claim signed by {DL} under oath, stating the restaurant was financially sound and the cause of the fire unknown."),
             E(.forensic, 3, "Pour Patterns", "The fire marshal identified \"pour patterns\" and \"crazed glass\" indicating an accelerant."),
             E(.forensic, 4, "Gasoline Residue", "Lab tests found gasoline residue near the back door."),
             E(.document, 3, "Debts", "$200,000 in unpaid loans and a pending eviction."),
-            E(.digital, 3, "Phone Location", "{DL}'s phone was near the restaurant at 2:40 a.m., though {D.he} told police they were home.", .search)
+            E(.digital, 3, "Phone Location", "{DL}'s phone was near the restaurant at 2:40 a.m., though {D.he} told police {D.he} was home.", .search)
         ],
         defenseEvidence: [
             E(.document, 4, "Independent Fire Expert", "\"Pour patterns\" and \"crazed glass\" also appear in ordinary fires after flashover. The scientific community has rejected them as arson indicators."),
@@ -561,7 +563,7 @@ enum CaseTemplates {
         ],
         prosecutionWitnesses: [
             WitnessSeed(name: nil, role: "Deputy fire marshal",
-                        direct: ["\"Twenty-two years on the job. I know an accelerant fire when I see one.\""],
+                        direct: ["\"Twenty-two years on the job. I know an accelerant fire when I see one. Nine days later the owner swore to the insurer that the cause was unknown.\""],
                         cross: ["\"I haven't read the latest NFPA 921 revisions, no.\""],
                         weight: 2, lay: false)
         ],

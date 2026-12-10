@@ -155,7 +155,7 @@ extension FollowUpCases {
     static let skateboardEscape = SmallCases.make(
         key: "story.followup.skateboardEscape",
         category: .publicOrder,
-        headlines: ["Teen Skates Away From Deputy Again", "Resisting Charge Follows Church Steps Case"],
+        headlines: ["Skater Walks Away From Deputy Again", "Resisting Charge Follows Church Steps Case"],
         law: "resisting",
         spec: "Willfully resisted, delayed, and obstructed a public officer, a sheriff's deputy, on {DATE}.",
         ages: 18...26,

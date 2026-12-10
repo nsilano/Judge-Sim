@@ -137,7 +137,7 @@ extension StoryAftermath {
         ],
         "story.lakeCabinRansom": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Held in Hunting Cabin; Demand Sent to Mother",
+                 headline: "Man Held in Hunting Cabin; Demand Sent to Family",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.cabinHoldAgain"])
         ],

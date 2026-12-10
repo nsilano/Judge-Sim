@@ -18,3 +18,5 @@ Automatic checks: time served described as prison, delay stories before a case s
 within 60 days of probation starting, failures to appear on far-off trials, unserved arrest orders shown as arrests,
 people left in custody past release, past trial dates in the news, unfilled tokens, and doubled phrases.
 Add a check in `Harness/main.swift` whenever a new kind of bug turns up.
+
+Run one harness process at a time (or give each its own HOME): every run reads and writes the same career save file, and the four-week reload check would load another run's career.

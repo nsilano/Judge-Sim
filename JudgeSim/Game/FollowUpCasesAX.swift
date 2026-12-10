@@ -1846,7 +1846,7 @@ extension FollowUpCases {
         key: "story.followup.growAgain",
         category: .drugs,
         headlines: ["More Plants Found in Garden"],
-        law: "possMarijuana",
+        law: "manufactureMarijuana",
         spec: "Possessed marijuana, in the form of growing plants, on {DATE}.",
         ages: 18...60,
         victim: false,

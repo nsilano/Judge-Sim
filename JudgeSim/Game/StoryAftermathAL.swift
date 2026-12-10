@@ -111,7 +111,7 @@ extension StoryAftermath {
         ],
         "story.golfCartJoyride": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen back at pond where golf cart was dumped",
+                 headline: "Driver back at pond where golf cart was dumped",
                  body: "Deputies found {D}, whose golf cart case was heard by Judge {JUDGE}, sitting by the same pond at 1 a.m.",
                  followUps: ["story.followup.golfCartTrespass"])
         ],

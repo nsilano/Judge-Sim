@@ -197,13 +197,13 @@ extension StoryAftermath {
         ],
         "story.fountainDestroyed": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teens Smash Memorial Pond Wall With Sledges",
+                 headline: "Vandals Smash Memorial Pond Wall With Sledges",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.fountainAgain"])
         ],
         "story.busSeatsSlashed": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Students Slash Seats on Parked Church Vans",
+                 headline: "Vandal Slashes Seats on Parked Church Vans",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.busSeatsAgain"])
         ],

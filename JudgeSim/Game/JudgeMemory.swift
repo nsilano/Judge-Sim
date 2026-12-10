@@ -202,7 +202,9 @@ struct JudgeMemory: Codable, Hashable {
             let ruled = [2, 3, 4].contains(choice) ? (amount ?? m.suggested(for: choice) ?? 0) : 0
             let holdAsked = m.stateAsk.hasPrefix("Hold")
             let stateWon = wanted && ((holdAsked && choice == 5) || (!holdAsked && [3, 4].contains(choice) && ruled * 10 >= asked * 9))
-            let defenseWon = choice <= 2 || ([3, 4].contains(choice) && ruled * 10 < asked * 9)
+            // Finding no probable cause dismisses the charge, which is the defense's best result.
+            let noCause = m.options.indices.contains(choice) && m.options[choice].hasPrefix("Find no probable cause")
+            let defenseWon = noCause || choice <= 2 || ([3, 4].contains(choice) && ruled * 10 < asked * 9)
             return RulingMemory(date: date, kind: .bond, tier: tier, asked: asked, ruled: ruled, form: choice, stateWantedSecured: wanted,
                                 tookStateAsk: stateWon, stateWon: stateWon, defenseWon: defenseWon,
                                 who: m.personName, outcome: m.optionText(choice, amount: ruled > 0 ? ruled : nil))

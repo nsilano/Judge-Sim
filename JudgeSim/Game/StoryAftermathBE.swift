@@ -47,7 +47,7 @@ extension StoryAftermath {
         ],
         "story.teenFakeKidnapReport": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Reports Fake Carjacking to Explain Late Return",
+                 headline: "Driver Reports Fake Carjacking to Explain Late Return",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.kidnapReportAgain"])
         ],
@@ -215,13 +215,13 @@ extension StoryAftermath {
         ],
         "story.backpackGunSchool": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Student Found With Pistol in Gym Bag",
+                 headline: "Man Found With Pistol in Gym Bag",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.schoolGunAgain"])
         ],
         "story.fathersGunShooting": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Fires Stepfather's Gun in Parking Lot, Wounds Classmate",
+                 headline: "Man Fires Stepfather's Gun in Parking Lot, Wounds Acquaintance",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.teenGunAgain"])
         ]

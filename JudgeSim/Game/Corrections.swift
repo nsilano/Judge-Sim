@@ -257,11 +257,15 @@ enum Corrections {
     }
 
     /// How likely the person looks to be arrested again or to run, 0–1, from what the file shows: the charge and the record.
-    static func risk(violent: Bool, felony: Bool, priors: Int, orders: Int, failures: Int) -> Double {
+    static func risk(violent: Bool, felony: Bool, priors: Int, orders: Int, failures: Int, charge: String = "") -> Double {
         var r = 0.12 + 0.05 * Double(min(priors, 6)) + 0.09 * Double(min(failures, 3))
         if violent { r += 0.22 }
         if felony { r += 0.06 }
         if orders > 0 { r += 0.12 }
+        // The gravest charges are never a moderate risk, whatever the record: murder and the top-class sex and kidnapping offenses read as high.
+        let c = charge.lowercased()
+        if c.contains("murder") && !c.contains("attempt") { r = max(r, c.contains("first") || c.contains("1st") ? 0.8 : 0.65) }
+        else if c.contains("first-degree") || c.contains("first degree") { if c.contains("rape") || c.contains("sex") || c.contains("kidnap") || c.contains("arson") { r = max(r, 0.6) } }
         return min(0.95, max(0.03, r))
     }
 

@@ -212,14 +212,16 @@ extension StoryCases {
         specification: "Unlawfully caused the death of {V}, age 17, by culpable negligence in operating a propane-fired liquor still in an enclosed barn.",
         secondary: [
             SecondaryCharge(lawID: "injuryRealProperty", specification: "Caused the destruction of a neighbor's barn by fire from the explosion.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "felonFirearm", specification: "Possessed two rifles in the farmhouse after a prior felony conviction.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "felonFirearm", specification: "Possessed two rifles in the farmhouse after a prior felony conviction.", chance: 1.0, threshold: 0),
+                    SecondaryCharge(lawID: "nontaxpaidLiquor", specification: "Operated an unpermitted still and sold non-tax-paid liquor to buyers in three counties.", chance: 1.0, threshold: 0)
         ],
         ageRange: 45...62, occupations: ["farmer", "auto mechanic"], forcedPriorOffenses: ["Possession of Schedule II (cocaine)"], hasVictim: true,
         summaries: [
-            "On {DATE}, an explosion blew the roof off a tobacco barn on {D}'s property in {HOOD} and started a fire that spread to a neighbor's barn. Inside was a 300-gallon copper still fired by propane, and {V}, 17, a neighbor's son {DL} paid $50 a night to watch the fire. {VL} died of burns two days later. Investigators found two propane tanks connected with garden hose and duct tape, no ventilation, and alcohol vapor that had collected under the barn roof. {DL} has run the still for years and sold to bootleggers in three counties. {DL} says the boy was told never to light a cigarette in the barn and must have."
+            "On {DATE}, an explosion blew the roof off a tobacco barn on {D}'s property in {HOOD} and started a fire that spread to a neighbor's barn. Inside was a 300-gallon copper still fired by propane, and {V}, 17, a neighbor's son {DL} paid $50 a night to watch the fire. {VL} died of burns two days later. Investigators found two propane tanks connected with garden hose and duct tape, no ventilation, and alcohol vapor that had collected under the barn roof. {DL} has run the still for years and sold to bootleggers in three counties. {DL} says the boy was told never to light a cigarette in the barn and must have. Deputies searching the farmhouse afterward found two hunting rifles in a bedroom closet, and {DL} has a prior felony conviction for cocaine possession."
         ],
         prosecutionEvidence: [
             E(.forensic, 3, "Fire Investigation", "Origin at the still; ethanol vapor ignited by the open propane burner in an unventilated barn. A cigarette lighter, unused, was in the boy's pocket."),
+            E(.physical, 2, "Two Rifles", "Two hunting rifles in a closet of {DL}'s farmhouse, found in the search after the fire.", .search),
             E(.physical, 3, "Equipment", "Propane lines made of garden hose and duct tape; regulator removed; no ventilation.", .search),
             E(.statement, 2, "Payment Ledger", "A notebook recording $50 nightly payments to \"{VL}\" and gallons sold to buyers."),
             E(.document, 2, "Prior Warning", "A neighbor's complaint to the fire marshal a year earlier about \"fumes and a flame\" in the barn.")

@@ -318,7 +318,7 @@ extension FollowUpCases {
         key: "story.followup.packagedAgain",
         category: .drugs,
         headlines: ["Deputies Find Packaged Marijuana Again", "Defendant From Bagged Marijuana Case Searched Again"],
-        law: "possMarijuana",
+        law: "possMarijuanaMid",
         spec: "Possessed more than one-half ounce of marijuana, on {DATE}.",
         ages: 18...60,
         victim: false,

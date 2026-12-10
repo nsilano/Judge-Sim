@@ -41,7 +41,7 @@ extension StoryAftermath {
         ],
         "story.skateboardRefuse": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.3, days: 30...180,
-                 headline: "Teen Skates Away From Deputy Again",
+                 headline: "Skater Walks Away From Deputy Again",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.skateboardEscape"])
         ],

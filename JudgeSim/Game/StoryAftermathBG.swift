@@ -11,7 +11,7 @@ extension StoryAftermath {
         ],
         "story.waterTowerClimb": [
             Beat(triggers: [.freed, .probation, .cleared], chance: 0.25, days: 30...240,
-                 headline: "Teen Back on Roof of Abandoned Mill",
+                 headline: "Climber Back on Roof of Abandoned Mill",
                  body: "Deputies say {D}, whose earlier case was heard by Judge {JUDGE}, is facing the new charge.",
                  followUps: ["story.followup.waterTowerClimbAgain2"])
         ],

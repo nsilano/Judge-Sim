@@ -480,7 +480,7 @@ extension FollowUpCases {
     static let shelterBatSmash = SmallCases.make(
         key: "story.followup.shelterBatSmash",
         category: .property,
-        headlines: ["Teen Smashes Park Pavilion Sign With a Bat"],
+        headlines: ["Man Smashes Park Pavilion Sign With a Bat"],
         law: "injuryRealProperty",
         spec: "Deliberately damaged property belonging to {V}: a town, causing $600 in damage, on {DATE}.",
         ages: 18...60,
@@ -550,7 +550,7 @@ extension FollowUpCases {
     static let scooterWrongWay = SmallCases.make(
         key: "story.followup.scooterWrongWay",
         category: .traffic,
-        headlines: ["Teens on Scooters Ride Wrong Way Through Plaza"],
+        headlines: ["Scooter Riders Go Wrong Way Through Plaza"],
         law: "recklessDriving",
         spec: "Drove recklessly, with no regard for the safety of others, on {DATE}.",
         ages: 18...60,
@@ -760,7 +760,7 @@ extension FollowUpCases {
     static let scooterLockCutter = SmallCases.make(
         key: "story.followup.scooterLockCutter",
         category: .property,
-        headlines: ["Student Cuts Scooter Lock and Rides Off"],
+        headlines: ["Man Cuts Scooter Lock and Rides Off"],
         law: "misdLarceny",
         spec: "Stole property of {V}, a student, valued at $600, on {DATE}.",
         ages: 18...60,
@@ -806,7 +806,7 @@ extension FollowUpCases {
     static let slidePins = SmallCases.make(
         key: "story.followup.slidePins",
         category: .property,
-        headlines: ["Teen Pulls Bolts From Playground Slide"],
+        headlines: ["Man Pulls Bolts From Playground Slide"],
         law: "injuryRealProperty",
         spec: "Deliberately damaged property belonging to {V}: a town, causing $450 in damage, on {DATE}.",
         ages: 18...60,
@@ -875,7 +875,7 @@ extension FollowUpCases {
     static let dumpsterBlaze = SmallCases.make(
         key: "story.followup.dumpsterBlaze",
         category: .property,
-        headlines: ["Teen Lights Dumpster Against Store Wall"],
+        headlines: ["Dumpster Set Afire Against Store Wall"],
         law: "injuryRealProperty",
         spec: "Deliberately damaged property belonging to {V}, causing $2,200 in damage, on {DATE}.",
         ages: 18...60,
@@ -921,7 +921,7 @@ extension FollowUpCases {
     static let energyDrinkGrab = SmallCases.make(
         key: "story.followup.energyDrinkGrab",
         category: .property,
-        headlines: ["Teen Grabs Energy Drinks and Runs"],
+        headlines: ["Man Grabs Energy Drinks and Runs"],
         law: "larcenyMerchant",
         spec: "Took merchandise valued at $120 from {V}, a convenience store, on {DATE}.",
         ages: 18...60,

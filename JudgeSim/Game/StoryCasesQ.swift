@@ -16,14 +16,16 @@ extension StoryCases {
             SecondaryCharge(lawID: "possStolen", specification: "Possessed the cab and frame of a stolen 2020 Chevrolet Silverado taken from a {CITY} dealership lot.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "possStolen", specification: "Possessed a stolen 2022 Ram 2500 tailgate, engine, and transmission bearing a ground-off VIN.", chance: 1.0, threshold: 0),
             SecondaryCharge(lawID: "possStolen", specification: "Possessed a stolen enclosed cargo trailer and its contents, including welding equipment.", chance: 1.0, threshold: 0),
-            SecondaryCharge(lawID: "felonFirearm", specification: "Possessed a 9mm pistol in a desk drawer at the shop after a prior felony conviction.", chance: 1.0, threshold: 0)
+            SecondaryCharge(lawID: "felonFirearm", specification: "Possessed a 9mm pistol in a desk drawer at the shop after a prior felony conviction.", chance: 1.0, threshold: 0),
+                    SecondaryCharge(lawID: "alteredVin", specification: "Ground off the vehicle identification numbers of stolen trucks and parts at the shop.", chance: 1.0, threshold: 0)
         ],
         ageRange: 38...50, occupations: ["auto body shop owner"], forcedPriorOffenses: ["Possession of Stolen Goods"], hasVictim: true,
         summaries: [
-            "On {DATE}, after a GPS tracker hidden in {V}'s stolen pickup pinged inside a body shop in {HOOD}, detectives got a warrant. Inside they found {VL}'s truck half-stripped on a lift, and in the back lot, cabs, frames, engines, and tailgates from about 30 pickups reported stolen across three counties. Several had their vehicle identification numbers ground off. The shop's owner, {D}, says {D.he} buys salvage parts from many sellers, keeps receipts, and had no idea anything was stolen. Two people arrested for stealing trucks told police {DL} paid them $1,500 a truck, cash, and told them which models {D.he} needed each week."
+            "On {DATE}, after a GPS tracker hidden in {V}'s stolen pickup pinged inside a body shop in {HOOD}, detectives got a warrant. Inside they found {VL}'s truck half-stripped on a lift, and in the back lot, cabs, frames, engines, and tailgates from about 30 pickups reported stolen across three counties. Several had their vehicle identification numbers ground off. The shop's owner, {D}, says {D.he} buys salvage parts from many sellers, keeps receipts, and had no idea anything was stolen. Two people arrested for stealing trucks told police {DL} paid them $1,500 a truck, cash, and told them which models {D.he} needed each week. In the shop's desk drawer detectives also found a loaded 9mm pistol, and {DL} was convicted years ago of felony possession of stolen goods."
         ],
         prosecutionEvidence: [
             E(.physical, 3, "Stolen Vehicles", "{VL}'s truck on a lift and parts from 29 other stolen trucks in the yard.", .search),
+            E(.physical, 3, "9mm Pistol", "A loaded 9mm pistol in the shop's desk drawer, with {DL}'s fingerprints on the magazine.", .search),
             E(.forensic, 3, "Ground-Off VINs", "VINs filed off frames and engines; the crime lab recovered 11 numbers with acid etching, all from reported stolen trucks.", .search),
             E(.statement, 2, "Thieves' Statements", "Two thieves say {DL} paid $1,500 cash per truck and texted a \"shopping list\" of models."),
             E(.digital, 2, "Text Messages", "\"Need two F-250s and a Silverado this week. Diesel only.\" sent from {DL}'s phone.", .search)
@@ -70,7 +72,7 @@ extension StoryCases {
         defenseTheory: ["{DL} buys salvage from many sellers and had no reason to suspect these parts. The State's case rests on two thieves trying to save themselves."],
         aggravating: ["The offense involved the taking of property of great monetary value (G.S. 15A-1340.16(d)(14))"],
         mitigating: ["The defendant has been gainfully employed", "The defendant has a support system in the community"],
-        victimImpacts: ["{V}: \"That truck was my business. I haul equipment for three contractors, and without it I lost three weeks of contracts. My insurance doubled, and I borrowed a friend's trailer to finish jobs. When I saw it half-stripped on that lift, I felt sick.\""],
+        victimImpacts: ["{V}: \"That truck was my business. I haul equipment for three contractors, and without it I lost the jobs I had booked that week. My insurance agent warned me my rates would double, and I borrowed a friend's trailer to finish jobs. When I saw it half-stripped on that lift, I felt sick.\""],
         allocutions: ["\"I should have asked more questions about where the parts came from. People come by with parts all the time, from salvage auctions and wrecks and private sellers, and I paid what they asked. I never ground a serial number. I'm sorry that {V}'s truck ended up on my lift, and I'll cooperate fully.\""],
         guiltyTruths: ["A ledger in the shop's ceiling, found later, listed each truck by model, the thief's nickname, and $1,500."],
         innocentTruths: ["The texts were later traced to {DL}'s shop manager, who used {DL}'s old phone and ran the back lot at night without {DL}'s knowledge."],
