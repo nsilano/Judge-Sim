@@ -213,7 +213,7 @@ private struct JailSections: View {
             let wanted = game.arrestOrders.filter { !$0.served }.count
             Button { open(.bondReviews) } label: {
                 LedgerRow(icon: "dollarsign.arrow.circlepath", title: "Bond reviews", detail: "\(pretrial.count) held for trial, longest first",
-                          badge: reviewable.isEmpty ? nil : "\(reviewable.count)", count: "\(pretrial.count)")
+                          count: "\(pretrial.count)", badge: reviewable.isEmpty ? nil : "\(reviewable.count)")
             }
             Button { open(.jailRoster) } label: {
                 LedgerRow(icon: "list.bullet.rectangle", title: "Full jail roster", detail: "Everyone held tonight", count: "\(roster.count)")
@@ -1247,7 +1247,7 @@ private struct HospitalSections: View {
             }
             Button { open(.hospitalBondReviews) } label: {
                 LedgerRow(icon: "dollarsign.arrow.circlepath", title: "Bond reviews", detail: "\(held.count) held on a bond",
-                          badge: held.isEmpty ? nil : "\(held.count)", count: "\(held.count)")
+                          count: "\(held.count)", badge: held.isEmpty ? nil : "\(held.count)")
             }
             Button { open(.hospitalOutOnBond) } label: {
                 LedgerRow(icon: "figure.walk", title: "Out on bond", detail: "Bond posted", count: "\(posted.count)")
