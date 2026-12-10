@@ -1,39 +1,30 @@
 import SwiftUI
 import Charts
 
-/// Where a desk tile goes. Tiles are buttons that push one of these onto the stack, so a tap opens exactly one screen.
-enum CorrectionsRoute: Hashable {
-    case jailRoster, bondReviews, outOnBond, wanted, earlyReleases, sheriffLetters
-    case hospitalRoster, hospitalBondReviews, hospitalOutOnBond
-}
-
 /// The jail, the state prisons, and the probation office as this court's rulings fill them, and the judge's own record.
 struct CorrectionsView: View {
     @EnvironmentObject private var game: GameState
     @State private var section = 0
-    @State private var path: [CorrectionsRoute] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             List {
-                masthead
                 if let notice = game.corrections?.openNotice {
                     noticeSection(notice)
                 }
-                Section {
-                    MarbleTabStrip(items: [
-                        .init(tag: 0, icon: "lock.fill", title: "Jail", count: game.jailRoster().count),
-                        .init(tag: 4, icon: "cross.case.fill", title: "Hospital", count: game.hospitalRoster().count),
-                        .init(tag: 1, icon: "building.2.fill", title: "Prison"),
-                        .init(tag: 2, icon: "figure.walk", title: "Probation"),
-                        .init(tag: 3, icon: "scalemass.fill", title: "My Record")
-                    ], selection: $section)
-                    .plainRow()
+                Picker("Corrections", selection: $section) {
+                    Text("Jail").tag(0)
+                    Text("Hospital").tag(4)
+                    Text("Prison").tag(1)
+                    Text("Probation").tag(2)
+                    Text("My Record").tag(3)
                 }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
 
                 switch section {
-                case 0: JailSections(open: { path.append($0) })
-                case 4: HospitalSections(open: { path.append($0) })
+                case 0: JailSections()
+                case 4: HospitalSections()
                 case 1: PrisonSections()
                 case 2: ProbationSections()
                 default: JudgeRecordSections()
@@ -43,81 +34,34 @@ struct CorrectionsView: View {
             .navigationTitle("Corrections")
             .navigationBarTitleDisplayMode(.inline)
             .settingsGear()
-            .navigationDestination(for: CorrectionsRoute.self) { route in
-                switch route {
-                case .jailRoster: JailRosterView()
-                case .bondReviews: BondReviewView()
-                case .outOnBond: OutOnBondView()
-                case .wanted: WantedView()
-                case .earlyReleases: EarlyReleasesView()
-                case .sheriffLetters: SheriffNoticesView()
-                case .hospitalRoster: HospitalRosterView()
-                case .hospitalBondReviews: HospitalBondReviewView()
-                case .hospitalOutOnBond: HospitalOutOnBondView()
-                }
-            }
-        }
-    }
-
-    /// Title block and the three figures that matter at a glance: how full the jail is, who is at the hospital, and who is wanted.
-    private var masthead: some View {
-        let jail = game.jailRoster().count
-        let beds = max(1, game.corrections?.beds ?? Corrections.beds(casesPerYear: 180))
-        let wanted = game.arrestOrders.filter { !$0.served }.count
-        return Section {
-            VStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text((game.county?.sheriff).map { "SHERIFF \($0.uppercased())" } ?? "CORRECTIONS")
-                        .font(.system(size: 11, weight: .semibold)).tracking(2.4).foregroundStyle(Theme.gold)
-                    Text("Custody & Corrections").font(.system(size: 26, weight: .bold, design: .serif)).foregroundStyle(Theme.text)
-                    Text("Everyone held, treated, supervised or wanted because of your rulings.")
-                        .font(.caption).foregroundStyle(Theme.secondaryText)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                GaugeStrip(cells: [
-                    .init(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds),
-                    .init(label: "Hospital", value: "\(game.hospitalRoster().count)"),
-                    .init(label: "Wanted", value: "\(wanted)", warn: wanted > 0)
-                ])
-            }
-            .plainRow()
         }
     }
 
     @ViewBuilder
     private func noticeSection(_ notice: SheriffNotice) -> some View {
-        let releases = notice.kind == .releases
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                AlertBar(icon: releases ? "exclamationmark.triangle.fill" : "bell.fill",
-                         title: releases ? "Notice of early releases" : "Jail near capacity",
-                         message: notice.message + " — Sheriff \(game.county?.sheriff ?? ""), \(SentenceFormat.shortDate(notice.issued))",
-                         color: releases ? Theme.bad : Theme.gold)
+            VStack(alignment: .leading, spacing: 8) {
+                Label(notice.kind == .releases ? "Notice of early releases" : "Jail near capacity",
+                      systemImage: notice.kind == .releases ? "exclamationmark.triangle.fill" : "bell.fill")
+                    .font(.headline)
+                    .foregroundStyle(notice.kind == .releases ? Theme.bad : Theme.gold)
+                Text(notice.message).font(.system(.callout, design: .serif)).italic()
+                Text("— Sheriff \(game.county?.sheriff ?? ""), \(SentenceFormat.shortDate(notice.issued))")
+                    .font(.caption).foregroundStyle(.secondary)
                 if let deadline = notice.deadline {
                     let days = max(0, CourtCalendar.calendar.dateComponents([.day], from: CourtCalendar.calendar.startOfDay(for: game.currentDate),
                                                                             to: CourtCalendar.calendar.startOfDay(for: deadline)).day ?? 0)
                     Pill(text: days == 0 ? "Releases begin today" : "Releases begin in \(days) day\(days == 1 ? "" : "s")",
                          color: Theme.bad, icon: "clock.fill")
                 }
-                NavigationLink {
-                    ReleasePickerView()
-                } label: {
-                    Label("Choose who goes from the jail roster", systemImage: "person.crop.circle.badge.checkmark")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(BrassButtonStyle())
             }
-            .plainRow()
+            NavigationLink {
+                ReleasePickerView()
+            } label: {
+                Label("Choose who goes from the jail roster", systemImage: "person.crop.circle.badge.checkmark")
+                    .font(.subheadline.weight(.semibold))
+            }
         }
-    }
-}
-
-extension View {
-    /// A list row with no card behind it, edge to edge, for custom layouts inside a List.
-    func plainRow() -> some View {
-        self.listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-            .listRowSeparator(.hidden)
     }
 }
 
@@ -125,7 +69,6 @@ extension View {
 
 private struct JailSections: View {
     @EnvironmentObject private var game: GameState
-    let open: (CorrectionsRoute) -> Void
 
     var body: some View {
         let state = game.corrections
@@ -159,20 +102,6 @@ private struct JailSections: View {
             Text("\(game.county?.name ?? "County") jail tonight")
         } footer: {
             Text("Only people held because of your rulings: bonds they couldn't post, jail terms, and prison commitments waiting for a state bed. The sheriff warns at \(Int(Corrections.warnAt * 100))% and gives \(Corrections.noticeDays) days' notice before releasing anyone once the jail is over capacity.")
-        }
-
-        let reviewable = pretrial.filter { $0.releasable && $0.caseID != nil }
-            .sorted { ($0.since ?? .distantFuture) < ($1.since ?? .distantFuture) }
-        if !reviewable.isEmpty {
-            Section {
-                ForEach(reviewable.prefix(5)) { inmate in
-                    InmateRow(inmate: inmate)
-                }
-            } header: {
-                Text("Held on a bond: longest first")
-            } footer: {
-                Text("These people are in the jail on a bond they couldn't post. Open Schedule bond reviews below to set one.")
-            }
         }
 
         if let log = state?.log, log.count > 1 {
@@ -210,33 +139,64 @@ private struct JailSections: View {
         }
 
         Section {
-            let wanted = game.arrestOrders.filter { !$0.served }.count
-            Button { open(.bondReviews) } label: {
-                LedgerRow(icon: "dollarsign.arrow.circlepath", title: "Bond reviews", detail: "\(pretrial.count) held for trial, longest first",
-                          count: "\(pretrial.count)", badge: reviewable.isEmpty ? nil : "\(reviewable.count)")
+            NavigationLink {
+                JailRosterView()
+            } label: {
+                HStack {
+                    Label("Full jail roster", systemImage: "list.bullet.rectangle")
+                    Spacer()
+                    Text("\(roster.count)").foregroundStyle(.secondary)
+                }
             }
-            Button { open(.jailRoster) } label: {
-                LedgerRow(icon: "list.bullet.rectangle", title: "Full jail roster", detail: "Everyone held tonight", count: "\(roster.count)")
+            NavigationLink {
+                BondReviewView()
+            } label: {
+                HStack {
+                    Label("Schedule bond reviews", systemImage: "dollarsign.arrow.circlepath")
+                    Spacer()
+                    Text("\(roster.filter { $0.kind == .pretrial }.count) held for trial").foregroundStyle(.secondary)
+                }
             }
-            Button { open(.wanted) } label: {
-                LedgerRow(icon: "person.badge.shield.checkmark.fill", title: "Wanted", detail: "Orders for arrest",
-                          count: "\(wanted)", badge: wanted > 0 ? "\(wanted)" : nil, warn: wanted > 0)
+            NavigationLink {
+                OutOnBondView()
+            } label: {
+                HStack {
+                    Label("Out on bond", systemImage: "figure.walk")
+                    Spacer()
+                    Text("\(game.outOnBond().count)").foregroundStyle(.secondary)
+                }
             }
-            Button { open(.outOnBond) } label: {
-                LedgerRow(icon: "figure.walk", title: "Out on bond", detail: "Free until trial", count: "\(game.outOnBond().count)")
+            NavigationLink {
+                WantedView()
+            } label: {
+                HStack {
+                    Label("Wanted: orders for arrest", systemImage: "person.badge.shield.checkmark.fill")
+                    Spacer()
+                    let wanted = game.arrestOrders.filter { !$0.served }.count
+                    Text("\(wanted)").foregroundStyle(wanted > 0 ? Theme.bad : .secondary)
+                }
             }
-            Button { open(.earlyReleases) } label: {
-                LedgerRow(icon: "door.left.hand.open", title: "Early releases", detail: "Released for space", count: "\(state?.releases.count ?? 0)")
+            NavigationLink {
+                EarlyReleasesView()
+            } label: {
+                HStack {
+                    Label("Early releases", systemImage: "door.left.hand.open")
+                    Spacer()
+                    Text("\(state?.releases.count ?? 0)").foregroundStyle(.secondary)
+                }
             }
-            Button { open(.sheriffLetters) } label: {
-                LedgerRow(icon: "envelope.fill", title: "Letters from the sheriff", detail: "Past warnings", count: "\(state?.notices.count ?? 0)")
+            NavigationLink {
+                SheriffNoticesView()
+            } label: {
+                HStack {
+                    Label("Letters from the sheriff", systemImage: "envelope.fill")
+                    Spacer()
+                    Text("\(state?.notices.count ?? 0)").foregroundStyle(.secondary)
+                }
             }
-        } header: {
-            Text("Jail desk")
         }
 
-        Section {
-            DisclosureGroup("By the numbers") {
+        Section("By the numbers") {
             let pretrialDays = pretrial.map { days(since: $0.since) }
             Group {
             row("Days over capacity this year", "\(state?.yearDaysOver ?? 0)")
@@ -256,7 +216,6 @@ private struct JailSections: View {
             row("Cost to the county this year", Corrections.money((state?.yearBedDays ?? 0) * Corrections.jailDayCost))
             row("Cost to the county, all told", Corrections.money((state?.bedDays ?? 0) * Corrections.jailDayCost))
             row("Daily cost tonight", Corrections.money(roster.count * Corrections.jailDayCost))
-            }
             }
         }
 
@@ -1211,7 +1170,6 @@ private struct CaseFlowSection: View {
 /// so the days count as time served, but not in a jail bed. They come back to the list when the hospital reports.
 private struct HospitalSections: View {
     @EnvironmentObject private var game: GameState
-    let open: (CorrectionsRoute) -> Void
 
     var body: some View {
         let patients = game.hospitalRoster()
@@ -1242,18 +1200,33 @@ private struct HospitalSections: View {
         }
 
         Section {
-            Button { open(.hospitalRoster) } label: {
-                LedgerRow(icon: "cross.case.fill", title: "Hospital roster", detail: "Who is there and why", count: "\(patients.count)")
+            NavigationLink {
+                HospitalRosterView()
+            } label: {
+                HStack {
+                    Label("Hospital roster", systemImage: "cross.case.fill")
+                    Spacer()
+                    Text("\(patients.count)").foregroundStyle(.secondary)
+                }
             }
-            Button { open(.hospitalBondReviews) } label: {
-                LedgerRow(icon: "dollarsign.arrow.circlepath", title: "Bond reviews", detail: "\(held.count) held on a bond",
-                          count: "\(held.count)", badge: held.isEmpty ? nil : "\(held.count)")
+            NavigationLink {
+                HospitalBondReviewView()
+            } label: {
+                HStack {
+                    Label("Schedule bond reviews", systemImage: "dollarsign.arrow.circlepath")
+                    Spacer()
+                    Text("\(held.count) held on a bond").foregroundStyle(.secondary)
+                }
             }
-            Button { open(.hospitalOutOnBond) } label: {
-                LedgerRow(icon: "figure.walk", title: "Out on bond", detail: "Bond posted", count: "\(posted.count)")
+            NavigationLink {
+                HospitalOutOnBondView()
+            } label: {
+                HStack {
+                    Label("Out on bond", systemImage: "figure.walk")
+                    Spacer()
+                    Text("\(posted.count)").foregroundStyle(.secondary)
+                }
             }
-        } header: {
-            Text("Hospital desk")
         }
 
         Section("Coming back to the list") {

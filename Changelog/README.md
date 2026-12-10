@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-22 Original brown and gold look restored](2026-12-22-original-ui-restored.md) | Navy UI, bench-slip bond hearings and jail ledgers removed; original screens back |
 | [2026-12-21 Bond hearing layout, jail and hospital ledgers, back-button fix](2026-12-21-bond-hearing-layout.md) | Bench-slip bond hearings with charge sheets; ledger rows on the Jail and Hospital desks; one-tap navigation fix |
 | [2026-12-20 Marble Bench overhaul: dashboard Chambers and rebuilt Corrections tab](2026-12-20-marble-overhaul.md) | Tile dashboard, numbered docket panel, alert banners, Corrections tab strip and tile desks |
 | [2026-12-19 Marble Bench look and calmer Chambers and Corrections screens](2026-12-19-marble-bench-ui.md) | Navy and brass theme; Chambers header gauges and folded rows; Corrections gauges and bond-review list |
