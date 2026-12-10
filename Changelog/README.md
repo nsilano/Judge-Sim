@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-20 Marble Bench overhaul: dashboard Chambers and rebuilt Corrections tab](2026-12-20-marble-overhaul.md) | Tile dashboard, numbered docket panel, alert banners, Corrections tab strip and tile desks |
 | [2026-12-19 Marble Bench look and calmer Chambers and Corrections screens](2026-12-19-marble-bench-ui.md) | Navy and brass theme; Chambers header gauges and folded rows; Corrections gauges and bond-review list |
 | [2026-12-18 Playtest fixes: probation holds, jail credit, warrants, charges that match the facts](2026-12-18-playtest-fixes.md) | Plea ends probation holds correctly; jail credit and booking fixes; warrant and bond wording; marijuana laws; stories gain facts for their counts; murder is always high risk |
 | [2026-12-17 Hospital section, iPad layout, more varied charges](2026-12-17-hospital-ipad-charge-variety.md) | Forensic-evaluation hospital stays get credit and a Corrections tab; iPad layout; case-fitting charge variety, obstruction only for real cover-ups |
