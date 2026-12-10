@@ -9,19 +9,20 @@ struct CorrectionsView: View {
     var body: some View {
         NavigationStack {
             List {
+                masthead
                 if let notice = game.corrections?.openNotice {
                     noticeSection(notice)
                 }
-                gaugeBand
-                Picker("Corrections", selection: $section) {
-                    Text("Jail").tag(0)
-                    Text("Hospital").tag(4)
-                    Text("Prison").tag(1)
-                    Text("Probation").tag(2)
-                    Text("My Record").tag(3)
+                Section {
+                    MarbleTabStrip(items: [
+                        .init(tag: 0, icon: "lock.fill", title: "Jail", count: game.jailRoster().count),
+                        .init(tag: 4, icon: "cross.case.fill", title: "Hospital", count: game.hospitalRoster().count),
+                        .init(tag: 1, icon: "building.2.fill", title: "Prison"),
+                        .init(tag: 2, icon: "figure.walk", title: "Probation"),
+                        .init(tag: 3, icon: "scalemass.fill", title: "My Record")
+                    ], selection: $section)
+                    .plainRow()
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
 
                 switch section {
                 case 0: JailSections()
@@ -38,47 +39,65 @@ struct CorrectionsView: View {
         }
     }
 
-    /// The three figures that matter at a glance: how full the jail is, who is at the hospital, and who is wanted.
-    private var gaugeBand: some View {
+    /// Title block and the three figures that matter at a glance: how full the jail is, who is at the hospital, and who is wanted.
+    private var masthead: some View {
         let jail = game.jailRoster().count
         let beds = max(1, game.corrections?.beds ?? Corrections.beds(casesPerYear: 180))
         let wanted = game.arrestOrders.filter { !$0.served }.count
         return Section {
-            HStack(spacing: 8) {
-                GaugeTile(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds)
-                GaugeTile(label: "Hospital", value: "\(game.hospitalRoster().count)")
-                GaugeTile(label: "Wanted", value: "\(wanted)")
+            VStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text((game.county?.sheriff).map { "SHERIFF \($0.uppercased())" } ?? "CORRECTIONS")
+                        .font(.system(size: 11, weight: .semibold)).tracking(2.4).foregroundStyle(Theme.gold)
+                    Text("Custody & Corrections").font(.system(size: 26, weight: .bold, design: .serif)).foregroundStyle(Theme.text)
+                    Text("Everyone held, treated, supervised or wanted because of your rulings.")
+                        .font(.caption).foregroundStyle(Theme.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                GaugeStrip(cells: [
+                    .init(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds),
+                    .init(label: "Hospital", value: "\(game.hospitalRoster().count)"),
+                    .init(label: "Wanted", value: "\(wanted)", warn: wanted > 0)
+                ])
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+            .plainRow()
         }
     }
 
     @ViewBuilder
     private func noticeSection(_ notice: SheriffNotice) -> some View {
+        let releases = notice.kind == .releases
         Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Label(notice.kind == .releases ? "Notice of early releases" : "Jail near capacity",
-                      systemImage: notice.kind == .releases ? "exclamationmark.triangle.fill" : "bell.fill")
-                    .font(.headline)
-                    .foregroundStyle(notice.kind == .releases ? Theme.bad : Theme.gold)
-                Text(notice.message).font(.system(.callout, design: .serif)).italic()
-                Text("— Sheriff \(game.county?.sheriff ?? ""), \(SentenceFormat.shortDate(notice.issued))")
-                    .font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 10) {
+                AlertBar(icon: releases ? "exclamationmark.triangle.fill" : "bell.fill",
+                         title: releases ? "Notice of early releases" : "Jail near capacity",
+                         message: notice.message + " — Sheriff \(game.county?.sheriff ?? ""), \(SentenceFormat.shortDate(notice.issued))",
+                         color: releases ? Theme.bad : Theme.gold)
                 if let deadline = notice.deadline {
                     let days = max(0, CourtCalendar.calendar.dateComponents([.day], from: CourtCalendar.calendar.startOfDay(for: game.currentDate),
                                                                             to: CourtCalendar.calendar.startOfDay(for: deadline)).day ?? 0)
                     Pill(text: days == 0 ? "Releases begin today" : "Releases begin in \(days) day\(days == 1 ? "" : "s")",
                          color: Theme.bad, icon: "clock.fill")
                 }
+                NavigationLink {
+                    ReleasePickerView()
+                } label: {
+                    Label("Choose who goes from the jail roster", systemImage: "person.crop.circle.badge.checkmark")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(BrassButtonStyle())
             }
-            NavigationLink {
-                ReleasePickerView()
-            } label: {
-                Label("Choose who goes from the jail roster", systemImage: "person.crop.circle.badge.checkmark")
-                    .font(.subheadline.weight(.semibold))
-            }
+            .plainRow()
         }
+    }
+}
+
+extension View {
+    /// A list row with no card behind it, edge to edge, for custom layouts inside a List.
+    func plainRow() -> some View {
+        self.listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+            .listRowSeparator(.hidden)
     }
 }
 
@@ -170,64 +189,36 @@ private struct JailSections: View {
         }
 
         Section {
-            NavigationLink {
-                JailRosterView()
-            } label: {
-                HStack {
-                    Label("Full jail roster", systemImage: "list.bullet.rectangle")
-                    Spacer()
-                    Text("\(roster.count)").foregroundStyle(.secondary)
-                }
+            let wanted = game.arrestOrders.filter { !$0.served }.count
+            TileGrid {
+                NavigationLink { JailRosterView() } label: {
+                    ActionTile(icon: "list.bullet.rectangle", title: "Full jail roster", detail: "Everyone held tonight", badge: "\(roster.count)")
+                }.buttonStyle(.plain)
+                NavigationLink { BondReviewView() } label: {
+                    ActionTile(icon: "dollarsign.arrow.circlepath", title: "Schedule bond reviews",
+                               detail: "\(pretrial.count) held for trial", badge: reviewable.isEmpty ? nil : "\(reviewable.count)")
+                }.buttonStyle(.plain)
+                NavigationLink { OutOnBondView() } label: {
+                    ActionTile(icon: "figure.walk", title: "Out on bond", detail: "Free until trial", badge: "\(game.outOnBond().count)")
+                }.buttonStyle(.plain)
+                NavigationLink { WantedView() } label: {
+                    ActionTile(icon: "person.badge.shield.checkmark.fill", title: "Wanted", detail: "Orders for arrest",
+                               badge: wanted > 0 ? "\(wanted)" : nil, warn: wanted > 0)
+                }.buttonStyle(.plain)
+                NavigationLink { EarlyReleasesView() } label: {
+                    ActionTile(icon: "door.left.hand.open", title: "Early releases", detail: "Released for space", badge: "\(state?.releases.count ?? 0)")
+                }.buttonStyle(.plain)
+                NavigationLink { SheriffNoticesView() } label: {
+                    ActionTile(icon: "envelope.fill", title: "Letters from the sheriff", detail: "Past warnings", badge: "\(state?.notices.count ?? 0)")
+                }.buttonStyle(.plain)
             }
-            NavigationLink {
-                BondReviewView()
-            } label: {
-                HStack {
-                    Label("Schedule bond reviews", systemImage: "dollarsign.arrow.circlepath")
-                    Spacer()
-                    Text("\(roster.filter { $0.kind == .pretrial }.count) held for trial").foregroundStyle(.secondary)
-                }
-            }
-            NavigationLink {
-                OutOnBondView()
-            } label: {
-                HStack {
-                    Label("Out on bond", systemImage: "figure.walk")
-                    Spacer()
-                    Text("\(game.outOnBond().count)").foregroundStyle(.secondary)
-                }
-            }
-            NavigationLink {
-                WantedView()
-            } label: {
-                HStack {
-                    Label("Wanted: orders for arrest", systemImage: "person.badge.shield.checkmark.fill")
-                    Spacer()
-                    let wanted = game.arrestOrders.filter { !$0.served }.count
-                    Text("\(wanted)").foregroundStyle(wanted > 0 ? Theme.bad : .secondary)
-                }
-            }
-            NavigationLink {
-                EarlyReleasesView()
-            } label: {
-                HStack {
-                    Label("Early releases", systemImage: "door.left.hand.open")
-                    Spacer()
-                    Text("\(state?.releases.count ?? 0)").foregroundStyle(.secondary)
-                }
-            }
-            NavigationLink {
-                SheriffNoticesView()
-            } label: {
-                HStack {
-                    Label("Letters from the sheriff", systemImage: "envelope.fill")
-                    Spacer()
-                    Text("\(state?.notices.count ?? 0)").foregroundStyle(.secondary)
-                }
-            }
+            .plainRow()
+        } header: {
+            Text("Jail desk")
         }
 
-        Section("By the numbers") {
+        Section {
+            DisclosureGroup("By the numbers") {
             let pretrialDays = pretrial.map { days(since: $0.since) }
             Group {
             row("Days over capacity this year", "\(state?.yearDaysOver ?? 0)")
@@ -247,6 +238,7 @@ private struct JailSections: View {
             row("Cost to the county this year", Corrections.money((state?.yearBedDays ?? 0) * Corrections.jailDayCost))
             row("Cost to the county, all told", Corrections.money((state?.bedDays ?? 0) * Corrections.jailDayCost))
             row("Daily cost tonight", Corrections.money(roster.count * Corrections.jailDayCost))
+            }
             }
         }
 
@@ -1231,33 +1223,21 @@ private struct HospitalSections: View {
         }
 
         Section {
-            NavigationLink {
-                HospitalRosterView()
-            } label: {
-                HStack {
-                    Label("Hospital roster", systemImage: "cross.case.fill")
-                    Spacer()
-                    Text("\(patients.count)").foregroundStyle(.secondary)
-                }
+            TileGrid {
+                NavigationLink { HospitalRosterView() } label: {
+                    ActionTile(icon: "cross.case.fill", title: "Hospital roster", detail: "Who is there and why", badge: "\(patients.count)")
+                }.buttonStyle(.plain)
+                NavigationLink { HospitalBondReviewView() } label: {
+                    ActionTile(icon: "dollarsign.arrow.circlepath", title: "Schedule bond reviews", detail: "\(held.count) held on a bond",
+                               badge: held.isEmpty ? nil : "\(held.count)")
+                }.buttonStyle(.plain)
+                NavigationLink { HospitalOutOnBondView() } label: {
+                    ActionTile(icon: "figure.walk", title: "Out on bond", detail: "Bond posted", badge: "\(posted.count)")
+                }.buttonStyle(.plain)
             }
-            NavigationLink {
-                HospitalBondReviewView()
-            } label: {
-                HStack {
-                    Label("Schedule bond reviews", systemImage: "dollarsign.arrow.circlepath")
-                    Spacer()
-                    Text("\(held.count) held on a bond").foregroundStyle(.secondary)
-                }
-            }
-            NavigationLink {
-                HospitalOutOnBondView()
-            } label: {
-                HStack {
-                    Label("Out on bond", systemImage: "figure.walk")
-                    Spacer()
-                    Text("\(posted.count)").foregroundStyle(.secondary)
-                }
-            }
+            .plainRow()
+        } header: {
+            Text("Hospital desk")
         }
 
         Section("Coming back to the list") {

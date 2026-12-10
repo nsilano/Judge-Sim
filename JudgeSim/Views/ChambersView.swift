@@ -126,48 +126,13 @@ struct ChambersView: View {
     var body: some View {
         NavigationStack {
             FixedWidthScroll {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Spacer()
-                        VersionBadge()
-                    }
+                VStack(alignment: .leading, spacing: 14) {
                     header
                     if game.unseated { unseatedCard }
-                    if let notice = game.corrections?.openNotice { sheriffCard(notice) }
-                    docketCard
-                    if !game.freshAppeals.isEmpty {
-                        appealsDecidedCard
-                    }
-                    if !game.digest.isEmpty {
-                        FoldRow(title: "Since you last sat", detail: "\(game.digest.count) new", icon: "envelope.open.fill") { digestCard }
-                    }
-                    if !game.history.isEmpty || !game.reputation.isEmpty {
-                        FoldRow(title: "Standing with the bar", icon: "person.3.sequence.fill") { standingCard(game.liveSurvey) }
-                    }
-                    if !game.history.isEmpty { rulingOutcomesLink }
-                    if game.history.contains(where: { $0.resolvedKind == "trial" }), let county = game.county {
-                        FoldRow(title: "Around the courthouse", icon: "bubble.left.and.bubble.right.fill") { courthouseMoodCard(county) }
-                    }
-
-                    if let county = game.county {
-                        NavigationLink {
-                            CourthouseView(county: county)
-                        } label: {
-                            HStack {
-                                Label("\(county.courthouse)", systemImage: "building.2.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                            }
-                            .card()
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    SectionTitle(text: game.county?.newspaper ?? "Local news", icon: "newspaper.fill")
-                    ForEach(game.news.prefix(3)) { item in
-                        NewsCard(item: item)
-                    }
+                    if let notice = game.corrections?.openNotice { sheriffBar(notice) }
+                    docketPanel
+                    courtTiles
+                    newsPanel
                 }
                 .padding()
             }
@@ -230,121 +195,199 @@ struct ChambersView: View {
         let jail = game.corrections?.log.last?.jail ?? 0
         let beds = max(1, game.corrections?.beds ?? 1)
         let open = game.today?.entries.filter(\.isOpen).count ?? 0
-        return VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text((game.county?.name ?? "").uppercased() + " SUPERIOR COURT")
-                    .font(.system(size: 11, weight: .semibold)).tracking(2.4).foregroundStyle(Theme.gold)
+        return VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text((game.county?.name ?? "").uppercased() + " SUPERIOR COURT")
+                        .font(.system(size: 11, weight: .semibold)).tracking(2.4).foregroundStyle(Theme.gold)
+                    Spacer()
+                    VersionBadge()
+                }
                 Text("Hon. \(game.judgeName ?? "")")
-                    .font(.system(.title, design: .serif).weight(.bold))
+                    .font(.system(size: 30, weight: .bold, design: .serif))
+                    .foregroundStyle(Theme.text)
                 Text("\(game.title) · Week \(game.weekNumber) · " + SentenceFormat.date(game.currentDate))
                     .font(.caption)
                     .foregroundStyle(Theme.secondaryText)
             }
-            HStack(spacing: 8) {
-                GaugeTile(label: "On the docket", value: "\(open) today")
-                GaugeTile(label: "Waiting", value: "\(game.awaiting.count) case\(game.awaiting.count == 1 ? "" : "s")")
-                GaugeTile(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 8)
+            .overlay(alignment: .bottom) { Rectangle().fill(Theme.gold.opacity(0.7)).frame(height: 1) }
+            GaugeStrip(cells: [
+                .init(label: "Open today", value: "\(open)"),
+                .init(label: "Awaiting dates", value: "\(game.awaiting.count)"),
+                .init(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds)
+            ])
         }
-        .card(tint: Theme.gold)
     }
 
-    private var docketCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let day = game.today {
-                HStack(alignment: .firstTextBaseline) {
-                    SectionTitle(text: "Today's docket", icon: "calendar")
-                    Spacer()
-                }
-                Text(CourtCalendar.dayTitle(day.date)).font(.system(.title3, design: .serif).weight(.bold))
-                let remaining = day.entries.filter(\.isOpen).count
-                Text("Week \(game.weekNumber) on the bench" + (day.isComplete ? " · Docket clear" : " · \(remaining) matter\(remaining == 1 ? "" : "s") left"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if !game.awaiting.isEmpty {
-                    let urgent = game.awaiting.filter { game.urgency(of: $0).level >= .urgent }.count
-                    Label("\(game.awaiting.count) case\(game.awaiting.count == 1 ? " is" : "s are") waiting for you to set a trial date"
-                          + (urgent > 0 ? ", \(urgent) urgent" : "") + ". Set dates in the Calendar tab.",
-                          systemImage: "tray.full.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(urgent > 0 ? Theme.bad : Theme.gold)
-                }
-
-                ForEach(day.entries) { entry in
-                    Button {
-                        Haptics.tap()
-                        activeItem = game.open(entry.id)
-                    } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: statusIcon(entry))
-                                .font(.title3)
-                                .foregroundStyle(statusColor(entry))
-                                .frame(width: 26)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(entry.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                                Text(entry.subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
-                                if let note = entry.note, entry.isOpen {
-                                    Text(note).font(.caption2).foregroundStyle(.purple).multilineTextAlignment(.leading)
-                                }
-                                if let outcome = entry.outcome, !entry.isOpen {
-                                    Text(outcome).font(.caption2).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
-                                }
-                                if entry.isOpen, case .trial(let c) = entry.matter, c.defendant.isReturning {
-                                    Label("You've seen this defendant before.", systemImage: "arrow.uturn.left")
-                                        .font(.caption2).foregroundStyle(.purple)
-                                }
-                            }
-                            Spacer()
-                            if entry.isOpen && entry.status == .inProgress {
-                                Text(entry.resume == nil ? "Start over" : "Resume")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.raised).opacity(entry.isOpen ? 1 : 0.5))
+    /// Today's matters as numbered rows in one panel, with the two day-ending buttons side by side beneath.
+    private var docketPanel: some View {
+        let day = game.today
+        let remaining = day?.entries.filter(\.isOpen).count ?? 0
+        return Panel("Today's docket", icon: "calendar",
+                     trailing: day.map { $0.isComplete ? "Docket clear" : "\(remaining) left" }) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let day {
+                    Text(CourtCalendar.dayTitle(day.date))
+                        .font(.system(.title3, design: .serif).weight(.bold))
+                        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
+                    if !game.awaiting.isEmpty {
+                        let urgent = game.awaiting.filter { game.urgency(of: $0).level >= .urgent }.count
+                        Label("\(game.awaiting.count) case\(game.awaiting.count == 1 ? "" : "s") need a trial date"
+                              + (urgent > 0 ? " · \(urgent) urgent" : "") + " · Calendar tab",
+                              systemImage: "tray.full.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(urgent > 0 ? Theme.bad : Theme.gold)
+                            .padding(.horizontal, 14).padding(.bottom, 10)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!entry.isOpen)
+                    ForEach(Array(day.entries.enumerated()), id: \.element.id) { index, entry in
+                        Rectangle().fill(Theme.border).frame(height: 1)
+                        docketRow(entry, number: index + 1)
+                    }
+                    Rectangle().fill(Theme.border).frame(height: 1)
+                    VStack(spacing: 10) {
+                        HStack(spacing: 10) {
+                            Button {
+                                Haptics.gavel()
+                                withAnimation { game.adjourn() }
+                            } label: {
+                                Label("Adjourn", systemImage: "moon.stars.fill")
+                            }
+                            .buttonStyle(BrassButtonStyle())
+                            Button {
+                                Haptics.tap()
+                                showLeave = true
+                            } label: {
+                                Label("Time Off", systemImage: "beach.umbrella.fill")
+                            }
+                            .buttonStyle(OutlineButtonStyle())
+                        }
+                        Text((remaining > 0 ? "\(remaining) matter\(remaining == 1 ? "" : "s") not reached will go to the next day with room. " : "")
+                             + "Court next sits \(CourtCalendar.dayTitle(game.nextCourtDate)). Adjourning moves the world to that day: sentences run, appeals come down, and new cases are filed.")
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                    .padding(14)
+                } else {
+                    Text("No court is set for today.").font(.callout).foregroundStyle(Theme.secondaryText).padding(14)
                 }
-
-                let next = game.nextCourtDate
-                let open = day.entries.filter(\.isOpen).count
-                PrimaryButton(title: "Adjourn for the Day", icon: "moon.stars.fill") {
-                    Haptics.gavel()
-                    withAnimation { game.adjourn() }
-                }
-                Text((open > 0 ? "\(open) matter\(open == 1 ? "" : "s") not reached will go to the next day with room. " : "")
-                     + "Court next sits \(CourtCalendar.dayTitle(next)). The world moves to that day: sentences run, appeals come down, and new cases are filed.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Button {
-                    Haptics.tap()
-                    showLeave = true
-                } label: {
-                    Label("Take Time Off…", systemImage: "beach.umbrella.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
             }
         }
-        .card(tint: Theme.gold)
+    }
+
+    private func docketRow(_ entry: DocketEntry, number: Int) -> some View {
+        Button {
+            Haptics.tap()
+            activeItem = game.open(entry.id)
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(spacing: 4) {
+                    Text("\(number)").font(.system(size: 11, weight: .bold).monospacedDigit()).foregroundStyle(Theme.secondaryText)
+                    Image(systemName: statusIcon(entry)).font(.title3).foregroundStyle(statusColor(entry))
+                }
+                .frame(width: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.title).font(.system(.subheadline, design: .serif).weight(.semibold))
+                        .foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                    Text(entry.subtitle).font(.caption).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
+                    if let note = entry.note, entry.isOpen {
+                        Text(note).font(.caption2).foregroundStyle(Theme.lightGold).multilineTextAlignment(.leading)
+                    }
+                    if let outcome = entry.outcome, !entry.isOpen {
+                        Text(outcome).font(.caption2).foregroundStyle(Theme.secondaryText).lineLimit(2).multilineTextAlignment(.leading)
+                    }
+                    if entry.isOpen, case .trial(let c) = entry.matter, c.defendant.isReturning {
+                        Label("You've seen this defendant before.", systemImage: "arrow.uturn.left")
+                            .font(.caption2).foregroundStyle(Theme.lightGold)
+                    }
+                }
+                Spacer(minLength: 4)
+                if entry.isOpen {
+                    VStack(alignment: .trailing, spacing: 6) {
+                        if entry.status == .inProgress {
+                            Text(entry.resume == nil ? "START OVER" : "RESUME")
+                                .font(.system(size: 9, weight: .bold)).tracking(1)
+                                .foregroundStyle(Theme.background)
+                                .padding(.horizontal, 6).padding(.vertical, 3)
+                                .background(Rectangle().fill(Color.orange))
+                        }
+                        Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.gold)
+                    }
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .opacity(entry.isOpen ? 1 : 0.55)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelRowStyle())
+        .disabled(!entry.isOpen)
+    }
+
+    private func sheriffBar(_ notice: SheriffNotice) -> some View {
+        AlertBar(icon: notice.kind == .releases ? "exclamationmark.triangle.fill" : "bell.fill",
+                 title: notice.kind == .releases ? "Sheriff: early releases ordered" : "Sheriff: jail near capacity",
+                 message: notice.message + (notice.kind == .releases ? " Open Corrections to choose who goes." : " Corrections shows who is held and why."),
+                 color: notice.kind == .releases ? Theme.bad : Theme.gold)
+    }
+
+    /// The home screen's grid: each tile opens one of the things that used to be stacked down the page.
+    private var courtTiles: some View {
+        let survey = game.liveSurvey
+        let decided = game.freshAppeals.compactMap { id in game.appeals.first { $0.id == id } }
+        return TileGrid {
+            if !decided.isEmpty {
+                NavigationLink { DetailScroll("Court of Appeals") { appealsDecidedCard } } label: {
+                    ActionTile(icon: "building.columns.fill", title: "From the Court of Appeals",
+                               detail: "\(decided.filter(\.wasReversed).count) changed · \(decided.filter { !$0.wasReversed && !$0.isMoot }.count) upheld",
+                               badge: "\(decided.count)", warn: decided.contains(where: \.wasReversed))
+                }.buttonStyle(.plain)
+            }
+            if !game.digest.isEmpty {
+                NavigationLink { DetailScroll("Since you last sat") { digestCard } } label: {
+                    ActionTile(icon: "envelope.open.fill", title: "Since you last sat",
+                               detail: "Releases, arrests and decisions", badge: "\(game.digest.count)")
+                }.buttonStyle(.plain)
+            }
+            if !game.history.isEmpty || !game.reputation.isEmpty {
+                NavigationLink { DetailScroll("Standing with the bar") { standingCard(survey) } } label: {
+                    ActionTile(icon: "person.3.sequence.fill", title: "Standing with the bar",
+                               detail: "Lawyers, public and appeals record", badge: "\(survey.overall)")
+                }.buttonStyle(.plain)
+            }
+            if !game.history.isEmpty {
+                NavigationLink { RulingOutcomesView() } label: {
+                    ActionTile(icon: "arrow.triangle.branch", title: "Where your rulings went",
+                               detail: "Bonds, pleas, sentences, appeals")
+                }.buttonStyle(.plain)
+            }
+            if game.history.contains(where: { $0.resolvedKind == "trial" }), let county = game.county {
+                NavigationLink { DetailScroll("Around the courthouse") { courthouseMoodCard(county) } } label: {
+                    ActionTile(icon: "bubble.left.and.bubble.right.fill", title: "Around the courthouse",
+                               detail: "What the bar and town are saying")
+                }.buttonStyle(.plain)
+            }
+            if let county = game.county {
+                NavigationLink { CourthouseView(county: county) } label: {
+                    ActionTile(icon: "building.2.fill", title: county.courthouse, detail: "Who's who in the county")
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var newsPanel: some View {
+        Panel(game.county?.newspaper ?? "Local news", icon: "newspaper.fill") {
+            VStack(spacing: 10) {
+                if game.news.isEmpty {
+                    Text("Nothing in the paper yet.").font(.callout).foregroundStyle(Theme.secondaryText)
+                }
+                ForEach(game.news.prefix(3)) { item in NewsCard(item: item) }
+            }
+            .padding(12)
+        }
     }
 
     /// What the lawyers who appear before the judge are saying, from what the judge has done.
-    /// The sheriff's letter about the jail, until the count comes down.
-    private func sheriffCard(_ notice: SheriffNotice) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionTitle(text: notice.kind == .releases ? "From the sheriff: early releases" : "From the sheriff",
-                         icon: notice.kind == .releases ? "exclamationmark.triangle.fill" : "envelope.fill")
-            Text(notice.message).font(.system(.callout, design: .serif)).italic()
-            Text(notice.kind == .releases ? "Open the Corrections tab to choose who goes before the sheriff does." : "The Corrections tab shows who is in the jail and why.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        .card(tint: notice.kind == .releases ? Theme.bad : nil)
-    }
-
     private func courthouseMoodCard(_ county: County) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle(text: "Around the courthouse", icon: "bubble.left.and.bubble.right.fill")
@@ -417,21 +460,6 @@ struct ChambersView: View {
                 Text(verbatim: "\(survey.overall)/100").font(.caption.weight(.semibold)).foregroundStyle(Theme.gold)
             }
         }
-        .card()
-    }
-
-    /// A link to where each kind of ruling led: bonds, pleas, sentences, probation, appeals and the jail.
-    private var rulingOutcomesLink: some View {
-        NavigationLink {
-            RulingOutcomesView()
-        } label: {
-            HStack {
-                SectionTitle(text: "Where your rulings went", icon: "arrow.triangle.branch")
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .buttonStyle(.plain)
         .card()
     }
 
