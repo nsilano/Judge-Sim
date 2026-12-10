@@ -4,6 +4,7 @@ One file per release or phase, newest first. Start a new career after installing
 
 | File | Covers |
 |---|---|
+| [2026-12-19 Marble Bench look and calmer Chambers and Corrections screens](2026-12-19-marble-bench-ui.md) | Navy and brass theme; Chambers header gauges and folded rows; Corrections gauges and bond-review list |
 | [2026-12-17 Hospital section, iPad layout, more varied charges](2026-12-17-hospital-ipad-charge-variety.md) | Forensic-evaluation hospital stays get credit and a Corrections tab; iPad layout; case-fitting charge variety, obstruction only for real cover-ups |
 | [2026-12-16 Warrants say what is investigated; bond amounts scale](2026-12-16-warrants-say-why-and-bonds-scale.md) | Search warrants name the offense and suspect; quick-pick bonds follow the State's and defense's asks; long cases keep their full timeline |
 | [2026-12-15 Testimony that doesn't repeat itself](2026-12-15-no-repeated-testimony.md) | Repeated questions rewritten to cover new facts across the stories; no more "tell the jury" in bench trials |

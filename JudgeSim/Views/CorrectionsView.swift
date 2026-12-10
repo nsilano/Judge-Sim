@@ -12,6 +12,7 @@ struct CorrectionsView: View {
                 if let notice = game.corrections?.openNotice {
                     noticeSection(notice)
                 }
+                gaugeBand
                 Picker("Corrections", selection: $section) {
                     Text("Jail").tag(0)
                     Text("Hospital").tag(4)
@@ -34,6 +35,22 @@ struct CorrectionsView: View {
             .navigationTitle("Corrections")
             .navigationBarTitleDisplayMode(.inline)
             .settingsGear()
+        }
+    }
+
+    /// The three figures that matter at a glance: how full the jail is, who is at the hospital, and who is wanted.
+    private var gaugeBand: some View {
+        let jail = game.jailRoster().count
+        let beds = max(1, game.corrections?.beds ?? Corrections.beds(casesPerYear: 180))
+        let wanted = game.arrestOrders.filter { !$0.served }.count
+        return Section {
+            HStack(spacing: 8) {
+                GaugeTile(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds)
+                GaugeTile(label: "Hospital", value: "\(game.hospitalRoster().count)")
+                GaugeTile(label: "Wanted", value: "\(wanted)")
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
         }
     }
 
@@ -102,6 +119,20 @@ private struct JailSections: View {
             Text("\(game.county?.name ?? "County") jail tonight")
         } footer: {
             Text("Only people held because of your rulings: bonds they couldn't post, jail terms, and prison commitments waiting for a state bed. The sheriff warns at \(Int(Corrections.warnAt * 100))% and gives \(Corrections.noticeDays) days' notice before releasing anyone once the jail is over capacity.")
+        }
+
+        let reviewable = pretrial.filter { $0.releasable && $0.caseID != nil }
+            .sorted { ($0.since ?? .distantFuture) < ($1.since ?? .distantFuture) }
+        if !reviewable.isEmpty {
+            Section {
+                ForEach(reviewable.prefix(5)) { inmate in
+                    InmateRow(inmate: inmate)
+                }
+            } header: {
+                Text("Held on a bond: longest first")
+            } footer: {
+                Text("These people are in the jail on a bond they couldn't post. Open Schedule bond reviews below to set one.")
+            }
         }
 
         if let log = state?.log, log.count > 1 {
