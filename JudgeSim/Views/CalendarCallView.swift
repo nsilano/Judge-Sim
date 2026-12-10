@@ -151,6 +151,100 @@ private struct MatterCard: View {
         }
     }
 
+    /// A bond hearing or bond motion is laid out as a bench slip: charges, facts, the two asks, then the order.
+    private var isSlip: Bool {
+        (matter.kind == .firstAppearance || matter.kind == .bondModification) && matter.bond != nil && matter.pendingCase != nil
+    }
+
+    private var showsCharges: Bool {
+        guard let c = matter.pendingCase, !c.charges.isEmpty else { return false }
+        return [.firstAppearance, .bondModification, .arraignment].contains(matter.kind)
+    }
+
+    private func dollars(_ value: Int) -> String { "$" + value.formatted() }
+
+    @ViewBuilder private var slipFacts: some View {
+        if let bond = matter.bond {
+            let money = bond.money
+            let priors = matter.pendingCase?.defendant.priors.count ?? matter.priors.count
+            HStack(spacing: 0) {
+                factCell("Age", "\(matter.personAge)")
+                factCell("Record", priors == 0 ? "None" : "\(priors) prior\(priors == 1 ? "" : "s")")
+                factCell("Can pay", dollars(bond.canPost))
+                factCell("Bondsman", money.bondsman && money.reach > bond.canPost ? "to " + dollars(money.reach) : "None", last: true)
+            }
+            .background(Theme.raised)
+            .overlay(Rectangle().strokeBorder(Theme.border, lineWidth: 1))
+        }
+    }
+
+    private func factCell(_ label: String, _ value: String, last: Bool = false) -> some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(1.1).foregroundStyle(Theme.secondaryText)
+                Text(value).font(.system(.subheadline, design: .serif).weight(.bold)).foregroundStyle(Theme.text)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 9).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !last { Rectangle().fill(Theme.border).frame(width: 1) }
+        }
+    }
+
+    /// The first dollar figure in an ask, e.g. 40000 from "$40,000 secured".
+    private static func figure(in text: String) -> Int? {
+        guard let r = text.range(of: #"\$[0-9][0-9,]*"#, options: .regularExpression) else { return nil }
+        return Int(text[r].dropFirst().replacingOccurrences(of: ",", with: ""))
+    }
+
+    private var slipAsks: some View {
+        HStack(alignment: .top, spacing: 0) {
+            askCell("State asks", matter.stateAsk, color: Theme.prosecution, icon: "building.columns.fill")
+            Rectangle().fill(Theme.border).frame(width: 1)
+            askCell("Defense asks", matter.defenseAsk, color: Theme.defense, icon: "shield.fill")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Theme.surface)
+        .overlay(Rectangle().strokeBorder(Theme.border, lineWidth: 1))
+    }
+
+    private func askCell(_ label: String, _ ask: String, color: Color, icon: String) -> some View {
+        let first = Self.firstSentence(ask)
+        let figure = Self.figure(in: ask)
+        return VStack(alignment: .leading, spacing: 3) {
+            Label(label.uppercased(), systemImage: icon).font(.system(size: 9.5, weight: .bold)).tracking(1.1).foregroundStyle(color)
+            if let figure {
+                Text(dollars(figure)).font(.system(.title3, design: .serif).weight(.bold)).foregroundStyle(Theme.text)
+            }
+            Text(figure == nil ? first : Self.askDetail(first)).font(.caption).foregroundStyle(Theme.quoteText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// What follows the dollar figure in an ask: "secured with house arrest", without the lead-in.
+    private static func askDetail(_ sentence: String) -> String {
+        guard let r = sentence.range(of: #"\$[0-9][0-9,]*\s*"#, options: .regularExpression) else { return sentence }
+        let rest = String(sentence[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: " ."))
+        return rest.isEmpty ? "" : rest.prefix(1).uppercased() + rest.dropFirst()
+    }
+
+    /// "Secured bond of an amount you set, with electronic house arrest" reads as a title and a subtitle.
+    private static func ladderTitle(_ option: String) -> String {
+        if let r = option.range(of: ": ") { return String(option[..<r.lowerBound]) }
+        if let r = option.range(of: ", with ") { return String(option[..<r.lowerBound]) }
+        return option
+    }
+
+    private static func ladderSubtitle(_ option: String) -> String? {
+        if let r = option.range(of: ": ") { return String(option[r.upperBound...]) }
+        if let r = option.range(of: ", with ") {
+            let t = String(option[r.upperBound...]); return "With " + t
+        }
+        return nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -165,20 +259,29 @@ private struct MatterCard: View {
                 Text(matter.docket).font(.caption2.monospaced()).foregroundStyle(.secondary)
             }
             // A warrant application has no case yet; it names the person whose property would be searched.
-            Text(matter.caption).font(.system(.subheadline, design: .serif).weight(.bold))
-            Text(matter.summary).font(.callout).fixedSize(horizontal: false, vertical: true)
-            // A hearing is a gist: what each side asks, in a line. The rest is one tap away.
-            if !matter.stateAsk.isEmpty {
-                Label(Self.firstSentence(matter.stateAsk), systemImage: "building.columns.fill")
-                    .font(.caption)
-                    .foregroundStyle(Theme.prosecution)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !matter.defenseAsk.isEmpty {
-                Label(Self.firstSentence(matter.defenseAsk), systemImage: "shield.fill")
-                    .font(.caption)
-                    .foregroundStyle(Theme.defense)
-                    .fixedSize(horizontal: false, vertical: true)
+            Text(matter.caption).font(.system(.title3, design: .serif).weight(.bold))
+            if showsCharges, let c = matter.pendingCase { ChargeSheet(charges: c.charges) }
+            if isSlip {
+                slipFacts
+                if !matter.summary.isEmpty {
+                    Text(matter.summary).font(.caption).foregroundStyle(Theme.quoteText).fixedSize(horizontal: false, vertical: true)
+                }
+                slipAsks
+            } else {
+                Text(matter.summary).font(.callout).fixedSize(horizontal: false, vertical: true)
+                // A hearing is a gist: what each side asks, in a line. The rest is one tap away.
+                if !matter.stateAsk.isEmpty {
+                    Label(Self.firstSentence(matter.stateAsk), systemImage: "building.columns.fill")
+                        .font(.caption)
+                        .foregroundStyle(Theme.prosecution)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !matter.defenseAsk.isEmpty {
+                    Label(Self.firstSentence(matter.defenseAsk), systemImage: "shield.fill")
+                        .font(.caption)
+                        .foregroundStyle(Theme.defense)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             moreDetail
             if matter.amountRange != nil, let c = matter.pendingCase, let ref = BondGuide.reference(for: c) {
@@ -188,8 +291,22 @@ private struct MatterCard: View {
                     Label("Bond guide", systemImage: "dollarsign.circle.fill").font(.subheadline.weight(.semibold))
                 }
             }
-            ForEach(Array(matter.options.enumerated()).filter { !(matter.unavailableOptions ?? []).contains($0.offset) }, id: \.offset) { index, option in
-                ChoiceRow(title: option, selected: choice == index) { choice = index }
+            if isSlip {
+                Panel("Your order", icon: "hammer.fill", trailing: "least → most restrictive") {
+                    VStack(spacing: 0) {
+                        ForEach(Array(matter.options.enumerated()).filter { !(matter.unavailableOptions ?? []).contains($0.offset) }, id: \.offset) { index, option in
+                            if index > 0 { Rectangle().fill(Theme.border).frame(height: 1) }
+                            LadderRow(title: Self.ladderTitle(option), subtitle: Self.ladderSubtitle(option), selected: choice == index) {
+                                Haptics.tap()
+                                withAnimation(.snappy) { choice = index }
+                            }
+                        }
+                    }
+                }
+            } else {
+                ForEach(Array(matter.options.enumerated()).filter { !(matter.unavailableOptions ?? []).contains($0.offset) }, id: \.offset) { index, option in
+                    ChoiceRow(title: option, selected: choice == index) { choice = index }
+                }
             }
             if let choice, matter.amountOptions?.contains(choice) == true, let range = matter.amountRange {
                 BondAmountPicker(amount: $amount, range: range, stateAsk: matter.stateAsk, defenseAsk: matter.defenseAsk)
@@ -656,5 +773,79 @@ private struct PleaTermsEditor: View {
         .font(.subheadline)
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))
+    }
+}
+
+
+/// The charges as a charge sheet reads: count number, offense, statute and class, then the specification.
+struct ChargeSheet: View {
+    let charges: [Charge]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(charges.enumerated()), id: \.element.id) { index, charge in
+                if index > 0 { Rectangle().fill(Theme.border).frame(height: 1) }
+                HStack(alignment: .top, spacing: 10) {
+                    Text("\(charge.count)")
+                        .font(.system(size: 11, weight: .bold).monospacedDigit())
+                        .foregroundStyle(Theme.background)
+                        .frame(width: 22, height: 22)
+                        .background(Rectangle().fill(Theme.gold))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(charge.law.title.uppercased())
+                            .font(.system(size: 12.5, weight: .bold)).tracking(0.4)
+                            .foregroundStyle(Theme.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(statuteLine(charge.law))
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Theme.lightGold)
+                        if charge.specification.caseInsensitiveCompare(charge.law.title) != .orderedSame, !charge.specification.isEmpty {
+                            Text(charge.specification).font(.caption).foregroundStyle(Theme.quoteText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+            }
+        }
+        .background(Theme.surface)
+        .overlay(Rectangle().strokeBorder(Theme.border, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func statuteLine(_ law: Law) -> String {
+        [law.statute == "—" ? nil : law.statute, law.ncClass?.label].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// One rung of the order ladder: a radio dot, the order, and a line of what it means.
+struct LadderRow: View {
+    let title: String
+    var subtitle: String? = nil
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(selected ? Theme.gold : Theme.secondaryText)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.weight(selected ? .bold : .semibold)).foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.leading)
+                    if let subtitle {
+                        Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.leading)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? Theme.raised : Color.clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

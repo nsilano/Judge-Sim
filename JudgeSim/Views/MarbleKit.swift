@@ -276,3 +276,33 @@ struct DetailScroll<Content: View>: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+
+/// A thin row for a list of destinations: a line icon, a title and detail, then a count or badge and a chevron.
+struct LedgerRow: View {
+    let icon: String
+    let title: String
+    var detail: String? = nil
+    var count: String? = nil
+    var badge: String? = nil
+    var warn = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).font(.system(size: 17, weight: .regular)).foregroundStyle(warn ? Theme.bad : Theme.gold).frame(width: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(.body, design: .default)).foregroundStyle(Theme.text)
+                if let detail { Text(detail).font(.caption).foregroundStyle(Theme.secondaryText) }
+            }
+            Spacer(minLength: 6)
+            if let badge {
+                Text(badge).font(.system(size: 12, weight: .bold).monospacedDigit()).foregroundStyle(Theme.background)
+                    .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(warn ? Theme.bad : Theme.gold))
+            } else if let count {
+                Text(count).font(.system(.body, design: .serif).weight(.bold)).foregroundStyle(Theme.text)
+            }
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText)
+        }
+        .contentShape(Rectangle())
+    }
+}
