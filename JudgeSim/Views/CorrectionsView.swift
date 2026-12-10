@@ -1,13 +1,20 @@
 import SwiftUI
 import Charts
 
+/// Where a desk tile goes. Tiles are buttons that push one of these onto the stack, so a tap opens exactly one screen.
+enum CorrectionsRoute: Hashable {
+    case jailRoster, bondReviews, outOnBond, wanted, earlyReleases, sheriffLetters
+    case hospitalRoster, hospitalBondReviews, hospitalOutOnBond
+}
+
 /// The jail, the state prisons, and the probation office as this court's rulings fill them, and the judge's own record.
 struct CorrectionsView: View {
     @EnvironmentObject private var game: GameState
     @State private var section = 0
+    @State private var path: [CorrectionsRoute] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 masthead
                 if let notice = game.corrections?.openNotice {
@@ -25,8 +32,8 @@ struct CorrectionsView: View {
                 }
 
                 switch section {
-                case 0: JailSections()
-                case 4: HospitalSections()
+                case 0: JailSections(open: { path.append($0) })
+                case 4: HospitalSections(open: { path.append($0) })
                 case 1: PrisonSections()
                 case 2: ProbationSections()
                 default: JudgeRecordSections()
@@ -36,6 +43,19 @@ struct CorrectionsView: View {
             .navigationTitle("Corrections")
             .navigationBarTitleDisplayMode(.inline)
             .settingsGear()
+            .navigationDestination(for: CorrectionsRoute.self) { route in
+                switch route {
+                case .jailRoster: JailRosterView()
+                case .bondReviews: BondReviewView()
+                case .outOnBond: OutOnBondView()
+                case .wanted: WantedView()
+                case .earlyReleases: EarlyReleasesView()
+                case .sheriffLetters: SheriffNoticesView()
+                case .hospitalRoster: HospitalRosterView()
+                case .hospitalBondReviews: HospitalBondReviewView()
+                case .hospitalOutOnBond: HospitalOutOnBondView()
+                }
+            }
         }
     }
 
@@ -105,6 +125,7 @@ extension View {
 
 private struct JailSections: View {
     @EnvironmentObject private var game: GameState
+    let open: (CorrectionsRoute) -> Void
 
     var body: some View {
         let state = game.corrections
@@ -190,29 +211,26 @@ private struct JailSections: View {
 
         Section {
             let wanted = game.arrestOrders.filter { !$0.served }.count
-            TileGrid {
-                NavigationLink { JailRosterView() } label: {
-                    ActionTile(icon: "list.bullet.rectangle", title: "Full jail roster", detail: "Everyone held tonight", badge: "\(roster.count)")
-                }.buttonStyle(.plain)
-                NavigationLink { BondReviewView() } label: {
-                    ActionTile(icon: "dollarsign.arrow.circlepath", title: "Schedule bond reviews",
-                               detail: "\(pretrial.count) held for trial", badge: reviewable.isEmpty ? nil : "\(reviewable.count)")
-                }.buttonStyle(.plain)
-                NavigationLink { OutOnBondView() } label: {
-                    ActionTile(icon: "figure.walk", title: "Out on bond", detail: "Free until trial", badge: "\(game.outOnBond().count)")
-                }.buttonStyle(.plain)
-                NavigationLink { WantedView() } label: {
-                    ActionTile(icon: "person.badge.shield.checkmark.fill", title: "Wanted", detail: "Orders for arrest",
-                               badge: wanted > 0 ? "\(wanted)" : nil, warn: wanted > 0)
-                }.buttonStyle(.plain)
-                NavigationLink { EarlyReleasesView() } label: {
-                    ActionTile(icon: "door.left.hand.open", title: "Early releases", detail: "Released for space", badge: "\(state?.releases.count ?? 0)")
-                }.buttonStyle(.plain)
-                NavigationLink { SheriffNoticesView() } label: {
-                    ActionTile(icon: "envelope.fill", title: "Letters from the sheriff", detail: "Past warnings", badge: "\(state?.notices.count ?? 0)")
-                }.buttonStyle(.plain)
+            Button { open(.bondReviews) } label: {
+                LedgerRow(icon: "dollarsign.arrow.circlepath", title: "Bond reviews", detail: "\(pretrial.count) held for trial, longest first",
+                          badge: reviewable.isEmpty ? nil : "\(reviewable.count)", count: "\(pretrial.count)")
             }
-            .plainRow()
+            Button { open(.jailRoster) } label: {
+                LedgerRow(icon: "list.bullet.rectangle", title: "Full jail roster", detail: "Everyone held tonight", count: "\(roster.count)")
+            }
+            Button { open(.wanted) } label: {
+                LedgerRow(icon: "person.badge.shield.checkmark.fill", title: "Wanted", detail: "Orders for arrest",
+                          count: "\(wanted)", badge: wanted > 0 ? "\(wanted)" : nil, warn: wanted > 0)
+            }
+            Button { open(.outOnBond) } label: {
+                LedgerRow(icon: "figure.walk", title: "Out on bond", detail: "Free until trial", count: "\(game.outOnBond().count)")
+            }
+            Button { open(.earlyReleases) } label: {
+                LedgerRow(icon: "door.left.hand.open", title: "Early releases", detail: "Released for space", count: "\(state?.releases.count ?? 0)")
+            }
+            Button { open(.sheriffLetters) } label: {
+                LedgerRow(icon: "envelope.fill", title: "Letters from the sheriff", detail: "Past warnings", count: "\(state?.notices.count ?? 0)")
+            }
         } header: {
             Text("Jail desk")
         }
@@ -1193,6 +1211,7 @@ private struct CaseFlowSection: View {
 /// so the days count as time served, but not in a jail bed. They come back to the list when the hospital reports.
 private struct HospitalSections: View {
     @EnvironmentObject private var game: GameState
+    let open: (CorrectionsRoute) -> Void
 
     var body: some View {
         let patients = game.hospitalRoster()
@@ -1223,19 +1242,16 @@ private struct HospitalSections: View {
         }
 
         Section {
-            TileGrid {
-                NavigationLink { HospitalRosterView() } label: {
-                    ActionTile(icon: "cross.case.fill", title: "Hospital roster", detail: "Who is there and why", badge: "\(patients.count)")
-                }.buttonStyle(.plain)
-                NavigationLink { HospitalBondReviewView() } label: {
-                    ActionTile(icon: "dollarsign.arrow.circlepath", title: "Schedule bond reviews", detail: "\(held.count) held on a bond",
-                               badge: held.isEmpty ? nil : "\(held.count)")
-                }.buttonStyle(.plain)
-                NavigationLink { HospitalOutOnBondView() } label: {
-                    ActionTile(icon: "figure.walk", title: "Out on bond", detail: "Bond posted", badge: "\(posted.count)")
-                }.buttonStyle(.plain)
+            Button { open(.hospitalRoster) } label: {
+                LedgerRow(icon: "cross.case.fill", title: "Hospital roster", detail: "Who is there and why", count: "\(patients.count)")
             }
-            .plainRow()
+            Button { open(.hospitalBondReviews) } label: {
+                LedgerRow(icon: "dollarsign.arrow.circlepath", title: "Bond reviews", detail: "\(held.count) held on a bond",
+                          badge: held.isEmpty ? nil : "\(held.count)", count: "\(held.count)")
+            }
+            Button { open(.hospitalOutOnBond) } label: {
+                LedgerRow(icon: "figure.walk", title: "Out on bond", detail: "Bond posted", count: "\(posted.count)")
+            }
         } header: {
             Text("Hospital desk")
         }
