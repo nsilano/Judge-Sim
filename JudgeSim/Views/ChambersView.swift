@@ -133,17 +133,21 @@ struct ChambersView: View {
                     }
                     header
                     if game.unseated { unseatedCard }
+                    if let notice = game.corrections?.openNotice { sheriffCard(notice) }
+                    docketCard
                     if !game.freshAppeals.isEmpty {
                         appealsDecidedCard
                     }
                     if !game.digest.isEmpty {
-                        digestCard
+                        FoldRow(title: "Since you last sat", detail: "\(game.digest.count) new", icon: "envelope.open.fill") { digestCard }
                     }
-                    if let notice = game.corrections?.openNotice { sheriffCard(notice) }
-                    docketCard
-                    if !game.history.isEmpty || !game.reputation.isEmpty { standingCard(game.liveSurvey) }
+                    if !game.history.isEmpty || !game.reputation.isEmpty {
+                        FoldRow(title: "Standing with the bar", icon: "person.3.sequence.fill") { standingCard(game.liveSurvey) }
+                    }
                     if !game.history.isEmpty { rulingOutcomesLink }
-                    if game.history.contains(where: { $0.resolvedKind == "trial" }), let county = game.county { courthouseMoodCard(county) }
+                    if game.history.contains(where: { $0.resolvedKind == "trial" }), let county = game.county {
+                        FoldRow(title: "Around the courthouse", icon: "bubble.left.and.bubble.right.fill") { courthouseMoodCard(county) }
+                    }
 
                     if let county = game.county {
                         NavigationLink {
@@ -223,22 +227,26 @@ struct ChambersView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 52))
-                .foregroundStyle(Theme.mahogany)
-            VStack(alignment: .leading, spacing: 2) {
+        let jail = game.corrections?.log.last?.jail ?? 0
+        let beds = max(1, game.corrections?.beds ?? 1)
+        let open = game.today?.entries.filter(\.isOpen).count ?? 0
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text((game.county?.name ?? "").uppercased() + " SUPERIOR COURT")
+                    .font(.system(size: 11, weight: .semibold)).tracking(2.4).foregroundStyle(Theme.gold)
                 Text("Hon. \(game.judgeName ?? "")")
-                    .font(.system(.title2, design: .serif).weight(.bold))
-                Text("\(game.title) · \(game.county?.name ?? "")")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.gold)
-                Text("Week \(game.weekNumber) · " + SentenceFormat.date(game.currentDate) + (game.scheduled.isEmpty ? "" : " · \(game.scheduled.count) matter\(game.scheduled.count == 1 ? "" : "s") set for later days"))
+                    .font(.system(.title, design: .serif).weight(.bold))
+                Text("\(game.title) · Week \(game.weekNumber) · " + SentenceFormat.date(game.currentDate))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
+            }
+            HStack(spacing: 8) {
+                GaugeTile(label: "On the docket", value: "\(open) today")
+                GaugeTile(label: "Waiting", value: "\(game.awaiting.count) case\(game.awaiting.count == 1 ? "" : "s")")
+                GaugeTile(label: "Jail", value: "\(jail)/\(beds)", fraction: Double(jail) / Double(beds), warn: jail > beds)
             }
         }
-        .card()
+        .card(tint: Theme.gold)
     }
 
     private var docketCard: some View {

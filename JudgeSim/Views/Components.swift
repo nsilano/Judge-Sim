@@ -6,21 +6,21 @@ enum Theme {
         Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 
-    // Mahogany Bench palette.
-    static let background = hex(0x1C130D)
-    static let surface = hex(0x2A1B11)
-    static let raised = hex(0x3A271A)
-    static let border = hex(0x4A3322)
-    static let text = hex(0xEFE6D6)
-    static let secondaryText = hex(0xA8957C)
-    static let quoteText = hex(0xCDBDA4)
-    static let gold = hex(0xC9A46A)
-    static let lightGold = hex(0xE8C98E)
+    // Marble Bench palette: navy slate, stone text, brass.
+    static let background = hex(0x0F1626)
+    static let surface = hex(0x172038)
+    static let raised = hex(0x1F2C4D)
+    static let border = hex(0x33466F)
+    static let text = hex(0xE9EBEE)
+    static let secondaryText = hex(0xAEB8CF)
+    static let quoteText = hex(0xC7CFDF)
+    static let gold = hex(0xC9A96E)
+    static let lightGold = hex(0xE3CC9B)
     static let objectionFill = hex(0x3B1F17)
     static let objectionBorder = hex(0xA3543F)
     static let objectionLabel = hex(0xF0A48F)
 
-    static let mahogany = hex(0x6B2E1C)
+    static let mahogany = hex(0x3A5288)
     static let prosecution = hex(0xE07A62)
     static let defense = hex(0x8FB3E0)
     static let good = hex(0x8CC084)
@@ -35,7 +35,7 @@ enum Theme {
     /// UIKit chrome (navigation bars, tab bars, lists) in the walnut palette.
     static func applyAppearance() {
         let ui = { (v: UInt32) in UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1) }
-        let surface = ui(0x2A1B11), text = ui(0xEFE6D6), gold = ui(0xC9A46A)
+        let surface = ui(0x172038), text = ui(0xE9EBEE), gold = ui(0xC9A96E)
         func serif(_ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
             let base = UIFont.systemFont(ofSize: size, weight: weight)
             return base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
@@ -43,7 +43,7 @@ enum Theme {
         let nav = UINavigationBarAppearance()
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = surface
-        nav.shadowColor = ui(0x4A3322)
+        nav.shadowColor = ui(0x33466F)
         nav.titleTextAttributes = [.foregroundColor: text, .font: serif(18, .semibold)]
         nav.largeTitleTextAttributes = [.foregroundColor: text, .font: serif(32, .semibold)]
         UINavigationBar.appearance().standardAppearance = nav
@@ -54,15 +54,15 @@ enum Theme {
         let tab = UITabBarAppearance()
         tab.configureWithOpaqueBackground()
         tab.backgroundColor = surface
-        tab.shadowColor = ui(0x4A3322)
+        tab.shadowColor = ui(0x33466F)
         UITabBar.appearance().standardAppearance = tab
         UITabBar.appearance().scrollEdgeAppearance = tab
         UITabBar.appearance().tintColor = gold
-        UITabBar.appearance().unselectedItemTintColor = ui(0xA8957C)
+        UITabBar.appearance().unselectedItemTintColor = ui(0xAEB8CF)
 
-        UITableView.appearance().backgroundColor = ui(0x1C130D)
+        UITableView.appearance().backgroundColor = ui(0x0F1626)
         UISegmentedControl.appearance().selectedSegmentTintColor = gold
-        UISegmentedControl.appearance().setTitleTextAttributes([.foregroundColor: ui(0x1C130D)], for: .selected)
+        UISegmentedControl.appearance().setTitleTextAttributes([.foregroundColor: ui(0x0F1626)], for: .selected)
         UISegmentedControl.appearance().setTitleTextAttributes([.foregroundColor: text], for: .normal)
     }
 }
@@ -82,11 +82,11 @@ struct CardModifier: ViewModifier {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(Theme.surface)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .strokeBorder(tint.map { $0.opacity(0.6) } ?? Theme.border, lineWidth: tint == nil ? 1 : 1.5)
             )
     }
@@ -275,11 +275,11 @@ struct PrimaryButton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .fill(enabled ? Theme.gold : Theme.raised)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(enabled ? Theme.gold : Theme.border, lineWidth: 1)
                 )
                 .foregroundStyle(enabled ? Theme.background : Theme.secondaryText)
@@ -516,4 +516,70 @@ struct ReadableColumn: ViewModifier {
 
 extension View {
     func readableColumn(maxWidth: CGFloat = 900) -> some View { modifier(ReadableColumn(maxWidth: maxWidth)) }
+}
+
+
+/// One figure in a header band: a label, a value and, where there is a limit, how full it is.
+struct GaugeTile: View {
+    let label: String
+    let value: String
+    var fraction: Double? = nil
+    var warn = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(Theme.secondaryText)
+            Text(value).font(.system(.title3, design: .serif).weight(.semibold)).monospacedDigit().foregroundStyle(Theme.text)
+            if let fraction {
+                GeometryReader { box in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Theme.border)
+                        Rectangle().fill(warn ? Theme.bad : Theme.gold).frame(width: box.size.width * min(1, max(0, fraction)))
+                    }
+                }
+                .frame(height: 4)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Theme.raised))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.border, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A one-line row that opens to show more, so the home screen is not a wall of cards.
+struct FoldRow<Content: View>: View {
+    let title: String
+    var detail: String? = nil
+    var icon: String = "chevron.right"
+    @State private var open = false
+    let content: () -> Content
+
+    init(title: String, detail: String? = nil, icon: String = "chevron.right", @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.detail = detail
+        self.icon = icon
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { open.toggle() }
+            } label: {
+                HStack {
+                    Image(systemName: icon).foregroundStyle(Theme.gold).frame(width: 22)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                    Spacer()
+                    if let detail { Text(detail).font(.caption).foregroundStyle(Theme.secondaryText) }
+                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption).foregroundStyle(Theme.secondaryText)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open { content() }
+        }
+        .card()
+    }
 }
