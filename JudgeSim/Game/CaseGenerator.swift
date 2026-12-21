@@ -626,11 +626,17 @@ enum CaseGenerator {
             t.key.hasPrefix("story.followup.") || (t.requiredGenders["V"].map { $0 == NameBank.gender(of: name) } ?? true) ? name : nil
         }
         let knownNames = Set(context.residents.map(\.name)).union(context.reservedNames)
-        var drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["V"], avoiding: knownNames)
+        // A couple written as a couple is a man and a woman nearly every time; the story leaves the sexes open only so each telling can swap them.
+        var victimSex = t.requiredGenders["V"]
+        if victimSex == nil, KinshipGender.isRomanticPair(t), rng.chance(0.95) {
+            let defendantSex = t.requiredGenders["D"] ?? NameBank.gender(of: defendant.name)
+            victimSex = defendantSex == .male ? .female : .male
+        }
+        var drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: victimSex, avoiding: knownNames)
         // A family member who shares the surname never also shares the first name: that is one person's name twice.
         var redraws = 0
         while t.story?.sameSurname == true, (drawnVictim.split(separator: " ").first.map(String.init) ?? "") == (defendant.name.split(separator: " ").first.map(String.init) ?? ""), redraws < 8 {
-            drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: t.requiredGenders["V"], avoiding: knownNames); redraws += 1
+            drawnVictim = NameBank.person(using: &rng, excluding: &used, gender: victimSex, avoiding: knownNames); redraws += 1
         }
         // A parent, child, or sibling the story says shares the family name has the defendant's last name.
         let familyVictim = t.story?.sameSurname == true

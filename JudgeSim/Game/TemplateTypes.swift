@@ -544,6 +544,25 @@ enum KinshipGender {
         return found
     }
 
+    nonisolated(unsafe) static var romanticCache: [String: Bool] = [:]
+
+    /// Whether the written case is about a couple (a spouse, an ex, a boyfriend or girlfriend, a jealous partner), whatever sex
+    /// the story leaves open. Such a pair is a man and a woman unless the story says otherwise; a same-sex couple is the exception.
+    static func isRomanticPair(_ template: CaseTemplate) -> Bool {
+        if let hit = romanticCache[template.key] { return hit }
+        var parts: [String] = template.summaries + template.prosecutionTheory + template.defenseTheory + template.victimImpacts + template.allocutions
+        for seed in template.prosecutionWitnesses + template.defenseWitnesses {
+            for line in seed.exam { parts += line.questions + line.answers }
+        }
+        let text = parts.joined(separator: " ").lowercased()
+        let terms = ["spouse", "ex-girlfriend", "ex-boyfriend", "ex-wife", "ex-husband", "girlfriend", "boyfriend", "wife", "husband",
+                     "fiancé", "fiance", "lover", "affair", "intimate partner", "breakup", "broke up", "jealous", "romantic",
+                     "estranged", "paramour", "his ex", "her ex", "domestic violence", "love triangle"]
+        let hit = terms.contains { text.contains($0) }
+        romanticCache[template.key] = hit
+        return hit
+    }
+
     static func infer(_ text: String) -> [String: Gender] {
         var out: [String: Gender] = [:]
         var conflicting = Set<String>()
